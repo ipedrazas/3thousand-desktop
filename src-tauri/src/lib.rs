@@ -32,6 +32,8 @@ pub fn run() {
             project::save_scene,
             project::rename_scene,
             project::delete_scene,
+            project::reorder_chapters,
+            project::reorder_scenes,
             // Character commands
             character::create_character,
             character::list_characters,

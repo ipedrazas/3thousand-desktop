@@ -518,6 +518,123 @@ pub fn delete_scene(
     fs::remove_file(&scene_path).map_err(|e| e.to_string())
 }
 
+/// Reorder chapters by renaming with new numeric prefixes
+#[tauri::command]
+pub fn reorder_chapters(
+    project_path: String,
+    filenames: Vec<String>,
+) -> Result<Vec<String>, String> {
+    let chapters_dir = PathBuf::from(&project_path).join("chapters");
+    let mut new_filenames: Vec<String> = Vec::new();
+
+    // First pass: rename to temporary names to avoid conflicts
+    let mut temp_names: Vec<(PathBuf, PathBuf)> = Vec::new();
+    for filename in &filenames {
+        let old_path = chapters_dir.join(filename);
+        let temp_name = format!("__temp__{}", filename);
+        let temp_path = chapters_dir.join(&temp_name);
+        if old_path.exists() {
+            fs::rename(&old_path, &temp_path).map_err(|e| e.to_string())?;
+            temp_names.push((temp_path, chapters_dir.join(filename)));
+        }
+    }
+
+    // Second pass: rename with new numeric prefixes
+    for (index, (temp_path, _)) in temp_names.iter().enumerate() {
+        let original_filename = temp_path
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .replace("__temp__", "");
+
+        // Extract the name part (after the numeric prefix)
+        let name_part = original_filename
+            .split('-')
+            .skip(1)
+            .collect::<Vec<_>>()
+            .join("-");
+
+        // Handle both files (.md) and folders
+        let new_prefix = format!("{:03}", index + 1);
+        let new_filename = if name_part.is_empty() {
+            // Fallback if no name part found
+            if temp_path.is_dir() {
+                format!("{}-chapter", new_prefix)
+            } else {
+                format!("{}-chapter.md", new_prefix)
+            }
+        } else {
+            format!("{}-{}", new_prefix, name_part)
+        };
+
+        let new_path = chapters_dir.join(&new_filename);
+        fs::rename(temp_path, &new_path).map_err(|e| e.to_string())?;
+        new_filenames.push(new_filename);
+    }
+
+    Ok(new_filenames)
+}
+
+/// Reorder scenes within a chapter by renaming with new numeric prefixes
+#[tauri::command]
+pub fn reorder_scenes(
+    project_path: String,
+    chapter_filename: String,
+    scene_filenames: Vec<String>,
+) -> Result<Vec<String>, String> {
+    let chapter_dir = PathBuf::from(&project_path)
+        .join("chapters")
+        .join(&chapter_filename);
+
+    if !chapter_dir.is_dir() {
+        return Err("Chapter is not a folder".to_string());
+    }
+
+    let mut new_filenames: Vec<String> = Vec::new();
+
+    // First pass: rename to temporary names to avoid conflicts
+    let mut temp_names: Vec<PathBuf> = Vec::new();
+    for filename in &scene_filenames {
+        let old_path = chapter_dir.join(filename);
+        let temp_name = format!("__temp__{}", filename);
+        let temp_path = chapter_dir.join(&temp_name);
+        if old_path.exists() {
+            fs::rename(&old_path, &temp_path).map_err(|e| e.to_string())?;
+            temp_names.push(temp_path);
+        }
+    }
+
+    // Second pass: rename with new numeric prefixes
+    for (index, temp_path) in temp_names.iter().enumerate() {
+        let original_filename = temp_path
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .replace("__temp__", "");
+
+        // Extract the name part (after the numeric prefix, before .md)
+        let name_without_ext = original_filename.trim_end_matches(".md");
+        let name_part = name_without_ext
+            .split('-')
+            .skip(1)
+            .collect::<Vec<_>>()
+            .join("-");
+
+        let new_prefix = format!("{:03}", index + 1);
+        let new_filename = if name_part.is_empty() {
+            format!("{}-scene.md", new_prefix)
+        } else {
+            format!("{}-{}.md", new_prefix, name_part)
+        };
+
+        let new_path = chapter_dir.join(&new_filename);
+        fs::rename(temp_path, &new_path).map_err(|e| e.to_string())?;
+        new_filenames.push(new_filename);
+    }
+
+    Ok(new_filenames)
+}
+
 /// List scenes within a chapter folder
 fn list_scenes_in_folder(folder_path: &PathBuf) -> Vec<SceneInfo> {
     let mut scenes: Vec<SceneInfo> = vec![];

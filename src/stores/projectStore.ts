@@ -36,6 +36,10 @@ interface ProjectState {
   createScene: (chapterFilename: string, sceneTitle: string) => Promise<void>;
   renameScene: (chapterFilename: string, sceneFilename: string, newTitle: string) => Promise<void>;
   deleteScene: (chapterFilename: string, sceneFilename: string) => Promise<void>;
+
+  // Reorder actions
+  reorderChapters: (filenames: string[]) => Promise<void>;
+  reorderScenes: (chapterFilename: string, sceneFilenames: string[]) => Promise<void>;
 }
 
 export const useProjectStore = create<ProjectState>((set, get) => ({
@@ -295,6 +299,54 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       }
     } catch (err) {
       console.error('Failed to delete scene:', err);
+    }
+  },
+
+  // Reorder actions
+  reorderChapters: async (filenames) => {
+    const { project, selectedChapterId } = get();
+    if (!project) return;
+
+    try {
+      const newFilenames = await invoke<string[]>('reorder_chapters', {
+        projectPath: project.path,
+        filenames,
+      });
+      await get().refreshChapters();
+
+      // Update selected chapter if its filename changed
+      if (selectedChapterId) {
+        const oldIndex = filenames.indexOf(selectedChapterId);
+        if (oldIndex !== -1 && newFilenames[oldIndex]) {
+          set({ selectedChapterId: newFilenames[oldIndex] });
+        }
+      }
+    } catch (err) {
+      console.error('Failed to reorder chapters:', err);
+    }
+  },
+
+  reorderScenes: async (chapterFilename, sceneFilenames) => {
+    const { project, selectedSceneId } = get();
+    if (!project) return;
+
+    try {
+      const newFilenames = await invoke<string[]>('reorder_scenes', {
+        projectPath: project.path,
+        chapterFilename,
+        sceneFilenames,
+      });
+      await get().refreshChapters();
+
+      // Update selected scene if its filename changed
+      if (selectedSceneId) {
+        const oldIndex = sceneFilenames.indexOf(selectedSceneId);
+        if (oldIndex !== -1 && newFilenames[oldIndex]) {
+          set({ selectedSceneId: newFilenames[oldIndex] });
+        }
+      }
+    } catch (err) {
+      console.error('Failed to reorder scenes:', err);
     }
   },
 }));
