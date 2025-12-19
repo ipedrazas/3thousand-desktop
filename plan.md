@@ -2,51 +2,27 @@
 
 ## Current Status
 
-### Completed (Phases 1-4)
+### Completed
 - ✅ Manuscript label rename (double-click to edit)
 - ✅ Chapters with scenes (hybrid file/folder approach)
 - ✅ Scene CRUD backend commands
 - ✅ Scene selection and editing in UI
 - ✅ Add scene (hover + button, inline input)
 - ✅ Rename chapter/scene (double-click)
-
-### In Progress: Delete Functionality
-
-Need to add delete UI for:
-1. **Scenes** - delete button or context menu on scene items
-2. **Chapters** - delete button or context menu on chapter items
-3. **Projects** - delete from home screen or project settings
-
----
-
-## Implementation: Delete UI
-
-### Scenes & Chapters
-Add a delete button (trash icon) that appears on hover, with confirmation.
-
-**Files to modify:**
-- `src/components/Sidebar/ChapterList.tsx` - Add delete buttons for chapters and scenes
-
-### Projects
-Add ability to delete projects from the recent projects list on home screen.
-
-**Files to modify:**
-- `src-tauri/src/project.rs` - Add `delete_project` command (removes folder)
-- `src/stores/projectStore.ts` - Add `deleteProject` action
-- `src/components/HomeScreen.tsx` - Add delete button on recent projects
+- ✅ Delete scenes, chapters, and projects
+- ✅ Drag-drop reordering for scenes and chapters
+- ✅ Project settings modal (name, author, daily goal)
 
 ---
 
 ## Future Features (Backlog)
 
 ### High Priority
-- Drag-drop reordering for scenes and chapters
-- Edit project settings (name, author, daily goal)
 - Context menus for scene/chapter actions
 - Keyboard navigation (arrow keys, Enter, Delete)
 
 ### Medium Priority
-- Settings panel
+- App settings panel
     - Font size
     - Font family
     - Light / Dark theme
