@@ -1,12 +1,14 @@
 import { create } from 'zustand';
 import { invoke } from '@tauri-apps/api/core';
 import type { Project, ProjectConfig, Chapter, RecentProject } from '../types';
+import { useEditorStore } from './editorStore';
 
 interface ProjectState {
   // Current project
   project: Project | null;
   chapters: Chapter[];
   selectedChapterId: string | null;
+  selectedSceneId: string | null; // null means flat chapter or no scene selected
 
   // UI state
   isLoading: boolean;
@@ -20,18 +22,27 @@ interface ProjectState {
   openProject: (path: string) => Promise<void>;
   closeProject: () => void;
   loadRecentProjects: (appDataDir: string) => Promise<void>;
+  updateProjectConfig: (config: Partial<ProjectConfig>) => Promise<void>;
 
   // Chapter actions
   selectChapter: (filename: string | null) => void;
   refreshChapters: () => Promise<void>;
   createChapter: (title: string) => Promise<void>;
+  renameChapter: (filename: string, newTitle: string) => Promise<void>;
   deleteChapter: (filename: string) => Promise<void>;
+
+  // Scene actions
+  selectScene: (chapterFilename: string, sceneFilename: string | null) => void;
+  createScene: (chapterFilename: string, sceneTitle: string) => Promise<void>;
+  renameScene: (chapterFilename: string, sceneFilename: string, newTitle: string) => Promise<void>;
+  deleteScene: (chapterFilename: string, sceneFilename: string) => Promise<void>;
 }
 
 export const useProjectStore = create<ProjectState>((set, get) => ({
   project: null,
   chapters: [],
   selectedChapterId: null,
+  selectedSceneId: null,
   isLoading: false,
   error: null,
   recentProjects: [],
@@ -39,16 +50,30 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   createProject: async (path, name, author) => {
     set({ isLoading: true, error: null });
     try {
+      // Reset editor state first
+      useEditorStore.getState().reset();
+
       await invoke('create_project', { path, name, author });
       const config = await invoke<ProjectConfig>('open_project', { path });
       const chapters = await invoke<Chapter[]>('list_chapters', { projectPath: path });
 
+      // Add to recent projects
+      const { appDataDir } = await import('@tauri-apps/api/path');
+      const appData = await appDataDir();
+      await invoke('add_recent_project', { appDataDir: appData, name, path });
+
+      const firstChapter = chapters[0]?.filename || null;
       set({
         project: { path, config },
         chapters,
-        selectedChapterId: chapters[0]?.filename || null,
+        selectedChapterId: firstChapter,
         isLoading: false,
       });
+
+      // Load first chapter content
+      if (firstChapter) {
+        await useEditorStore.getState().loadChapter(path, firstChapter);
+      }
     } catch (err) {
       set({ error: String(err), isLoading: false });
     }
@@ -57,25 +82,41 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   openProject: async (path) => {
     set({ isLoading: true, error: null });
     try {
+      // Reset editor state first
+      useEditorStore.getState().reset();
+
       const config = await invoke<ProjectConfig>('open_project', { path });
       const chapters = await invoke<Chapter[]>('list_chapters', { projectPath: path });
 
+      // Add to recent projects
+      const { appDataDir } = await import('@tauri-apps/api/path');
+      const appData = await appDataDir();
+      await invoke('add_recent_project', { appDataDir: appData, name: config.name, path });
+
+      const firstChapter = chapters[0]?.filename || null;
       set({
         project: { path, config },
         chapters,
-        selectedChapterId: chapters[0]?.filename || null,
+        selectedChapterId: firstChapter,
         isLoading: false,
       });
+
+      // Load first chapter content
+      if (firstChapter) {
+        await useEditorStore.getState().loadChapter(path, firstChapter);
+      }
     } catch (err) {
       set({ error: String(err), isLoading: false });
     }
   },
 
   closeProject: () => {
+    useEditorStore.getState().reset();
     set({
       project: null,
       chapters: [],
       selectedChapterId: null,
+      selectedSceneId: null,
       error: null,
     });
   },
@@ -128,6 +169,27 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     }
   },
 
+  renameChapter: async (filename, newTitle) => {
+    const { project, selectedChapterId } = get();
+    if (!project) return;
+
+    try {
+      const newFilename = await invoke<string>('rename_chapter', {
+        projectPath: project.path,
+        oldFilename: filename,
+        newTitle,
+      });
+      await get().refreshChapters();
+
+      // Update selected chapter if it was renamed
+      if (selectedChapterId === filename) {
+        set({ selectedChapterId: newFilename });
+      }
+    } catch (err) {
+      console.error('Failed to rename chapter:', err);
+    }
+  },
+
   deleteChapter: async (filename) => {
     const { project, selectedChapterId } = get();
     if (!project) return;
@@ -139,10 +201,100 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       // Select another chapter if we deleted the selected one
       if (selectedChapterId === filename) {
         const { chapters } = get();
-        set({ selectedChapterId: chapters[0]?.filename || null });
+        set({ selectedChapterId: chapters[0]?.filename || null, selectedSceneId: null });
       }
     } catch (err) {
       console.error('Failed to delete chapter:', err);
+    }
+  },
+
+  // Project config
+  updateProjectConfig: async (configUpdates) => {
+    const { project } = get();
+    if (!project) return;
+
+    try {
+      const newConfig = { ...project.config, ...configUpdates };
+      await invoke('update_project_config', {
+        path: project.path,
+        config: newConfig,
+      });
+      set({
+        project: { ...project, config: newConfig },
+      });
+    } catch (err) {
+      console.error('Failed to update project config:', err);
+    }
+  },
+
+  // Scene actions
+  selectScene: (chapterFilename, sceneFilename) => {
+    set({ selectedChapterId: chapterFilename, selectedSceneId: sceneFilename });
+  },
+
+  createScene: async (chapterFilename, sceneTitle) => {
+    const { project } = get();
+    if (!project) return;
+
+    try {
+      const newSceneFilename = await invoke<string>('create_scene', {
+        projectPath: project.path,
+        chapterFilename,
+        sceneTitle,
+      });
+      await get().refreshChapters();
+
+      // After creating a scene, the chapter may have converted to a folder
+      // Update the selected chapter to the folder name (without .md)
+      const folderName = chapterFilename.replace(/\.md$/, '');
+      set({ selectedChapterId: folderName, selectedSceneId: newSceneFilename });
+    } catch (err) {
+      console.error('Failed to create scene:', err);
+    }
+  },
+
+  renameScene: async (chapterFilename, sceneFilename, newTitle) => {
+    const { project, selectedSceneId } = get();
+    if (!project) return;
+
+    try {
+      const newFilename = await invoke<string>('rename_scene', {
+        projectPath: project.path,
+        chapterFilename,
+        oldSceneFilename: sceneFilename,
+        newTitle,
+      });
+      await get().refreshChapters();
+
+      // Update selected scene if it was renamed
+      if (selectedSceneId === sceneFilename) {
+        set({ selectedSceneId: newFilename });
+      }
+    } catch (err) {
+      console.error('Failed to rename scene:', err);
+    }
+  },
+
+  deleteScene: async (chapterFilename, sceneFilename) => {
+    const { project, selectedSceneId } = get();
+    if (!project) return;
+
+    try {
+      await invoke('delete_scene', {
+        projectPath: project.path,
+        chapterFilename,
+        sceneFilename,
+      });
+      await get().refreshChapters();
+
+      // Select another scene if we deleted the selected one
+      if (selectedSceneId === sceneFilename) {
+        const { chapters } = get();
+        const chapter = chapters.find((c) => c.filename === chapterFilename);
+        set({ selectedSceneId: chapter?.scenes[0]?.filename || null });
+      }
+    } catch (err) {
+      console.error('Failed to delete scene:', err);
     }
   },
 }));

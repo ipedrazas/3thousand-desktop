@@ -4,6 +4,15 @@ export interface ProjectConfig {
   author: string;
   created_at: string;
   daily_goal: number;
+  manuscript_label?: string; // Custom label for "Manuscript" section, defaults to "Manuscript"
+}
+
+// Scene type (for chapters with multiple scenes)
+export interface Scene {
+  filename: string;      // e.g., "001-opening.md"
+  title: string;         // e.g., "Opening"
+  order: number;
+  word_count: number;
 }
 
 export interface Project {
@@ -13,10 +22,12 @@ export interface Project {
 
 // Chapter types
 export interface Chapter {
-  filename: string;
+  filename: string;      // e.g., "001-chapter-one.md" or "001-chapter-one" (folder)
   title: string;
   order: number;
-  word_count: number;
+  word_count: number;    // total across all scenes if has_scenes
+  has_scenes: boolean;   // true if folder with scenes
+  scenes: Scene[];       // empty array if flat file
 }
 
 // Character types

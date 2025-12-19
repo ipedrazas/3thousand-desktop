@@ -16,11 +16,22 @@ pub fn run() {
             // Project commands
             project::create_project,
             project::open_project,
+            project::update_project_config,
+            project::delete_project,
+            project::remove_from_recent_projects,
             project::get_recent_projects,
+            project::add_recent_project,
             project::save_chapter,
             project::read_chapter,
             project::delete_chapter,
+            project::rename_chapter,
             project::list_chapters,
+            // Scene commands
+            project::create_scene,
+            project::load_scene,
+            project::save_scene,
+            project::rename_scene,
+            project::delete_scene,
             // Character commands
             character::create_character,
             character::list_characters,

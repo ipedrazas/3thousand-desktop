@@ -1,13 +1,15 @@
 import { create } from 'zustand';
 import { invoke } from '@tauri-apps/api/core';
+import { useProjectStore } from './projectStore';
 
 interface EditorState {
   // Content
   content: string;
   isDirty: boolean;
 
-  // Current file
-  currentFilename: string | null;
+  // Current file (chapter or scene)
+  currentChapterFilename: string | null;
+  currentSceneFilename: string | null; // null if flat chapter, set if editing a scene
   projectPath: string | null;
 
   // Stats
@@ -18,9 +20,10 @@ interface EditorState {
   focusMode: boolean;
 
   // Actions
-  loadChapter: (projectPath: string, filename: string) => Promise<void>;
+  loadChapter: (projectPath: string, chapterFilename: string, sceneFilename?: string | null) => Promise<void>;
   setContent: (content: string) => void;
   saveChapter: () => Promise<void>;
+  reset: () => void;
 
   // Settings
   toggleTypewriterMode: () => void;
@@ -30,26 +33,41 @@ interface EditorState {
 export const useEditorStore = create<EditorState>((set, get) => ({
   content: '',
   isDirty: false,
-  currentFilename: null,
+  currentChapterFilename: null,
+  currentSceneFilename: null,
   projectPath: null,
   wordCount: 0,
   typewriterMode: true,
   focusMode: false,
 
-  loadChapter: async (projectPath, filename) => {
+  loadChapter: async (projectPath, chapterFilename, sceneFilename = null) => {
     try {
-      const content = await invoke<string>('read_chapter', { projectPath, filename });
+      let content: string;
+
+      if (sceneFilename) {
+        // Load scene from chapter folder
+        content = await invoke<string>('load_scene', {
+          projectPath,
+          chapterFilename,
+          sceneFilename,
+        });
+      } else {
+        // Load flat chapter file
+        content = await invoke<string>('read_chapter', { projectPath, filename: chapterFilename });
+      }
+
       const wordCount = content.split(/\s+/).filter(w => w.length > 0).length;
 
       set({
         content,
-        currentFilename: filename,
+        currentChapterFilename: chapterFilename,
+        currentSceneFilename: sceneFilename,
         projectPath,
         isDirty: false,
         wordCount,
       });
     } catch (err) {
-      console.error('Failed to load chapter:', err);
+      console.error('Failed to load chapter/scene:', err);
     }
   },
 
@@ -59,19 +77,43 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   saveChapter: async () => {
-    const { projectPath, currentFilename, content } = get();
-    if (!projectPath || !currentFilename) return;
+    const { projectPath, currentChapterFilename, currentSceneFilename, content } = get();
+    if (!projectPath || !currentChapterFilename) return;
 
     try {
-      await invoke('save_chapter', {
-        projectPath,
-        filename: currentFilename,
-        content,
-      });
+      if (currentSceneFilename) {
+        // Save scene to chapter folder
+        await invoke('save_scene', {
+          projectPath,
+          chapterFilename: currentChapterFilename,
+          sceneFilename: currentSceneFilename,
+          content,
+        });
+      } else {
+        // Save flat chapter file
+        await invoke('save_chapter', {
+          projectPath,
+          filename: currentChapterFilename,
+          content,
+        });
+      }
       set({ isDirty: false });
+      // Refresh chapters to update title/word count
+      await useProjectStore.getState().refreshChapters();
     } catch (err) {
-      console.error('Failed to save chapter:', err);
+      console.error('Failed to save chapter/scene:', err);
     }
+  },
+
+  reset: () => {
+    set({
+      content: '',
+      isDirty: false,
+      currentChapterFilename: null,
+      currentSceneFilename: null,
+      projectPath: null,
+      wordCount: 0,
+    });
   },
 
   toggleTypewriterMode: () => {
