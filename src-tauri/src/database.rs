@@ -1,0 +1,99 @@
+use std::fs;
+use std::path::Path;
+
+/// Initialize the SQLite database with schema
+pub fn init_database(db_path: &Path) -> Result<(), String> {
+    // Ensure parent directory exists
+    if let Some(parent) = db_path.parent() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+
+    let conn = rusqlite::Connection::open(db_path).map_err(|e| e.to_string())?;
+
+    // Create tables
+    conn.execute_batch(
+        r#"
+        -- Character groups (e.g., "Bennet Family", "Antagonists")
+        CREATE TABLE IF NOT EXISTS character_groups (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+
+        -- Characters
+        CREATE TABLE IF NOT EXISTS characters (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            description TEXT DEFAULT '',
+            color TEXT DEFAULT '#6366f1',
+            group_id TEXT,
+            created_at INTEGER NOT NULL,
+            FOREIGN KEY (group_id) REFERENCES character_groups(id) ON DELETE SET NULL
+        );
+
+        -- Plot threads
+        CREATE TABLE IF NOT EXISTS plot_threads (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            description TEXT DEFAULT '',
+            color TEXT DEFAULT '#22c55e',
+            created_at INTEGER NOT NULL
+        );
+
+        -- Chapter-Character associations
+        CREATE TABLE IF NOT EXISTS chapter_characters (
+            chapter_filename TEXT NOT NULL,
+            character_id TEXT NOT NULL,
+            PRIMARY KEY (chapter_filename, character_id),
+            FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE
+        );
+
+        -- Chapter-PlotThread associations
+        CREATE TABLE IF NOT EXISTS chapter_plot_threads (
+            chapter_filename TEXT NOT NULL,
+            plot_thread_id TEXT NOT NULL,
+            PRIMARY KEY (chapter_filename, plot_thread_id),
+            FOREIGN KEY (plot_thread_id) REFERENCES plot_threads(id) ON DELETE CASCADE
+        );
+
+        -- Daily writing stats
+        CREATE TABLE IF NOT EXISTS daily_stats (
+            date TEXT PRIMARY KEY,
+            words_written INTEGER DEFAULT 0,
+            goal INTEGER DEFAULT 500
+        );
+
+        -- Story notes (world-building, research, etc.)
+        CREATE TABLE IF NOT EXISTS notes (
+            id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            content TEXT DEFAULT '',
+            category TEXT DEFAULT 'General',
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+        );
+        "#,
+    )
+    .map_err(|e| e.to_string())?;
+
+    Ok(())
+}
+
+/// Generate a simple UUID-like ID
+pub fn generate_id() -> String {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let timestamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    format!("{:x}", timestamp)
+}
+
+/// Get current timestamp as seconds since epoch
+pub fn now_timestamp() -> i64 {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs() as i64
+}

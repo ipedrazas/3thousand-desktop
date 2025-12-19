@@ -1,0 +1,62 @@
+mod character;
+mod database;
+mod notes;
+mod plot_thread;
+mod project;
+mod stats;
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_sql::Builder::new().build())
+        .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![
+            // Project commands
+            project::create_project,
+            project::open_project,
+            project::get_recent_projects,
+            project::save_chapter,
+            project::read_chapter,
+            project::delete_chapter,
+            project::list_chapters,
+            // Character commands
+            character::create_character,
+            character::list_characters,
+            character::update_character,
+            character::delete_character,
+            character::create_character_group,
+            character::list_character_groups,
+            character::delete_character_group,
+            character::add_character_to_chapter,
+            character::remove_character_from_chapter,
+            character::get_chapter_characters,
+            character::get_character_chapters,
+            // Plot thread commands
+            plot_thread::create_plot_thread,
+            plot_thread::list_plot_threads,
+            plot_thread::update_plot_thread,
+            plot_thread::delete_plot_thread,
+            plot_thread::add_plot_thread_to_chapter,
+            plot_thread::remove_plot_thread_from_chapter,
+            plot_thread::get_chapter_plot_threads,
+            plot_thread::get_plot_thread_chapters,
+            // Stats commands
+            stats::get_today_stats,
+            stats::add_words_today,
+            stats::set_words_today,
+            stats::set_daily_goal,
+            stats::get_stats_range,
+            // Notes commands
+            notes::create_note,
+            notes::list_notes,
+            notes::get_note,
+            notes::update_note,
+            notes::delete_note,
+            notes::list_notes_by_category,
+            notes::list_note_categories,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}
