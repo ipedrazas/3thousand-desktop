@@ -18,6 +18,7 @@ export function Editor() {
       Image,
     ],
     content,
+    autofocus: 'end',
     onUpdate: ({ editor }) => {
       setContent(editor.getHTML());
     },
@@ -32,6 +33,8 @@ export function Editor() {
   useEffect(() => {
     if (editor && content !== editor.getHTML()) {
       editor.commands.setContent(content);
+      // Focus at end after content loads
+      editor.commands.focus('end');
     }
   }, [content, editor]);
 

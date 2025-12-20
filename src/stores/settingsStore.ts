@@ -3,10 +3,14 @@ import { persist } from 'zustand/middleware';
 
 export type Theme = 'light' | 'dark';
 export type FontFamily = 'serif' | 'sans' | 'mono';
+export type EditorMode = 'wysiwyg' | 'split' | 'obsidian';
 
 export interface AppSettings {
   // General
   defaultAuthor: string;
+
+  // Editor
+  editorMode: EditorMode;
 
   // Appearance
   theme: Theme;
@@ -28,6 +32,7 @@ export interface AppSettings {
 interface SettingsState extends AppSettings {
   // Actions
   setDefaultAuthor: (author: string) => void;
+  setEditorMode: (mode: EditorMode) => void;
   setTheme: (theme: Theme) => void;
   setFontSize: (size: number) => void;
   setFontFamily: (family: FontFamily) => void;
@@ -39,6 +44,7 @@ interface SettingsState extends AppSettings {
 
 const defaultSettings: AppSettings = {
   defaultAuthor: '',
+  editorMode: 'wysiwyg',
   theme: 'dark',
   fontSize: 18,
   fontFamily: 'serif',
@@ -56,6 +62,10 @@ export const useSettingsStore = create<SettingsState>()(
 
       setDefaultAuthor: (defaultAuthor) => {
         set({ defaultAuthor });
+      },
+
+      setEditorMode: (editorMode) => {
+        set({ editorMode });
       },
 
       setTheme: (theme) => {

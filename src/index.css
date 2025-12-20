@@ -125,47 +125,62 @@
 
 /* Light theme editor text - override prose-invert */
 [data-theme="light"] .ProseMirror,
-[data-theme="light"] .ProseMirror * {
+[data-theme="light"] .ProseMirror *,
+[data-theme="light"] .markdown-preview,
+[data-theme="light"] .markdown-preview * {
   color: #1a1a1a;
 }
 
 [data-theme="light"] .ProseMirror h1,
 [data-theme="light"] .ProseMirror h2,
-[data-theme="light"] .ProseMirror h3 {
+[data-theme="light"] .ProseMirror h3,
+[data-theme="light"] .markdown-preview h1,
+[data-theme="light"] .markdown-preview h2,
+[data-theme="light"] .markdown-preview h3 {
   color: #0a0a0a !important;
 }
 
-[data-theme="light"] .ProseMirror p {
+[data-theme="light"] .ProseMirror p,
+[data-theme="light"] .markdown-preview p {
   color: #1a1a1a !important;
 }
 
-[data-theme="light"] .ProseMirror blockquote {
+[data-theme="light"] .ProseMirror blockquote,
+[data-theme="light"] .markdown-preview blockquote {
   color: #404040 !important;
   border-left-color: #c0c0c0;
 }
 
-[data-theme="light"] .ProseMirror code {
+[data-theme="light"] .ProseMirror code,
+[data-theme="light"] .markdown-preview code {
   background-color: #e0e0e0;
   color: #1a1a1a !important;
 }
 
-[data-theme="light"] .ProseMirror pre {
+[data-theme="light"] .ProseMirror pre,
+[data-theme="light"] .markdown-preview pre {
   background-color: #e0e0e0;
   color: #1a1a1a !important;
 }
 
 [data-theme="light"] .ProseMirror ul,
 [data-theme="light"] .ProseMirror ol,
-[data-theme="light"] .ProseMirror li {
+[data-theme="light"] .ProseMirror li,
+[data-theme="light"] .markdown-preview ul,
+[data-theme="light"] .markdown-preview ol,
+[data-theme="light"] .markdown-preview li {
   color: #1a1a1a !important;
 }
 
-[data-theme="light"] .ProseMirror a {
+[data-theme="light"] .ProseMirror a,
+[data-theme="light"] .markdown-preview a {
   color: #2563eb !important;
 }
 
 [data-theme="light"] .ProseMirror strong,
-[data-theme="light"] .ProseMirror em {
+[data-theme="light"] .ProseMirror em,
+[data-theme="light"] .markdown-preview strong,
+[data-theme="light"] .markdown-preview em {
   color: inherit !important;
 }
 
@@ -199,13 +214,15 @@
   }
 }
 
-/* TipTap editor prose styles */
+/* TipTap editor and markdown preview prose styles */
 @layer components {
-  .ProseMirror {
+  .ProseMirror,
+  .markdown-preview {
     outline: none;
   }
 
-  .ProseMirror h1 {
+  .ProseMirror h1,
+  .markdown-preview h1 {
     font-size: 1.875rem;
     line-height: 2.25rem;
     font-weight: 700;
@@ -214,7 +231,13 @@
     margin-top: 2rem;
   }
 
-  .ProseMirror h2 {
+  .ProseMirror h1:first-child,
+  .markdown-preview h1:first-child {
+    margin-top: 0;
+  }
+
+  .ProseMirror h2,
+  .markdown-preview h2 {
     font-size: 1.5rem;
     line-height: 2rem;
     font-weight: 600;
@@ -223,7 +246,8 @@
     margin-top: 1.5rem;
   }
 
-  .ProseMirror h3 {
+  .ProseMirror h3,
+  .markdown-preview h3 {
     font-size: 1.25rem;
     line-height: 1.75rem;
     font-weight: 500;
@@ -232,7 +256,8 @@
     margin-top: 1.25rem;
   }
 
-  .ProseMirror p {
+  .ProseMirror p,
+  .markdown-preview p {
     color: var(--color-neutral-200);
     margin-bottom: 1rem;
     font-family: var(--editor-font-family);
@@ -240,7 +265,8 @@
     line-height: 1.8;
   }
 
-  .ProseMirror blockquote {
+  .ProseMirror blockquote,
+  .markdown-preview blockquote {
     border-left: 4px solid var(--color-neutral-600);
     padding-left: 1rem;
     font-style: italic;
@@ -248,28 +274,45 @@
     margin: 1rem 0;
   }
 
-  .ProseMirror ul, .ProseMirror ol {
+  .ProseMirror ul,
+  .ProseMirror ol,
+  .markdown-preview ul,
+  .markdown-preview ol {
     margin-left: 1.5rem;
     margin-bottom: 1rem;
   }
 
-  .ProseMirror li {
+  .ProseMirror ul,
+  .markdown-preview ul {
+    list-style-type: disc;
+  }
+
+  .ProseMirror ol,
+  .markdown-preview ol {
+    list-style-type: decimal;
+  }
+
+  .ProseMirror li,
+  .markdown-preview li {
     margin-bottom: 0.25rem;
   }
 
-  .ProseMirror img {
+  .ProseMirror img,
+  .markdown-preview img {
     max-width: 100%;
     height: auto;
     border-radius: 0.5rem;
     margin: 1rem 0;
   }
 
-  .ProseMirror hr {
+  .ProseMirror hr,
+  .markdown-preview hr {
     border-color: var(--color-neutral-700);
     margin: 2rem 0;
   }
 
-  .ProseMirror code {
+  .ProseMirror code,
+  .markdown-preview code {
     background-color: var(--color-neutral-800);
     padding: 0.125rem 0.375rem;
     border-radius: 0.25rem;
@@ -277,7 +320,8 @@
     font-family: monospace;
   }
 
-  .ProseMirror pre {
+  .ProseMirror pre,
+  .markdown-preview pre {
     background-color: var(--color-neutral-800);
     padding: 1rem;
     border-radius: 0.5rem;
@@ -285,9 +329,20 @@
     margin: 1rem 0;
   }
 
-  .ProseMirror pre code {
+  .ProseMirror pre code,
+  .markdown-preview pre code {
     background-color: transparent;
     padding: 0;
+  }
+
+  .ProseMirror strong,
+  .markdown-preview strong {
+    font-weight: 700;
+  }
+
+  .ProseMirror em,
+  .markdown-preview em {
+    font-style: italic;
   }
 
   /* Focus mode - dim paragraphs on hover, full opacity by default */
@@ -298,6 +353,29 @@
 
   .focus-mode .ProseMirror p:hover {
     opacity: 0.4;
+  }
+
+  /* Obsidian-style syntax reveal */
+  .obsidian-editor .syntax-reveal {
+    color: #6b7280;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 0.85em;
+    opacity: 0.7;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .obsidian-editor .syntax-before {
+    margin-right: 1px;
+  }
+
+  .obsidian-editor .syntax-after {
+    margin-left: 1px;
+  }
+
+  /* Light theme syntax reveal */
+  [data-theme="light"] .obsidian-editor .syntax-reveal {
+    color: #9ca3af;
   }
 }
 

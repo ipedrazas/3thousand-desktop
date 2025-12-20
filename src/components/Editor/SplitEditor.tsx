@@ -1,0 +1,116 @@
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useEditorStore } from '../../stores/editorStore';
+import { toHTML, toMarkdown } from '../../lib/markdown';
+
+export function SplitEditor() {
+  const { content, setContent, saveChapter, isDirty, focusMode } = useEditorStore();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const isInternalUpdate = useRef(false);
+  const lastExternalContent = useRef(content);
+
+  // Convert HTML content to markdown for editing
+  const [markdown, setMarkdown] = useState(() => toMarkdown(content));
+  const [preview, setPreview] = useState(() => content);
+
+  // Sync markdown when content changes externally (e.g., loading a new chapter)
+  useEffect(() => {
+    // Skip if this is an internal update (user typing)
+    if (isInternalUpdate.current) {
+      isInternalUpdate.current = false;
+      return;
+    }
+    // Only sync if content actually changed externally
+    if (content !== lastExternalContent.current) {
+      const newMarkdown = toMarkdown(content);
+      setMarkdown(newMarkdown);
+      setPreview(content);
+      lastExternalContent.current = content;
+    }
+  }, [content]);
+
+  // Debounced preview update and store sync
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const html = toHTML(markdown);
+      setPreview(html);
+      // Only update store if content actually changed
+      if (html !== content) {
+        isInternalUpdate.current = true;
+        lastExternalContent.current = html;
+        setContent(html);
+      }
+    }, 150);
+
+    return () => clearTimeout(timer);
+  }, [markdown, content, setContent]);
+
+  // Auto-save with debounce
+  useEffect(() => {
+    if (!isDirty) return;
+
+    const timer = setTimeout(() => {
+      saveChapter();
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, [content, isDirty, saveChapter]);
+
+  // Keyboard shortcut for manual save
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+        e.preventDefault();
+        saveChapter();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [saveChapter]);
+
+  const handleMarkdownChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setMarkdown(e.target.value);
+  }, []);
+
+  return (
+    <div className={`flex-1 flex overflow-hidden bg-neutral-900 ${focusMode ? 'focus-mode' : ''}`}>
+      {/* Markdown Editor Pane */}
+      <div className="flex-1 flex flex-col border-r border-neutral-700">
+        <div className="px-4 py-2 border-b border-neutral-700 bg-neutral-800">
+          <span className="text-xs text-neutral-400 font-medium">Markdown</span>
+        </div>
+        <div className="flex-1 overflow-y-auto">
+          <textarea
+            ref={textareaRef}
+            value={markdown}
+            onChange={handleMarkdownChange}
+            className="w-full h-full p-8 bg-transparent text-neutral-100 resize-none focus:outline-none font-mono text-sm leading-relaxed"
+            placeholder="Start writing in markdown..."
+            spellCheck={false}
+            autoFocus
+          />
+        </div>
+      </div>
+
+      {/* Preview Pane */}
+      <div className="flex-1 flex flex-col">
+        <div className="px-4 py-2 border-b border-neutral-700 bg-neutral-800">
+          <span className="text-xs text-neutral-400 font-medium">Preview</span>
+        </div>
+        <div className="flex-1 overflow-y-auto">
+          <div className="max-w-2xl mx-auto py-8 px-8">
+            <div
+              className="markdown-preview"
+              dangerouslySetInnerHTML={{ __html: preview }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Save indicator */}
+      <div className="fixed bottom-4 right-72 text-xs text-neutral-500">
+        {isDirty ? 'Unsaved changes...' : 'Saved'}
+      </div>
+    </div>
+  );
+}

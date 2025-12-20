@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useSettingsStore, type Theme, type FontFamily } from '../stores/settingsStore';
+import { useSettingsStore, type Theme, type FontFamily, type EditorMode } from '../stores/settingsStore';
 
 interface AppSettingsModalProps {
   isOpen: boolean;
@@ -12,6 +12,7 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
   const [activeTab, setActiveTab] = useState<SettingsTab>('general');
   const {
     defaultAuthor,
+    editorMode,
     theme,
     fontSize,
     fontFamily,
@@ -20,6 +21,7 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
     userEmail,
     userName,
     setDefaultAuthor,
+    setEditorMode,
     setTheme,
     setFontSize,
     setFontFamily,
@@ -107,8 +109,10 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
           {activeTab === 'general' && (
             <GeneralSettings
               defaultAuthor={defaultAuthor}
+              editorMode={editorMode}
               showFocusModeHint={showFocusModeHint}
               onDefaultAuthorChange={setDefaultAuthor}
+              onEditorModeChange={setEditorMode}
               onShowFocusModeHintChange={setShowFocusModeHint}
             />
           )}
@@ -139,15 +143,19 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
 
 interface GeneralSettingsProps {
   defaultAuthor: string;
+  editorMode: EditorMode;
   showFocusModeHint: boolean;
   onDefaultAuthorChange: (author: string) => void;
+  onEditorModeChange: (mode: EditorMode) => void;
   onShowFocusModeHintChange: (show: boolean) => void;
 }
 
 function GeneralSettings({
   defaultAuthor,
+  editorMode,
   showFocusModeHint,
   onDefaultAuthorChange,
+  onEditorModeChange,
   onShowFocusModeHintChange,
 }: GeneralSettingsProps) {
   const [author, setAuthor] = useState(defaultAuthor);
@@ -159,6 +167,24 @@ function GeneralSettings({
   const handleBlur = () => {
     onDefaultAuthorChange(author);
   };
+
+  const editorModes: { value: EditorMode; label: string; description: string }[] = [
+    {
+      value: 'wysiwyg',
+      label: 'Rich Text',
+      description: 'No markdown syntax visible. Best for non-technical writers.',
+    },
+    {
+      value: 'obsidian',
+      label: 'Hybrid',
+      description: 'Show syntax while editing, render on blur. Like Obsidian.',
+    },
+    {
+      value: 'split',
+      label: 'Split View',
+      description: 'Markdown on left, preview on right. For power users.',
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -175,6 +201,37 @@ function GeneralSettings({
         <p className="text-xs text-neutral-500 mt-1">
           This name will be pre-filled when creating new projects
         </p>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-neutral-200 mb-2">Editor Mode</label>
+        <div className="space-y-2">
+          {editorModes.map((mode) => (
+            <label
+              key={mode.value}
+              className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                editorMode === mode.value
+                  ? 'border-blue-500 bg-blue-500/10'
+                  : 'border-neutral-700 hover:border-neutral-600'
+              }`}
+            >
+              <input
+                type="radio"
+                name="editorMode"
+                value={mode.value}
+                checked={editorMode === mode.value}
+                onChange={() => onEditorModeChange(mode.value)}
+                className="mt-0.5 text-blue-500 focus:ring-blue-500 bg-neutral-700 border-neutral-600"
+              />
+              <div>
+                <span className={`text-sm font-medium ${editorMode === mode.value ? 'text-blue-400' : 'text-neutral-200'}`}>
+                  {mode.label}
+                </span>
+                <p className="text-xs text-neutral-500 mt-0.5">{mode.description}</p>
+              </div>
+            </label>
+          ))}
+        </div>
       </div>
 
       <div>

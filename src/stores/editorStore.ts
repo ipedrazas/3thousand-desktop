@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { invoke } from '@tauri-apps/api/core';
 import { useProjectStore } from './projectStore';
+import { toMarkdown, toHTML, isHTML } from '../lib/markdown';
 
 interface EditorState {
   // Content
@@ -42,21 +43,27 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   loadChapter: async (projectPath, chapterFilename, sceneFilename = null) => {
     try {
-      let content: string;
+      let rawContent: string;
 
       if (sceneFilename) {
         // Load scene from chapter folder
-        content = await invoke<string>('load_scene', {
+        rawContent = await invoke<string>('load_scene', {
           projectPath,
           chapterFilename,
           sceneFilename,
         });
       } else {
         // Load flat chapter file
-        content = await invoke<string>('read_chapter', { projectPath, filename: chapterFilename });
+        rawContent = await invoke<string>('read_chapter', { projectPath, filename: chapterFilename });
       }
 
-      const wordCount = content.split(/\s+/).filter(w => w.length > 0).length;
+      // Convert markdown to HTML for TipTap
+      // Also handle legacy content that was stored as HTML
+      const content = isHTML(rawContent) ? rawContent : toHTML(rawContent);
+
+      // Word count from raw text (strip HTML tags for accurate count)
+      const textContent = rawContent.replace(/<[^>]*>/g, ' ');
+      const wordCount = textContent.split(/\s+/).filter(w => w.length > 0).length;
 
       set({
         content,
@@ -81,20 +88,23 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     if (!projectPath || !currentChapterFilename) return;
 
     try {
+      // Convert HTML from TipTap to Markdown for storage
+      const markdownContent = toMarkdown(content);
+
       if (currentSceneFilename) {
         // Save scene to chapter folder
         await invoke('save_scene', {
           projectPath,
           chapterFilename: currentChapterFilename,
           sceneFilename: currentSceneFilename,
-          content,
+          content: markdownContent,
         });
       } else {
         // Save flat chapter file
         await invoke('save_chapter', {
           projectPath,
           filename: currentChapterFilename,
-          content,
+          content: markdownContent,
         });
       }
       set({ isDirty: false });
