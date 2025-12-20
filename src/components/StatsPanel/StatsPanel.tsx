@@ -2,8 +2,10 @@ import { useState, useEffect, useRef } from 'react';
 import { useEditorStore } from '../../stores/editorStore';
 import { useProjectStore } from '../../stores/projectStore';
 import { useStatsStore } from '../../stores/statsStore';
+import { useSettingsStore } from '../../stores/settingsStore';
 
 export function StatsPanel() {
+  const { statsPanelCollapsed, toggleStatsPanel } = useSettingsStore();
   const { wordCount, typewriterMode, focusMode, toggleTypewriterMode, toggleFocusMode } = useEditorStore();
   const { project, chapters } = useProjectStore();
   const { todayStats, loadTodayStats, setWords, setDailyGoal } = useStatsStore();
@@ -111,10 +113,59 @@ export function StatsPanel() {
     }
   };
 
+  // Collapsed view
+  if (statsPanelCollapsed) {
+    return (
+      <aside className="w-10 bg-neutral-800 border-l border-neutral-700 flex flex-col items-center py-4">
+        <button
+          onClick={toggleStatsPanel}
+          className="p-2 text-neutral-400 hover:text-neutral-200 transition-colors"
+          title="Expand panel"
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+          </svg>
+        </button>
+
+        {/* Compact stats */}
+        <div className="mt-4 flex flex-col items-center gap-3">
+          <div className="text-xs text-neutral-500 writing-mode-vertical" title={`Daily: ${todayWords}/${dailyGoal}`}>
+            <div
+              className="w-1.5 h-16 bg-neutral-700 rounded-full overflow-hidden"
+              title={`${Math.round(progressPercent)}% of daily goal`}
+            >
+              <div
+                className={`w-full transition-all duration-300 ${
+                  progressPercent >= 100 ? 'bg-green-500' : 'bg-blue-500'
+                }`}
+                style={{ height: `${progressPercent}%` }}
+              />
+            </div>
+          </div>
+          <span className="text-xs text-neutral-500 font-mono" title="Chapter words">{wordCount}</span>
+        </div>
+      </aside>
+    );
+  }
+
+  // Expanded view
   return (
     <aside className="w-56 bg-neutral-800 border-l border-neutral-700 flex flex-col p-4 gap-6">
+      {/* Collapse button */}
+      <div className="flex justify-end -mt-1 -mr-1">
+        <button
+          onClick={toggleStatsPanel}
+          className="p-1 text-neutral-500 hover:text-neutral-300 transition-colors"
+          title="Collapse panel"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+
       {/* Goals & Stats header */}
-      <div>
+      <div className="-mt-4">
         <h3 className="text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-3">
           Goals & Stats
         </h3>

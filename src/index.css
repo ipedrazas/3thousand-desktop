@@ -14,6 +14,129 @@
   --color-editor-muted: #888888;
 }
 
+/* CSS variables for editor customization */
+:root {
+  --editor-font-size: 18px;
+  --editor-font-family: Georgia, Cambria, serif;
+}
+
+/* Dark theme (default) */
+:root,
+[data-theme="dark"] {
+  --bg-primary: #171717;
+  --bg-secondary: #262626;
+  --bg-tertiary: #404040;
+  --text-primary: #f5f5f5;
+  --text-secondary: #a3a3a3;
+  --text-muted: #737373;
+  --border-color: #404040;
+  --accent-color: #3b82f6;
+  color-scheme: dark;
+}
+
+/* Light theme */
+[data-theme="light"] {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f5f5f5;
+  --bg-tertiary: #e5e5e5;
+  --text-primary: #171717;
+  --text-secondary: #404040;
+  --text-muted: #525252;
+  --border-color: #d4d4d4;
+  --accent-color: #2563eb;
+  color-scheme: light;
+}
+
+/* Apply theme colors to base elements */
+[data-theme="light"] body {
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+[data-theme="light"] .bg-neutral-900 {
+  background-color: var(--bg-primary);
+}
+
+[data-theme="light"] .bg-neutral-800 {
+  background-color: var(--bg-secondary);
+}
+
+[data-theme="light"] .bg-neutral-700 {
+  background-color: var(--bg-tertiary);
+}
+
+[data-theme="light"] .text-neutral-100 {
+  color: var(--text-primary);
+}
+
+[data-theme="light"] .text-neutral-200 {
+  color: var(--text-primary);
+}
+
+[data-theme="light"] .text-neutral-300 {
+  color: var(--text-primary);
+}
+
+[data-theme="light"] .text-neutral-400 {
+  color: var(--text-secondary);
+}
+
+[data-theme="light"] .text-neutral-500 {
+  color: var(--text-muted);
+}
+
+[data-theme="light"] .border-neutral-700 {
+  border-color: var(--border-color);
+}
+
+[data-theme="light"] .border-neutral-600 {
+  border-color: var(--border-color);
+}
+
+[data-theme="light"] .hover\:bg-neutral-700:hover {
+  background-color: var(--bg-tertiary);
+}
+
+[data-theme="light"] .scrollbar-thin {
+  scrollbar-color: #b0b0b0 #e8e8e8;
+}
+
+[data-theme="light"] .scrollbar-thin::-webkit-scrollbar-track {
+  background: #e8e8e8;
+}
+
+[data-theme="light"] .scrollbar-thin::-webkit-scrollbar-thumb {
+  background-color: #b0b0b0;
+}
+
+[data-theme="light"] .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background-color: #909090;
+}
+
+/* Light theme editor text */
+[data-theme="light"] .ProseMirror h1,
+[data-theme="light"] .ProseMirror h2,
+[data-theme="light"] .ProseMirror h3 {
+  color: #171717;
+}
+
+[data-theme="light"] .ProseMirror p {
+  color: #262626;
+}
+
+[data-theme="light"] .ProseMirror blockquote {
+  color: #525252;
+  border-left-color: #d4d4d4;
+}
+
+[data-theme="light"] .ProseMirror code {
+  background-color: #e5e5e5;
+}
+
+[data-theme="light"] .ProseMirror pre {
+  background-color: #e5e5e5;
+}
+
 /* Base styles for the writing app */
 @layer base {
   html, body, #root {
@@ -64,8 +187,8 @@
   .ProseMirror p {
     color: var(--color-neutral-200);
     margin-bottom: 1rem;
-    font-family: var(--font-serif);
-    font-size: 1.125rem;
+    font-family: var(--editor-font-family);
+    font-size: var(--editor-font-size);
     line-height: 1.8;
   }
 

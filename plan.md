@@ -22,11 +22,6 @@
 - Keyboard navigation (arrow keys, Enter, Delete)
 
 ### Medium Priority
-- App settings panel
-    - Font size
-    - Font family
-    - Light / Dark theme
-    - 3thousand login
 - Export manuscript (compile all chapters/scenes)
 - Compile Chapter view (show all scenes combined)
 

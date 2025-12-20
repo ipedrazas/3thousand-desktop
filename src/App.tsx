@@ -1,5 +1,7 @@
+import { useState, useEffect } from 'react';
 import { useProjectStore } from './stores/projectStore';
 import { useViewStore } from './stores/viewStore';
+import { initializeSettings } from './stores/settingsStore';
 import { Sidebar } from './components/Sidebar';
 import { Editor } from './components/Editor';
 import { StatsPanel } from './components/StatsPanel';
@@ -7,6 +9,7 @@ import { HomeScreen } from './components/HomeScreen';
 import { CharacterForm } from './components/CharacterForm';
 import { PlotThreadForm } from './components/PlotThreadForm';
 import { NoteForm } from './components/NoteForm';
+import { AppSettingsModal } from './components/AppSettingsModal';
 
 function MainContent() {
   const { currentView, selectedItemId } = useViewStore();
@@ -32,12 +35,19 @@ function MainContent() {
 
 function App() {
   const { project } = useProjectStore();
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  // Initialize settings on app load
+  useEffect(() => {
+    initializeSettings();
+  }, []);
 
   // Show home screen if no project is open
   if (!project) {
     return (
       <div className="h-screen flex flex-col">
-        <HomeScreen />
+        <HomeScreen onOpenSettings={() => setIsSettingsOpen(true)} />
+        <AppSettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       </div>
     );
   }
@@ -59,8 +69,18 @@ function App() {
           </button>
           <span className="text-sm text-neutral-400">{project.config.name}</span>
         </div>
-        <div className="text-xs text-neutral-500">
-          3thousand
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setIsSettingsOpen(true)}
+            className="text-neutral-400 hover:text-neutral-200 transition-colors"
+            title="Settings"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+          <span className="text-xs text-neutral-500">3thousand</span>
         </div>
       </header>
 
@@ -70,6 +90,8 @@ function App() {
         <MainContent />
         <StatsPanel />
       </div>
+
+      <AppSettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
     </div>
   );
 }
