@@ -37,12 +37,12 @@
 /* Light theme */
 [data-theme="light"] {
   --bg-primary: #ffffff;
-  --bg-secondary: #f5f5f5;
-  --bg-tertiary: #e5e5e5;
-  --text-primary: #171717;
-  --text-secondary: #404040;
-  --text-muted: #525252;
-  --border-color: #d4d4d4;
+  --bg-secondary: #f0f0f0;
+  --bg-tertiary: #e0e0e0;
+  --text-primary: #0a0a0a;
+  --text-secondary: #333333;
+  --text-muted: #555555;
+  --border-color: #c0c0c0;
   --accent-color: #2563eb;
   color-scheme: light;
 }
@@ -65,14 +65,8 @@
   background-color: var(--bg-tertiary);
 }
 
-[data-theme="light"] .text-neutral-100 {
-  color: var(--text-primary);
-}
-
-[data-theme="light"] .text-neutral-200 {
-  color: var(--text-primary);
-}
-
+[data-theme="light"] .text-neutral-100,
+[data-theme="light"] .text-neutral-200,
 [data-theme="light"] .text-neutral-300 {
   color: var(--text-primary);
 }
@@ -85,20 +79,36 @@
   color: var(--text-muted);
 }
 
-[data-theme="light"] .border-neutral-700 {
-  border-color: var(--border-color);
-}
-
+[data-theme="light"] .border-neutral-700,
 [data-theme="light"] .border-neutral-600 {
   border-color: var(--border-color);
 }
 
-[data-theme="light"] .hover\:bg-neutral-700:hover {
+[data-theme="light"] .hover\:bg-neutral-700:hover,
+[data-theme="light"] .hover\:bg-neutral-600:hover {
   background-color: var(--bg-tertiary);
 }
 
+[data-theme="light"] .hover\:text-neutral-200:hover,
+[data-theme="light"] .hover\:text-neutral-300:hover {
+  color: var(--text-primary);
+}
+
+[data-theme="light"] .hover\:text-white:hover {
+  color: var(--text-primary);
+}
+
+/* Light theme buttons and interactive elements */
+[data-theme="light"] .bg-blue-600 {
+  background-color: #2563eb;
+}
+
+[data-theme="light"] .hover\:bg-blue-500:hover {
+  background-color: #3b82f6;
+}
+
 [data-theme="light"] .scrollbar-thin {
-  scrollbar-color: #b0b0b0 #e8e8e8;
+  scrollbar-color: #a0a0a0 #e8e8e8;
 }
 
 [data-theme="light"] .scrollbar-thin::-webkit-scrollbar-track {
@@ -106,35 +116,73 @@
 }
 
 [data-theme="light"] .scrollbar-thin::-webkit-scrollbar-thumb {
-  background-color: #b0b0b0;
+  background-color: #a0a0a0;
 }
 
 [data-theme="light"] .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background-color: #909090;
+  background-color: #808080;
 }
 
-/* Light theme editor text */
+/* Light theme editor text - override prose-invert */
+[data-theme="light"] .ProseMirror,
+[data-theme="light"] .ProseMirror * {
+  color: #1a1a1a;
+}
+
 [data-theme="light"] .ProseMirror h1,
 [data-theme="light"] .ProseMirror h2,
 [data-theme="light"] .ProseMirror h3 {
-  color: #171717;
+  color: #0a0a0a !important;
 }
 
 [data-theme="light"] .ProseMirror p {
-  color: #262626;
+  color: #1a1a1a !important;
 }
 
 [data-theme="light"] .ProseMirror blockquote {
-  color: #525252;
-  border-left-color: #d4d4d4;
+  color: #404040 !important;
+  border-left-color: #c0c0c0;
 }
 
 [data-theme="light"] .ProseMirror code {
-  background-color: #e5e5e5;
+  background-color: #e0e0e0;
+  color: #1a1a1a !important;
 }
 
 [data-theme="light"] .ProseMirror pre {
-  background-color: #e5e5e5;
+  background-color: #e0e0e0;
+  color: #1a1a1a !important;
+}
+
+[data-theme="light"] .ProseMirror ul,
+[data-theme="light"] .ProseMirror ol,
+[data-theme="light"] .ProseMirror li {
+  color: #1a1a1a !important;
+}
+
+[data-theme="light"] .ProseMirror a {
+  color: #2563eb !important;
+}
+
+[data-theme="light"] .ProseMirror strong,
+[data-theme="light"] .ProseMirror em {
+  color: inherit !important;
+}
+
+/* Animations */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out;
 }
 
 /* Base styles for the writing app */
@@ -242,15 +290,14 @@
     padding: 0;
   }
 
-  /* Focus mode - dim non-focused paragraphs */
+  /* Focus mode - dim paragraphs on hover, full opacity by default */
   .focus-mode .ProseMirror p {
-    opacity: 0.3;
+    opacity: 1;
     transition: opacity 0.2s;
   }
 
-  .focus-mode .ProseMirror p:focus-within,
   .focus-mode .ProseMirror p:hover {
-    opacity: 1;
+    opacity: 0.4;
   }
 }
 

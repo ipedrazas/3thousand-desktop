@@ -6,7 +6,7 @@ interface AppSettingsModalProps {
   onClose: () => void;
 }
 
-type SettingsTab = 'general' | 'appearance' | 'account';
+type SettingsTab = 'general' | 'appearance' | 'shortcuts' | 'account';
 
 export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
   const [activeTab, setActiveTab] = useState<SettingsTab>('general');
@@ -15,6 +15,7 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
     theme,
     fontSize,
     fontFamily,
+    showFocusModeHint,
     isLoggedIn,
     userEmail,
     userName,
@@ -22,6 +23,7 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
     setTheme,
     setFontSize,
     setFontFamily,
+    setShowFocusModeHint,
     logout,
   } = useSettingsStore();
 
@@ -79,6 +81,16 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
             Appearance
           </button>
           <button
+            onClick={() => setActiveTab('shortcuts')}
+            className={`px-4 py-2 text-sm font-medium transition-colors ${
+              activeTab === 'shortcuts'
+                ? 'text-blue-400 border-b-2 border-blue-400'
+                : 'text-neutral-400 hover:text-neutral-200'
+            }`}
+          >
+            Shortcuts
+          </button>
+          <button
             onClick={() => setActiveTab('account')}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
               activeTab === 'account'
@@ -95,7 +107,9 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
           {activeTab === 'general' && (
             <GeneralSettings
               defaultAuthor={defaultAuthor}
+              showFocusModeHint={showFocusModeHint}
               onDefaultAuthorChange={setDefaultAuthor}
+              onShowFocusModeHintChange={setShowFocusModeHint}
             />
           )}
           {activeTab === 'appearance' && (
@@ -108,6 +122,7 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
               onFontFamilyChange={setFontFamily}
             />
           )}
+          {activeTab === 'shortcuts' && <ShortcutsSettings />}
           {activeTab === 'account' && (
             <AccountSettings
               isLoggedIn={isLoggedIn}
@@ -124,10 +139,17 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
 
 interface GeneralSettingsProps {
   defaultAuthor: string;
+  showFocusModeHint: boolean;
   onDefaultAuthorChange: (author: string) => void;
+  onShowFocusModeHintChange: (show: boolean) => void;
 }
 
-function GeneralSettings({ defaultAuthor, onDefaultAuthorChange }: GeneralSettingsProps) {
+function GeneralSettings({
+  defaultAuthor,
+  showFocusModeHint,
+  onDefaultAuthorChange,
+  onShowFocusModeHintChange,
+}: GeneralSettingsProps) {
   const [author, setAuthor] = useState(defaultAuthor);
 
   useEffect(() => {
@@ -153,6 +175,54 @@ function GeneralSettings({ defaultAuthor, onDefaultAuthorChange }: GeneralSettin
         <p className="text-xs text-neutral-500 mt-1">
           This name will be pre-filled when creating new projects
         </p>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-neutral-200 mb-2">Focus Mode</label>
+        <label className="flex items-center gap-3 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={showFocusModeHint}
+            onChange={(e) => onShowFocusModeHintChange(e.target.checked)}
+            className="rounded bg-neutral-700 border-neutral-600 text-blue-500 focus:ring-blue-500"
+          />
+          <span className="text-sm text-neutral-300">Show exit hint when entering focus mode</span>
+        </label>
+      </div>
+    </div>
+  );
+}
+
+function ShortcutsSettings() {
+  const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+  const modKey = isMac ? '⌘' : 'Ctrl';
+
+  const shortcuts = [
+    { action: 'Save', keys: `${modKey} + S` },
+    { action: 'Enter Focus Mode', keys: `${modKey} + Shift + F` },
+    { action: 'Exit Focus Mode', keys: 'Esc' },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <p className="text-sm text-neutral-400 mb-4">
+          Keyboard shortcuts to help you write more efficiently.
+        </p>
+
+        <div className="space-y-2">
+          {shortcuts.map((shortcut) => (
+            <div
+              key={shortcut.action}
+              className="flex items-center justify-between p-3 bg-neutral-900 rounded-lg border border-neutral-700"
+            >
+              <span className="text-sm text-neutral-200">{shortcut.action}</span>
+              <kbd className="px-2 py-1 bg-neutral-700 rounded text-xs text-neutral-300 font-mono">
+                {shortcut.keys}
+              </kbd>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

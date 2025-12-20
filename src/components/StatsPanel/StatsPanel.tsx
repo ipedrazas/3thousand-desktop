@@ -6,7 +6,7 @@ import { useSettingsStore } from '../../stores/settingsStore';
 
 export function StatsPanel() {
   const { statsPanelCollapsed, toggleStatsPanel } = useSettingsStore();
-  const { wordCount, typewriterMode, focusMode, toggleTypewriterMode, toggleFocusMode } = useEditorStore();
+  const { wordCount, typewriterMode, toggleTypewriterMode, toggleFocusMode } = useEditorStore();
   const { project, chapters } = useProjectStore();
   const { todayStats, loadTodayStats, setWords, setDailyGoal } = useStatsStore();
 
@@ -276,15 +276,16 @@ export function StatsPanel() {
             />
             <span className="text-neutral-300">Typewriter mode</span>
           </label>
-          <label className="flex items-center gap-2 text-sm cursor-pointer">
-            <input
-              type="checkbox"
-              checked={focusMode}
-              onChange={toggleFocusMode}
-              className="rounded bg-neutral-700 border-neutral-600 text-blue-500 focus:ring-blue-500"
-            />
-            <span className="text-neutral-300">Focus mode</span>
-          </label>
+          <button
+            onClick={toggleFocusMode}
+            className="w-full mt-2 px-3 py-2 text-sm bg-neutral-700 hover:bg-neutral-600 text-neutral-200 rounded-lg transition-colors flex items-center justify-center gap-2"
+            title="Enter distraction-free mode (Esc to exit)"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+            </svg>
+            Focus Mode
+          </button>
         </div>
       </div>
     </aside>
