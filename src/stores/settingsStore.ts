@@ -19,6 +19,8 @@ export interface AppSettings {
 
   // Layout
   statsPanelCollapsed: boolean;
+  sidebarWidth: number;
+  statsPanelWidth: number;
 
   // Focus mode
   showFocusModeHint: boolean;
@@ -32,6 +34,8 @@ interface SettingsState extends AppSettings {
   setFontSize: (size: number) => void;
   setFontFamily: (family: FontFamily) => void;
   toggleStatsPanel: () => void;
+  setSidebarWidth: (width: number) => void;
+  setStatsPanelWidth: (width: number) => void;
   setShowFocusModeHint: (show: boolean) => void;
 }
 
@@ -42,6 +46,8 @@ const defaultSettings: AppSettings = {
   fontSize: 18,
   fontFamily: 'serif',
   statsPanelCollapsed: false,
+  sidebarWidth: 256,
+  statsPanelWidth: 224,
   showFocusModeHint: true,
 };
 
@@ -75,6 +81,14 @@ export const useSettingsStore = create<SettingsState>()(
 
       toggleStatsPanel: () => {
         set((state) => ({ statsPanelCollapsed: !state.statsPanelCollapsed }));
+      },
+
+      setSidebarWidth: (sidebarWidth) => {
+        set({ sidebarWidth });
+      },
+
+      setStatsPanelWidth: (statsPanelWidth) => {
+        set({ statsPanelWidth });
       },
 
       setShowFocusModeHint: (showFocusModeHint) => {

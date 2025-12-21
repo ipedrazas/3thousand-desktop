@@ -7,9 +7,10 @@ import { useVersionsStore } from '../../stores/versionsStore';
 import { useAuthStore } from '../../stores/authStore';
 import { useSyncStore, formatLastSynced } from '../../stores/syncStore';
 import { toHTML } from '../../lib/markdown';
+import { ResizeHandle } from '../ResizeHandle';
 
 export function StatsPanel() {
-  const { statsPanelCollapsed, toggleStatsPanel } = useSettingsStore();
+  const { statsPanelCollapsed, toggleStatsPanel, statsPanelWidth, setStatsPanelWidth } = useSettingsStore();
   const { wordCount, typewriterMode, toggleTypewriterMode, toggleFocusMode, currentChapterFilename, currentSceneFilename, setContent } = useEditorStore();
   const { project, chapters, refreshChapters } = useProjectStore();
   const { todayStats, loadTodayStats, setWords, setDailyGoal } = useStatsStore();
@@ -248,7 +249,11 @@ export function StatsPanel() {
 
   // Expanded view
   return (
-    <aside className="w-56 bg-neutral-800 border-l border-neutral-700 flex flex-col p-4 gap-6">
+    <aside
+      className="relative bg-neutral-800 border-l border-neutral-700 flex flex-col p-4 gap-6 shrink-0"
+      style={{ width: statsPanelWidth }}
+    >
+      <ResizeHandle side="left" currentWidth={statsPanelWidth} onResize={setStatsPanelWidth} />
       {/* Collapse button */}
       <div className="flex justify-end -mt-1 -mr-1">
         <button

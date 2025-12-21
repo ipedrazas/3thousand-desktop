@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { useProjectStore } from '../../stores/projectStore';
 import { useAuthStore } from '../../stores/authStore';
+import { useSettingsStore } from '../../stores/settingsStore';
+import { ResizeHandle } from '../ResizeHandle';
 import { ChapterList } from './ChapterList';
 import { CharacterList } from './CharacterList';
 import { PlotThreadList } from './PlotThreadList';
@@ -103,6 +105,7 @@ function SectionHeader({
 export function Sidebar() {
   const { project, createChapter, updateProjectConfig } = useProjectStore();
   const { isLoggedIn } = useAuthStore();
+  const { sidebarWidth, setSidebarWidth } = useSettingsStore();
   const [expandedSections, setExpandedSections] = useState<Record<SidebarSection, boolean>>({
     manuscript: true,
     characters: true,
@@ -141,10 +144,14 @@ export function Sidebar() {
 
   if (!project) {
     return (
-      <aside className="w-64 bg-neutral-800 border-r border-neutral-700 flex flex-col">
+      <aside
+        className="relative bg-neutral-800 border-r border-neutral-700 flex flex-col shrink-0"
+        style={{ width: sidebarWidth }}
+      >
         <div className="p-4 text-neutral-400 text-sm">
           No project open
         </div>
+        <ResizeHandle side="right" currentWidth={sidebarWidth} onResize={setSidebarWidth} />
       </aside>
     );
   }
@@ -152,7 +159,10 @@ export function Sidebar() {
   const manuscriptLabel = project.config.manuscript_label || 'Manuscript';
 
   return (
-    <aside className="w-64 bg-neutral-800 border-r border-neutral-700 flex flex-col overflow-hidden">
+    <aside
+      className="relative bg-neutral-800 border-r border-neutral-700 flex flex-col overflow-hidden shrink-0"
+      style={{ width: sidebarWidth }}
+    >
       {/* Project header */}
       <div className="p-3 border-b border-neutral-700 flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
@@ -245,6 +255,8 @@ export function Sidebar() {
         config={project.config}
         onSave={updateProjectConfig}
       />
+
+      <ResizeHandle side="right" currentWidth={sidebarWidth} onResize={setSidebarWidth} />
     </aside>
   );
 }
