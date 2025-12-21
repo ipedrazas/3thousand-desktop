@@ -98,7 +98,7 @@ export function SplitEditor() {
           <span className="text-xs text-neutral-400 font-medium">Preview</span>
         </div>
         <div className="flex-1 overflow-y-auto">
-          <div className="max-w-2xl mx-auto py-8 px-8">
+          <div className="mx-auto py-8 px-8">
             <div
               className="markdown-preview"
               dangerouslySetInnerHTML={{ __html: preview }}

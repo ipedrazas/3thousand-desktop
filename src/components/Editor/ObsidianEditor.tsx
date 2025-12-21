@@ -106,7 +106,7 @@ export function ObsidianEditor() {
       ref={editorRef}
       className={`flex-1 overflow-y-auto bg-neutral-900 ${focusMode ? 'focus-mode' : ''}`}
     >
-      <div className="max-w-2xl mx-auto py-16 px-8">
+      <div className="mx-auto py-16 px-8">
         <EditorContent
           editor={editor}
           className="min-h-[calc(100vh-8rem)]"
