@@ -10,10 +10,13 @@ export function StatsPanel() {
   const { project, chapters } = useProjectStore();
   const { todayStats, loadTodayStats, setWords, setDailyGoal } = useStatsStore();
 
-  // Timer state
-  const [timerMinutes, setTimerMinutes] = useState(15);
-  const [timerSeconds, setTimerSeconds] = useState(0);
+  // Timer state (stored as total seconds to avoid race conditions)
+  const [timerTotalSeconds, setTimerTotalSeconds] = useState(15 * 60);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
+
+  // Derived values for display
+  const timerMinutes = Math.floor(timerTotalSeconds / 60);
+  const timerSeconds = timerTotalSeconds % 60;
 
   // Goal editing
   const [isEditingGoal, setIsEditingGoal] = useState(false);
@@ -69,22 +72,18 @@ export function StatsPanel() {
 
     if (isTimerRunning) {
       interval = window.setInterval(() => {
-        setTimerSeconds((s) => {
-          if (s === 0) {
-            if (timerMinutes === 0) {
-              setIsTimerRunning(false);
-              return 0;
-            }
-            setTimerMinutes((m) => m - 1);
-            return 59;
+        setTimerTotalSeconds((t) => {
+          if (t <= 1) {
+            setIsTimerRunning(false);
+            return 0;
           }
-          return s - 1;
+          return t - 1;
         });
       }, 1000);
     }
 
     return () => clearInterval(interval);
-  }, [isTimerRunning, timerMinutes]);
+  }, [isTimerRunning]);
 
   const formatTime = (mins: number, secs: number) => {
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
@@ -248,8 +247,7 @@ export function StatsPanel() {
           <button
             onClick={() => {
               setIsTimerRunning(false);
-              setTimerMinutes(15);
-              setTimerSeconds(0);
+              setTimerTotalSeconds(15 * 60);
             }}
             className="p-2 text-neutral-500 hover:text-neutral-300 transition-colors"
             title="Reset timer"

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNotesStore } from '../stores/notesStore';
 import { useProjectStore } from '../stores/projectStore';
 import { useViewStore } from '../stores/viewStore';
@@ -22,7 +22,6 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
   const { notes, categories, createNote, updateNote, deleteNote } = useNotesStore();
   const { showEditor } = useViewStore();
 
-  const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [category, setCategory] = useState(DEFAULT_CATEGORIES[0]);
   const [customCategory, setCustomCategory] = useState('');
@@ -32,13 +31,20 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
   // Combine default and user-created categories
   const allCategories = [...new Set([...DEFAULT_CATEGORIES, ...categories])];
 
+  // Extract title from first line of content
+  const getTitleFromContent = (text: string) => {
+    const firstLine = text.split('\n')[0].trim();
+    return firstLine || 'Untitled';
+  };
+
   // Load note data if editing
   useEffect(() => {
     if (noteId && !isNew) {
       const note = notes.find((n) => n.id === noteId);
       if (note) {
-        setTitle(note.title);
-        setContent(note.content);
+        // Combine title and content - title becomes first line
+        const fullContent = note.title + (note.content ? '\n' + note.content : '');
+        setContent(fullContent);
         if (allCategories.includes(note.category)) {
           setCategory(note.category);
           setIsCustomCategory(false);
@@ -49,7 +55,6 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
       }
     } else {
       // Reset form for new note
-      setTitle('');
       setContent('');
       setCategory(DEFAULT_CATEGORIES[0]);
       setCustomCategory('');
@@ -57,33 +62,54 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
     }
   }, [noteId, isNew, notes]);
 
-  const handleSave = async () => {
-    if (!project || !title.trim()) return;
+  const handleSave = useCallback(async (navigateAfter = true) => {
+    const title = getTitleFromContent(content);
+    if (!project || !title || title === 'Untitled') return;
 
     setIsSaving(true);
     try {
       const finalCategory = isCustomCategory ? customCategory.trim() || 'General' : category;
+      // Get content without the first line (title)
+      const lines = content.split('\n');
+      const bodyContent = lines.slice(1).join('\n').trim();
 
       if (isNew) {
         await createNote(project.path, {
-          title: title.trim(),
-          content: content.trim(),
+          title: title,
+          content: bodyContent,
           category: finalCategory,
         });
+        // Always navigate after creating new note (it needs an ID now)
+        showEditor();
       } else if (noteId) {
         await updateNote(project.path, noteId, {
-          title: title.trim(),
-          content: content.trim(),
+          title: title,
+          content: bodyContent,
           category: finalCategory,
         });
+        if (navigateAfter) {
+          showEditor();
+        }
       }
-      showEditor();
     } catch (err) {
       console.error('Failed to save note:', err);
     } finally {
       setIsSaving(false);
     }
-  };
+  }, [content, project, isCustomCategory, customCategory, category, isNew, noteId, createNote, updateNote, showEditor]);
+
+  // Keyboard shortcut for save (CMD+S / Ctrl+S)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+        e.preventDefault();
+        handleSave(false); // Don't navigate away on keyboard save
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleSave]);
 
   const handleDelete = async () => {
     if (!project || !noteId) return;
@@ -97,119 +123,97 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
     }
   };
 
+  const currentTitle = getTitleFromContent(content);
+  const hasValidTitle = currentTitle && currentTitle !== 'Untitled';
+
   return (
     <div className="flex-1 overflow-y-auto bg-neutral-900">
-      <div className="max-w-2xl mx-auto py-12 px-8">
+      <div className="py-4 px-6">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <h1 className="text-2xl font-semibold text-neutral-100">
-            {isNew ? 'New Note' : 'Edit Note'}
-          </h1>
-          <button
-            onClick={showEditor}
-            className="text-neutral-400 hover:text-neutral-200 transition-colors"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        {/* Form */}
-        <div className="space-y-6">
-          {/* Title */}
-          <div>
-            <label className="block text-sm font-medium text-neutral-300 mb-2">
-              Title
-            </label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Note title"
-              className="w-full px-4 py-3 bg-neutral-800 border border-neutral-700 rounded-lg text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500 text-lg"
-              autoFocus
-            />
-          </div>
-
-          {/* Category */}
-          <div>
-            <label className="block text-sm font-medium text-neutral-300 mb-2">
-              Category
-            </label>
-            <div className="flex flex-wrap gap-2 mb-2">
-              {allCategories.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => {
-                    setCategory(cat);
-                    setIsCustomCategory(false);
-                  }}
-                  className={`px-3 py-1.5 rounded-full text-sm transition-all ${
-                    !isCustomCategory && category === cat
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-              <button
-                onClick={() => setIsCustomCategory(true)}
-                className={`px-3 py-1.5 rounded-full text-sm transition-all ${
-                  isCustomCategory
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
-                }`}
-              >
-                + Custom
-              </button>
-            </div>
-            {isCustomCategory && (
-              <input
-                type="text"
-                value={customCategory}
-                onChange={(e) => setCustomCategory(e.target.value)}
-                placeholder="Custom category name"
-                className="w-full px-4 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500"
-              />
-            )}
-          </div>
-
-          {/* Content */}
-          <div>
-            <label className="block text-sm font-medium text-neutral-300 mb-2">
-              Content
-            </label>
-            <textarea
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder="Write your notes here..."
-              rows={12}
-              className="w-full px-4 py-3 bg-neutral-800 border border-neutral-700 rounded-lg text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500 resize-none font-mono text-sm leading-relaxed"
-            />
-          </div>
-
-          {/* Actions */}
-          <div className="flex gap-3 pt-4">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3">
             <button
-              onClick={handleSave}
-              disabled={!title.trim() || isSaving}
-              className="flex-1 px-6 py-3 bg-blue-600 hover:bg-blue-500 disabled:bg-neutral-700 disabled:text-neutral-500 rounded-lg font-medium transition-colors"
+              onClick={showEditor}
+              className="text-neutral-400 hover:text-neutral-200 transition-colors"
             >
-              {isSaving ? 'Saving...' : isNew ? 'Create Note' : 'Save Changes'}
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
             </button>
-
+            <span className="text-sm text-neutral-500">
+              {hasValidTitle ? currentTitle : 'New Note'}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
             {!isNew && (
               <button
                 onClick={handleDelete}
-                className="px-6 py-3 text-red-400 hover:text-red-300 hover:bg-red-900/30 rounded-lg font-medium transition-colors"
+                className="p-1.5 text-neutral-500 hover:text-red-400 transition-colors"
+                title="Delete note"
               >
-                Delete
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
               </button>
             )}
+            <button
+              onClick={() => handleSave(true)}
+              disabled={!hasValidTitle || isSaving}
+              className="px-3 py-1 text-sm bg-blue-600 hover:bg-blue-500 disabled:bg-neutral-700 disabled:text-neutral-500 rounded transition-colors"
+            >
+              {isSaving ? 'Saving...' : 'Save'}
+            </button>
           </div>
         </div>
+
+        {/* Category pills */}
+        <div className="flex flex-wrap gap-1.5 mb-4">
+          {allCategories.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => {
+                setCategory(cat);
+                setIsCustomCategory(false);
+              }}
+              className={`px-2 py-0.5 rounded text-xs transition-all ${
+                !isCustomCategory && category === cat
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-neutral-800 text-neutral-400 hover:bg-neutral-700'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+          <button
+            onClick={() => setIsCustomCategory(true)}
+            className={`px-2 py-0.5 rounded text-xs transition-all ${
+              isCustomCategory
+                ? 'bg-blue-600 text-white'
+                : 'bg-neutral-800 text-neutral-400 hover:bg-neutral-700'
+            }`}
+          >
+            +
+          </button>
+          {isCustomCategory && (
+            <input
+              type="text"
+              value={customCategory}
+              onChange={(e) => setCustomCategory(e.target.value)}
+              placeholder="Category name"
+              className="px-2 py-0.5 bg-neutral-800 border border-neutral-600 rounded text-xs text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500 w-24"
+              autoFocus
+            />
+          )}
+        </div>
+
+        {/* Content - first line is title */}
+        <textarea
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          placeholder="Note title&#10;&#10;Note content..."
+          className="w-full h-[calc(100vh-180px)] bg-transparent text-neutral-100 placeholder-neutral-600 focus:outline-none resize-none font-mono text-sm leading-relaxed"
+          autoFocus={isNew}
+        />
       </div>
     </div>
   );

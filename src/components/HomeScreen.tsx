@@ -127,7 +127,7 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
 
         {showNewProject ? (
           /* New project form */
-          <div className="space-y-4">
+          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); handleCreateProject(); }}>
             <div>
               <label className="block text-sm text-neutral-400 mb-1">Project Name</label>
               <input
@@ -151,20 +151,21 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
             </div>
             <div className="flex gap-3 pt-4">
               <button
+                type="button"
                 onClick={() => setShowNewProject(false)}
                 className="flex-1 px-4 py-2 text-neutral-400 hover:text-neutral-200 transition-colors"
               >
                 Cancel
               </button>
               <button
-                onClick={handleCreateProject}
+                type="submit"
                 disabled={!projectName.trim() || isLoading}
                 className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:bg-neutral-700 disabled:text-neutral-500 rounded-lg transition-colors"
               >
                 {isLoading ? 'Creating...' : 'Create'}
               </button>
             </div>
-          </div>
+          </form>
         ) : (
           /* Main buttons */
           <div className="space-y-4">

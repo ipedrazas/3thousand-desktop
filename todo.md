@@ -1,5 +1,6 @@
 - Settings (define)
-    - name
+    - Author
+    - Daily Goals
     - Font size
     - Family Font
     - Light / Dark theme
@@ -8,3 +9,4 @@
 - The Plot Grid: It allows you to visualize story arcs, subplots, and character threads in a horizontal grid that feels more like a project management tool than a simple corkboard.
 - You can link scenes, characters, and research notes using [[wikilinks]]
 - Blinking Cursor Focus
+- Export manuscript
