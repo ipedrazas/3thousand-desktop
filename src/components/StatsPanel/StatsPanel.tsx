@@ -3,12 +3,15 @@ import { useEditorStore } from '../../stores/editorStore';
 import { useProjectStore } from '../../stores/projectStore';
 import { useStatsStore } from '../../stores/statsStore';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { useVersionsStore } from '../../stores/versionsStore';
+import { toHTML } from '../../lib/markdown';
 
 export function StatsPanel() {
   const { statsPanelCollapsed, toggleStatsPanel } = useSettingsStore();
-  const { wordCount, typewriterMode, toggleTypewriterMode, toggleFocusMode } = useEditorStore();
+  const { wordCount, typewriterMode, toggleTypewriterMode, toggleFocusMode, currentChapterFilename, currentSceneFilename, setContent } = useEditorStore();
   const { project, chapters } = useProjectStore();
   const { todayStats, loadTodayStats, setWords, setDailyGoal } = useStatsStore();
+  const { versions, isLoading: versionsLoading, loadVersions, createVersion, restoreVersion, deleteVersion, clearVersions } = useVersionsStore();
 
   // Timer state (stored as total seconds to avoid race conditions)
   const [timerTotalSeconds, setTimerTotalSeconds] = useState(15 * 60);
@@ -21,6 +24,11 @@ export function StatsPanel() {
   // Goal editing
   const [isEditingGoal, setIsEditingGoal] = useState(false);
   const [goalInput, setGoalInput] = useState('');
+
+  // Versions state
+  const [isSavingVersion, setIsSavingVersion] = useState(false);
+  const [expandedVersionId, setExpandedVersionId] = useState<string | null>(null);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   // Track session start word count to calculate words written this session
   const sessionStartRef = useRef<number | null>(null);
@@ -39,6 +47,15 @@ export function StatsPanel() {
       loadTodayStats(project.path);
     }
   }, [project]);
+
+  // Load versions when chapter/scene changes
+  useEffect(() => {
+    if (project && currentChapterFilename) {
+      loadVersions(project.path, currentChapterFilename, currentSceneFilename);
+    } else {
+      clearVersions();
+    }
+  }, [project, currentChapterFilename, currentSceneFilename]);
 
   // Track word count changes and persist to database
   useEffect(() => {
@@ -110,6 +127,56 @@ export function StatsPanel() {
     } else if (e.key === 'Escape') {
       setIsEditingGoal(false);
     }
+  };
+
+  // Version handlers
+  const handleSaveVersion = async () => {
+    if (!project || !currentChapterFilename) return;
+    setIsSavingVersion(true);
+    try {
+      await createVersion(project.path, currentChapterFilename, currentSceneFilename);
+    } catch (err) {
+      console.error('Failed to save version:', err);
+    } finally {
+      setIsSavingVersion(false);
+    }
+  };
+
+  const handleRestoreVersion = async (versionId: string) => {
+    if (!project || !currentChapterFilename) return;
+    try {
+      const content = await restoreVersion(project.path, currentChapterFilename, currentSceneFilename, versionId);
+      // Update editor content
+      const html = await toHTML(content);
+      setContent(html);
+      setExpandedVersionId(null);
+    } catch (err) {
+      console.error('Failed to restore version:', err);
+    }
+  };
+
+  const handleDeleteVersion = async (versionId: string) => {
+    if (!project || !currentChapterFilename) return;
+    try {
+      await deleteVersion(project.path, currentChapterFilename, currentSceneFilename, versionId);
+      setDeleteConfirmId(null);
+      setExpandedVersionId(null);
+    } catch (err) {
+      console.error('Failed to delete version:', err);
+    }
+  };
+
+  const formatRelativeTime = (timestamp: number) => {
+    const seconds = Math.floor(Date.now() / 1000) - timestamp;
+    if (seconds < 60) return 'just now';
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `${days}d ago`;
+    const weeks = Math.floor(days / 7);
+    return `${weeks}w ago`;
   };
 
   // Collapsed view
@@ -286,6 +353,95 @@ export function StatsPanel() {
           </button>
         </div>
       </div>
+
+      {/* Versions */}
+      {currentChapterFilename && (
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">
+              Versions
+            </h3>
+            <button
+              onClick={handleSaveVersion}
+              disabled={isSavingVersion}
+              className="text-xs text-blue-400 hover:text-blue-300 disabled:text-neutral-500 transition-colors"
+              title="Save current state as a version"
+            >
+              {isSavingVersion ? 'Saving...' : '+ Save'}
+            </button>
+          </div>
+
+          {versionsLoading ? (
+            <div className="text-xs text-neutral-500">Loading...</div>
+          ) : versions.length === 0 ? (
+            <div className="text-xs text-neutral-500">No versions saved</div>
+          ) : (
+            <div className="space-y-1 max-h-48 overflow-y-auto">
+              {versions.map((version) => (
+                <div key={version.id}>
+                  <button
+                    onClick={() => setExpandedVersionId(expandedVersionId === version.id ? null : version.id)}
+                    className={`w-full text-left px-2 py-1.5 rounded text-xs transition-colors ${
+                      expandedVersionId === version.id
+                        ? 'bg-neutral-700 text-neutral-100'
+                        : 'text-neutral-400 hover:bg-neutral-700/50 hover:text-neutral-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium">v{version.version_number}</span>
+                      <span className="text-neutral-500">{formatRelativeTime(version.created_at)}</span>
+                    </div>
+                    {version.label && (
+                      <div className="text-neutral-500 truncate mt-0.5">{version.label}</div>
+                    )}
+                  </button>
+
+                  {/* Expanded version actions */}
+                  {expandedVersionId === version.id && (
+                    <div className="px-2 py-2 bg-neutral-700/50 rounded-b flex items-center gap-2">
+                      <span className="text-xs text-neutral-500">{version.word_count} words</span>
+                      <div className="flex-1" />
+                      {deleteConfirmId === version.id ? (
+                        <>
+                          <button
+                            onClick={() => handleDeleteVersion(version.id)}
+                            className="text-xs text-red-400 hover:text-red-300"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            onClick={() => setDeleteConfirmId(null)}
+                            className="text-xs text-neutral-400 hover:text-neutral-300"
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            onClick={() => handleRestoreVersion(version.id)}
+                            className="text-xs text-blue-400 hover:text-blue-300"
+                            title="Restore this version (current will be auto-saved)"
+                          >
+                            Restore
+                          </button>
+                          <button
+                            onClick={() => setDeleteConfirmId(version.id)}
+                            className="text-xs text-neutral-500 hover:text-red-400"
+                            title="Delete this version"
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </aside>
   );
 }

@@ -13,26 +13,30 @@
 - ✅ Drag-drop reordering for scenes and chapters
 - ✅ Project settings modal (name, author, daily goal)
 - ✅ Markdown mode (Rich text, Hybrid, Split View)
+- ✅ Version Control
 ---
 
 ## Future Features (Backlog)
 
 ### High Priority
 
-- Feat: Scenes/Chapters versioning. Implement scene versioning. Creating a new version is a manual change (button). Once a Scene has more tha 1 version, we have to be able to view the different versions, make a version the "Latest" (or the one in use?). We will implement a compare versions, if this makes the task too big, let' do it later. 
-We need to think about how to keep versions in the filesystem, since content should stay as markdown. Suggest your solution and plan before implementing it.
-
 ### Medium Priority
-- Feat (large): 3thousand integration:
+- 
+Feat (large): 3thousand integration:
     - Login
-    - 3thousand.org should be a project
-        - Stories --> Chapters
+    - Create a local 3thousand.org project if it doesn't exist.
+    - 3thousand.org project sync:
+        - Pull user's Stories --> Save them as Chapters
             - Adding new Chapters create new stories.
-            - Publish (post it in 3thousand.org)
-            - Sync (check if the local story is different from the remote and suggest to update: this needs the versioning feature to be implemented)
-        - Notes --> Notes
+                - Publish (post request to save them in 3thousand.org), let's add the button and shared status in the right panel.
+            - Sync (check if the local story is different from the remote and suggest to update: this needs the versioning feature to be implemented) - Let's start with a label in the right panel that shows the status.
+        - Pull user's Notes --> Save them as local Notes
     - Pull Shared stories (stories shared with the user):
-        - This stories are read-only
+        - These stories are read-only.
+        - We don't have a section for this content. Perhaps we should have a new section on the left panel for Shared content.
+    - Let's plan this feature, this is rather large and requires deep thinking. At the end of the day, 3thousand.org could become the remote backend for projects, but currently it only supports one project per user (that's why I mentioned to create a local 3thousand.org project). Once we implement multi-projetc in 3thousand.org, we will expand the sharing functionality to the desktop app.
+
+
 - Feat: Import media into notes
 
 ### Lower Priority

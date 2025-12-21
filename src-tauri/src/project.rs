@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
+use crate::database::{generate_id, now_timestamp, init_database};
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct ProjectConfig {
@@ -35,6 +36,17 @@ pub struct RecentProject {
     pub name: String,
     pub path: String,
     pub last_opened: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct VersionInfo {
+    pub id: String,
+    pub chapter_filename: String,
+    pub scene_filename: Option<String>,
+    pub version_number: u32,
+    pub created_at: i64,
+    pub word_count: u32,
+    pub label: Option<String>,
 }
 
 /// Create a new project in the specified directory
@@ -724,4 +736,242 @@ fn chrono_lite_now() -> String {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
     format!("{}", duration.as_secs())
+}
+
+// ============================================================================
+// VERSION MANAGEMENT
+// ============================================================================
+
+/// Helper to get the versions directory path
+fn get_versions_dir(project_path: &str, chapter_filename: &str, scene_filename: Option<&str>) -> PathBuf {
+    let base = PathBuf::from(project_path).join("chapters");
+
+    if let Some(scene) = scene_filename {
+        // Scene in a chapter folder: chapters/{chapter}/.versions/{scene}/
+        base.join(chapter_filename)
+            .join(".versions")
+            .join(scene.trim_end_matches(".md"))
+    } else if chapter_filename.ends_with(".md") {
+        // Flat chapter: chapters/.versions/{chapter}/
+        base.join(".versions")
+            .join(chapter_filename.trim_end_matches(".md"))
+    } else {
+        // Chapter folder without scene specified - shouldn't happen but handle gracefully
+        base.join(chapter_filename)
+            .join(".versions")
+            .join("_chapter")
+    }
+}
+
+/// Helper to get current content path
+fn get_content_path(project_path: &str, chapter_filename: &str, scene_filename: Option<&str>) -> PathBuf {
+    let base = PathBuf::from(project_path).join("chapters");
+
+    if let Some(scene) = scene_filename {
+        base.join(chapter_filename).join(scene)
+    } else {
+        base.join(chapter_filename)
+    }
+}
+
+/// Helper to ensure database is initialized and get connection
+fn get_db_connection(project_path: &str) -> Result<rusqlite::Connection, String> {
+    let db_path = PathBuf::from(project_path).join("database.sqlite");
+    init_database(&db_path)?;
+    rusqlite::Connection::open(&db_path).map_err(|e| e.to_string())
+}
+
+/// Create a new version of a chapter or scene
+#[tauri::command]
+pub fn create_version(
+    project_path: String,
+    chapter_filename: String,
+    scene_filename: Option<String>,
+    label: Option<String>,
+) -> Result<VersionInfo, String> {
+    let content_path = get_content_path(&project_path, &chapter_filename, scene_filename.as_deref());
+    let versions_dir = get_versions_dir(&project_path, &chapter_filename, scene_filename.as_deref());
+
+    // Read current content
+    let content = fs::read_to_string(&content_path).map_err(|e| e.to_string())?;
+    let word_count = content.split_whitespace().count() as u32;
+
+    // Get database connection and find next version number
+    let conn = get_db_connection(&project_path)?;
+
+    let version_number: u32 = conn.query_row(
+        "SELECT COALESCE(MAX(version_number), 0) + 1 FROM scene_versions WHERE chapter_filename = ?1 AND (scene_filename = ?2 OR (?2 IS NULL AND scene_filename IS NULL))",
+        rusqlite::params![&chapter_filename, &scene_filename],
+        |row| row.get(0),
+    ).map_err(|e| e.to_string())?;
+
+    // Create versions directory
+    fs::create_dir_all(&versions_dir).map_err(|e| e.to_string())?;
+
+    // Create version file
+    let timestamp = now_timestamp();
+    let version_filename = format!("v{}_{}.md", version_number, timestamp);
+    let version_path = versions_dir.join(&version_filename);
+    fs::write(&version_path, &content).map_err(|e| e.to_string())?;
+
+    // Insert database record
+    let id = generate_id();
+    conn.execute(
+        "INSERT INTO scene_versions (id, chapter_filename, scene_filename, version_number, created_at, word_count, label) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        rusqlite::params![&id, &chapter_filename, &scene_filename, version_number, timestamp, word_count, &label],
+    ).map_err(|e| e.to_string())?;
+
+    Ok(VersionInfo {
+        id,
+        chapter_filename,
+        scene_filename,
+        version_number,
+        created_at: timestamp,
+        word_count,
+        label,
+    })
+}
+
+/// List all versions for a chapter or scene
+#[tauri::command]
+pub fn list_versions(
+    project_path: String,
+    chapter_filename: String,
+    scene_filename: Option<String>,
+) -> Result<Vec<VersionInfo>, String> {
+    let conn = get_db_connection(&project_path)?;
+
+    let mut stmt = conn.prepare(
+        "SELECT id, chapter_filename, scene_filename, version_number, created_at, word_count, label
+         FROM scene_versions
+         WHERE chapter_filename = ?1 AND (scene_filename = ?2 OR (?2 IS NULL AND scene_filename IS NULL))
+         ORDER BY version_number DESC"
+    ).map_err(|e| e.to_string())?;
+
+    let versions = stmt.query_map(
+        rusqlite::params![&chapter_filename, &scene_filename],
+        |row| {
+            Ok(VersionInfo {
+                id: row.get(0)?,
+                chapter_filename: row.get(1)?,
+                scene_filename: row.get(2)?,
+                version_number: row.get(3)?,
+                created_at: row.get(4)?,
+                word_count: row.get(5)?,
+                label: row.get(6)?,
+            })
+        }
+    ).map_err(|e| e.to_string())?
+    .collect::<Result<Vec<_>, _>>()
+    .map_err(|e| e.to_string())?;
+
+    Ok(versions)
+}
+
+/// Get the content of a specific version
+#[tauri::command]
+pub fn get_version_content(
+    project_path: String,
+    chapter_filename: String,
+    scene_filename: Option<String>,
+    version_id: String,
+) -> Result<String, String> {
+    let conn = get_db_connection(&project_path)?;
+
+    // Get version info from database
+    let (version_number, created_at): (u32, i64) = conn.query_row(
+        "SELECT version_number, created_at FROM scene_versions WHERE id = ?1",
+        rusqlite::params![&version_id],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    ).map_err(|e| e.to_string())?;
+
+    // Construct version file path
+    let versions_dir = get_versions_dir(&project_path, &chapter_filename, scene_filename.as_deref());
+    let version_filename = format!("v{}_{}.md", version_number, created_at);
+    let version_path = versions_dir.join(&version_filename);
+
+    fs::read_to_string(&version_path).map_err(|e| e.to_string())
+}
+
+/// Restore a version (auto-saves current content first)
+#[tauri::command]
+pub fn restore_version(
+    project_path: String,
+    chapter_filename: String,
+    scene_filename: Option<String>,
+    version_id: String,
+) -> Result<String, String> {
+    // First, auto-save current content as a new version
+    create_version(
+        project_path.clone(),
+        chapter_filename.clone(),
+        scene_filename.clone(),
+        Some("Auto-saved before restore".to_string()),
+    )?;
+
+    // Get the version content to restore
+    let content = get_version_content(
+        project_path.clone(),
+        chapter_filename.clone(),
+        scene_filename.clone(),
+        version_id,
+    )?;
+
+    // Write to current file
+    let content_path = get_content_path(&project_path, &chapter_filename, scene_filename.as_deref());
+    fs::write(&content_path, &content).map_err(|e| e.to_string())?;
+
+    Ok(content)
+}
+
+/// Delete a version
+#[tauri::command]
+pub fn delete_version(
+    project_path: String,
+    chapter_filename: String,
+    scene_filename: Option<String>,
+    version_id: String,
+) -> Result<(), String> {
+    let conn = get_db_connection(&project_path)?;
+
+    // Get version info to find the file
+    let (version_number, created_at): (u32, i64) = conn.query_row(
+        "SELECT version_number, created_at FROM scene_versions WHERE id = ?1",
+        rusqlite::params![&version_id],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    ).map_err(|e| e.to_string())?;
+
+    // Delete version file
+    let versions_dir = get_versions_dir(&project_path, &chapter_filename, scene_filename.as_deref());
+    let version_filename = format!("v{}_{}.md", version_number, created_at);
+    let version_path = versions_dir.join(&version_filename);
+
+    if version_path.exists() {
+        fs::remove_file(&version_path).map_err(|e| e.to_string())?;
+    }
+
+    // Delete database record
+    conn.execute(
+        "DELETE FROM scene_versions WHERE id = ?1",
+        rusqlite::params![&version_id],
+    ).map_err(|e| e.to_string())?;
+
+    Ok(())
+}
+
+/// Update version label
+#[tauri::command]
+pub fn update_version_label(
+    project_path: String,
+    version_id: String,
+    label: Option<String>,
+) -> Result<(), String> {
+    let conn = get_db_connection(&project_path)?;
+
+    conn.execute(
+        "UPDATE scene_versions SET label = ?1 WHERE id = ?2",
+        rusqlite::params![&label, &version_id],
+    ).map_err(|e| e.to_string())?;
+
+    Ok(())
 }

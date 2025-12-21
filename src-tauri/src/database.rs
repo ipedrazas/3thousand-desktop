@@ -72,6 +72,17 @@ pub fn init_database(db_path: &Path) -> Result<(), String> {
             created_at INTEGER NOT NULL,
             updated_at INTEGER NOT NULL
         );
+
+        -- Scene/Chapter versions
+        CREATE TABLE IF NOT EXISTS scene_versions (
+            id TEXT PRIMARY KEY,
+            chapter_filename TEXT NOT NULL,
+            scene_filename TEXT,
+            version_number INTEGER NOT NULL,
+            created_at INTEGER NOT NULL,
+            word_count INTEGER DEFAULT 0,
+            label TEXT
+        );
         "#,
     )
     .map_err(|e| e.to_string())?;

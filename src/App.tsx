@@ -11,6 +11,7 @@ import { CharacterForm } from './components/CharacterForm';
 import { PlotThreadForm } from './components/PlotThreadForm';
 import { NoteForm } from './components/NoteForm';
 import { AppSettingsModal } from './components/AppSettingsModal';
+import splashImage from './assets/3thousand-splash.png';
 
 function MainContent() {
   const { currentView, selectedItemId } = useViewStore();
@@ -40,10 +41,22 @@ function App() {
   const { showFocusModeHint } = useSettingsStore();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [showHint, setShowHint] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
+  const [splashFading, setSplashFading] = useState(false);
 
   // Initialize settings on app load
   useEffect(() => {
     initializeSettings();
+  }, []);
+
+  // Splash screen timer
+  useEffect(() => {
+    const fadeTimer = setTimeout(() => setSplashFading(true), 2500);
+    const hideTimer = setTimeout(() => setShowSplash(false), 3000);
+    return () => {
+      clearTimeout(fadeTimer);
+      clearTimeout(hideTimer);
+    };
   }, []);
 
   // Show hint when entering focus mode
@@ -72,6 +85,19 @@ function App() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [focusMode, toggleFocusMode]);
+
+  // Show splash screen on app load
+  if (showSplash) {
+    return (
+      <div className={`h-screen w-screen bg-neutral-900 transition-opacity duration-500 ${splashFading ? 'opacity-0' : 'opacity-100'}`}>
+        <img
+          src={splashImage}
+          alt="3thousand"
+          className="w-full h-full object-cover"
+        />
+      </div>
+    );
+  }
 
   // Show home screen if no project is open
   if (!project) {

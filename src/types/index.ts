@@ -65,3 +65,14 @@ export interface RecentProject {
   path: string;
   last_opened: string;
 }
+
+// Version types
+export interface Version {
+  id: string;
+  chapter_filename: string;
+  scene_filename: string | null;
+  version_number: number;
+  created_at: number;
+  word_count: number;
+  label: string | null;
+}

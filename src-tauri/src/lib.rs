@@ -34,6 +34,13 @@ pub fn run() {
             project::delete_scene,
             project::reorder_chapters,
             project::reorder_scenes,
+            // Version commands
+            project::create_version,
+            project::list_versions,
+            project::get_version_content,
+            project::restore_version,
+            project::delete_version,
+            project::update_version_label,
             // Character commands
             character::create_character,
             character::list_characters,
