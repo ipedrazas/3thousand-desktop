@@ -230,8 +230,8 @@ export function Sidebar() {
           {expandedSections.notes && <NoteList />}
         </div>
 
-        {/* Shared stories section - only when logged in */}
-        {isLoggedIn && (
+        {/* Shared stories section - only for cloud projects */}
+        {isLoggedIn && project.config.is_cloud_project && (
           <div className="border-b border-neutral-700">
             <SectionHeader
               title="Shared with me"
