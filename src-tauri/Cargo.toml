@@ -3,7 +3,7 @@ name = "the3thousand"
 version = "0.1.1"
 description = "Desktop Application for the 3Thousand"
 authors = ["Ivan Pedrazas"]
-edition = "2025"
+edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -29,4 +29,5 @@ rusqlite = { version = "0.32", features = ["bundled"] }
 reqwest = { version = "0.12", features = ["json"] }
 tokio = { version = "1", features = ["full"] }
 dirs = "5"
+base64 = "0.22"
 

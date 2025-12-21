@@ -25,6 +25,12 @@
         { "path": "$DOCUMENT/**" },
         { "path": "$APPDATA/**" }
       ]
+    },
+    {
+      "identifier": "core:image:default"
+    },
+    {
+      "identifier": "core:image:allow-from-path"
     }
   ]
 }

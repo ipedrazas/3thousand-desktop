@@ -1,6 +1,7 @@
 mod auth;
 mod character;
 mod database;
+mod images;
 mod notes;
 mod plot_thread;
 mod project;
@@ -80,6 +81,10 @@ pub fn run() {
             notes::delete_note,
             notes::list_notes_by_category,
             notes::list_note_categories,
+            // Image commands
+            images::save_image,
+            images::delete_image,
+            images::list_images,
             // Auth commands
             auth::login,
             auth::logout,

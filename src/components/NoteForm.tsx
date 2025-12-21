@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNotesStore } from '../stores/notesStore';
 import { useProjectStore } from '../stores/projectStore';
 import { useViewStore } from '../stores/viewStore';
+import { NoteEditor } from './NoteEditor';
 
 const DEFAULT_CATEGORIES = [
   'General',
@@ -31,8 +32,33 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
   // Combine default and user-created categories
   const allCategories = [...new Set([...DEFAULT_CATEGORIES, ...categories])];
 
-  // Extract title from first line of content
+  // Extract title from content (handles both plain text and HTML)
   const getTitleFromContent = (text: string) => {
+    if (!text) return 'Untitled';
+
+    // If it's HTML content, extract text from first element or h1
+    if (text.includes('<')) {
+      // Try to find h1 first
+      const h1Match = text.match(/<h1[^>]*>(.*?)<\/h1>/i);
+      if (h1Match) {
+        const title = h1Match[1].replace(/<[^>]*>/g, '').trim();
+        return title || 'Untitled';
+      }
+
+      // Otherwise get first paragraph or any text
+      const firstPMatch = text.match(/<p[^>]*>(.*?)<\/p>/i);
+      if (firstPMatch) {
+        const title = firstPMatch[1].replace(/<[^>]*>/g, '').trim();
+        return title || 'Untitled';
+      }
+
+      // Fallback: strip all tags and get first line
+      const textContent = text.replace(/<[^>]*>/g, '').trim();
+      const firstLine = textContent.split('\n')[0].trim();
+      return firstLine || 'Untitled';
+    }
+
+    // Plain text: use first line
     const firstLine = text.split('\n')[0].trim();
     return firstLine || 'Untitled';
   };
@@ -42,9 +68,16 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
     if (noteId && !isNew) {
       const note = notes.find((n) => n.id === noteId);
       if (note) {
-        // Combine title and content - title becomes first line
-        const fullContent = note.title + (note.content ? '\n' + note.content : '');
-        setContent(fullContent);
+        // For rich text: if content is plain text, wrap in paragraph
+        // Otherwise use as-is (HTML content)
+        let noteContent = note.content || '';
+
+        // If old plain text format (has title separate), convert to HTML
+        if (!noteContent.includes('<') && note.title) {
+          noteContent = `<h1>${note.title}</h1>${noteContent ? `<p>${noteContent.replace(/\n/g, '</p><p>')}</p>` : ''}`;
+        }
+
+        setContent(noteContent);
         if (allCategories.includes(note.category)) {
           setCategory(note.category);
           setIsCustomCategory(false);
@@ -69,14 +102,13 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
     setIsSaving(true);
     try {
       const finalCategory = isCustomCategory ? customCategory.trim() || 'General' : category;
-      // Get content without the first line (title)
-      const lines = content.split('\n');
-      const bodyContent = lines.slice(1).join('\n').trim();
 
+      // For rich text, store the full HTML as content
+      // Title is extracted from content for display purposes
       if (isNew) {
         await createNote(project.path, {
           title: title,
-          content: bodyContent,
+          content: content, // Store full HTML
           category: finalCategory,
         });
         // Always navigate after creating new note (it needs an ID now)
@@ -84,7 +116,7 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
       } else if (noteId) {
         await updateNote(project.path, noteId, {
           title: title,
-          content: bodyContent,
+          content: content, // Store full HTML
           category: finalCategory,
         });
         if (navigateAfter) {
@@ -157,7 +189,7 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
               </button>
             )}
             <button
-              onClick={() => handleSave(true)}
+              onClick={() => handleSave(false)}
               disabled={!hasValidTitle || isSaving}
               className="px-3 py-1 text-sm bg-blue-600 hover:bg-blue-500 disabled:bg-neutral-700 disabled:text-neutral-500 rounded transition-colors"
             >
@@ -206,14 +238,16 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
           )}
         </div>
 
-        {/* Content - first line is title */}
-        <textarea
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          placeholder="Note title&#10;&#10;Note content..."
-          className="w-full h-[calc(100vh-180px)] bg-transparent text-neutral-100 placeholder-neutral-600 focus:outline-none resize-none font-mono text-sm leading-relaxed"
-          autoFocus={isNew}
-        />
+        {/* Rich text editor with image support */}
+        <div className="h-[calc(100vh-180px)]">
+          <NoteEditor
+            content={content}
+            onChange={setContent}
+            projectPath={project?.path || ''}
+            placeholder="Start with a heading for your note title..."
+            autoFocus={isNew}
+          />
+        </div>
       </div>
     </div>
   );
