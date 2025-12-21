@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSettingsStore, type Theme, type FontFamily, type EditorMode } from '../stores/settingsStore';
+import { useAuthStore } from '../stores/authStore';
 
 interface AppSettingsModalProps {
   isOpen: boolean;
@@ -17,17 +18,15 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
     fontSize,
     fontFamily,
     showFocusModeHint,
-    isLoggedIn,
-    userEmail,
-    userName,
     setDefaultAuthor,
     setEditorMode,
     setTheme,
     setFontSize,
     setFontFamily,
     setShowFocusModeHint,
-    logout,
   } = useSettingsStore();
+
+  const { isLoggedIn, user, logout } = useAuthStore();
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
@@ -130,8 +129,7 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
           {activeTab === 'account' && (
             <AccountSettings
               isLoggedIn={isLoggedIn}
-              userEmail={userEmail}
-              userName={userName}
+              user={user}
               onLogout={logout}
             />
           )}
@@ -474,42 +472,46 @@ function FontFamilyButton({ label, value, currentFamily, onClick }: FontFamilyBu
 
 interface AccountSettingsProps {
   isLoggedIn: boolean;
-  userEmail: string | null;
-  userName: string | null;
-  onLogout: () => void;
+  user: { id: string; username: string; email: string; display_name?: string } | null;
+  onLogout: () => Promise<void>;
 }
 
-function AccountSettings({ isLoggedIn, userEmail, userName, onLogout }: AccountSettingsProps) {
+function AccountSettings({ isLoggedIn, user, onLogout }: AccountSettingsProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { login, isLoading, error, clearError } = useAuthStore();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setIsLoading(true);
+    clearError();
 
-    // Placeholder for actual login implementation
-    // This would connect to 3thousand's authentication service
-    setTimeout(() => {
-      setError('Login feature coming soon. Stay tuned!');
-      setIsLoading(false);
-    }, 1000);
+    try {
+      await login(email, password);
+      // Clear form on success
+      setEmail('');
+      setPassword('');
+    } catch {
+      // Error is already set in the store
+    }
   };
 
-  if (isLoggedIn) {
+  const handleLogout = async () => {
+    await onLogout();
+  };
+
+  if (isLoggedIn && user) {
+    const displayName = user.display_name || user.username || 'User';
+    const initials = displayName[0]?.toUpperCase() || user.email[0]?.toUpperCase() || '?';
+
     return (
       <div className="space-y-6">
         <div className="flex items-center gap-4 p-4 bg-neutral-900 rounded-lg border border-neutral-700">
           <div className="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center">
-            <span className="text-white text-lg font-medium">
-              {userName?.[0]?.toUpperCase() || userEmail?.[0]?.toUpperCase() || '?'}
-            </span>
+            <span className="text-white text-lg font-medium">{initials}</span>
           </div>
           <div className="flex-1">
-            <p className="text-sm font-medium text-neutral-100">{userName || 'User'}</p>
-            <p className="text-xs text-neutral-400">{userEmail}</p>
+            <p className="text-sm font-medium text-neutral-100">{displayName}</p>
+            <p className="text-xs text-neutral-400">{user.email}</p>
           </div>
         </div>
 
@@ -520,15 +522,15 @@ function AccountSettings({ isLoggedIn, userEmail, userName, onLogout }: AccountS
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
               <div>
-                <p className="text-sm text-neutral-200">Cloud Sync</p>
-                <p className="text-xs text-neutral-500">Your projects are synced to the cloud</p>
+                <p className="text-sm text-neutral-200">Connected to 3thousand.org</p>
+                <p className="text-xs text-neutral-500">You can sync your stories and notes</p>
               </div>
             </div>
           </div>
         </div>
 
         <button
-          onClick={onLogout}
+          onClick={handleLogout}
           className="w-full px-4 py-2 text-sm text-red-400 border border-red-400/50 rounded-lg hover:bg-red-400/10 transition-colors"
         >
           Sign Out
@@ -547,7 +549,7 @@ function AccountSettings({ isLoggedIn, userEmail, userName, onLogout }: AccountS
         </div>
         <h3 className="text-base font-medium text-neutral-200">Sign in to 3thousand</h3>
         <p className="text-sm text-neutral-400 mt-1">
-          Sync your projects across devices and access premium features
+          Sync your stories and notes with 3thousand.org
         </p>
       </div>
 
@@ -577,7 +579,7 @@ function AccountSettings({ isLoggedIn, userEmail, userName, onLogout }: AccountS
         </div>
 
         {error && (
-          <p className="text-sm text-amber-400 bg-amber-400/10 px-3 py-2 rounded">
+          <p className="text-sm text-red-400 bg-red-400/10 px-3 py-2 rounded">
             {error}
           </p>
         )}
@@ -592,7 +594,7 @@ function AccountSettings({ isLoggedIn, userEmail, userName, onLogout }: AccountS
 
         <p className="text-center text-xs text-neutral-500">
           Don't have an account?{' '}
-          <a href="https://3thousand.app/signup" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">
+          <a href="https://3thousand.org/signup" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">
             Sign up
           </a>
         </p>

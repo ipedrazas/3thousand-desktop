@@ -7,7 +7,8 @@ export type ViewType =
   | 'note'
   | 'new-character'
   | 'new-plot-thread'
-  | 'new-note';
+  | 'new-note'
+  | 'shared-story';
 
 interface ViewState {
   // Current view in the middle panel
@@ -24,6 +25,7 @@ interface ViewState {
   showNewPlotThread: () => void;
   showNote: (id: string) => void;
   showNewNote: () => void;
+  showSharedStory: (id: string) => void;
 }
 
 export const useViewStore = create<ViewState>((set) => ({
@@ -43,4 +45,6 @@ export const useViewStore = create<ViewState>((set) => ({
   showNote: (id) => set({ currentView: 'note', selectedItemId: id }),
 
   showNewNote: () => set({ currentView: 'new-note', selectedItemId: null }),
+
+  showSharedStory: (id) => set({ currentView: 'shared-story', selectedItemId: id }),
 }));

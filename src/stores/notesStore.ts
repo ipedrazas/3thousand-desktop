@@ -10,6 +10,19 @@ export interface Note {
   updated_at: number;
 }
 
+export interface NoteSyncMetadata {
+  note_id: string;
+  remote_id: string | null;
+  last_synced_at: number | null;
+  sync_status: 'local' | 'synced' | 'modified';
+}
+
+export interface NoteSyncResult {
+  note_id: string;
+  action: 'created' | 'updated' | 'unchanged';
+  remote_id: string | null;
+}
+
 interface CreateNoteInput {
   title: string;
   content?: string;
@@ -20,6 +33,8 @@ interface NotesState {
   notes: Note[];
   categories: string[];
   isLoading: boolean;
+  notesSyncStatus: Map<string, NoteSyncMetadata>;
+  isSyncing: boolean;
 
   // Actions
   loadNotes: (projectPath: string) => Promise<void>;
@@ -28,12 +43,19 @@ interface NotesState {
   updateNote: (projectPath: string, id: string, updates: Partial<CreateNoteInput>) => Promise<void>;
   deleteNote: (projectPath: string, id: string) => Promise<void>;
   getNote: (projectPath: string, id: string) => Promise<Note>;
+  // Sync actions
+  loadNotesSyncStatus: (projectPath: string) => Promise<void>;
+  pullRemoteNotes: (projectPath: string) => Promise<NoteSyncResult[]>;
+  pushNote: (projectPath: string, noteId: string) => Promise<NoteSyncResult>;
+  getNoteSyncStatus: (noteId: string) => NoteSyncMetadata | undefined;
 }
 
 export const useNotesStore = create<NotesState>((set, get) => ({
   notes: [],
   categories: [],
   isLoading: false,
+  notesSyncStatus: new Map(),
+  isSyncing: false,
 
   loadNotes: async (projectPath) => {
     set({ isLoading: true });
@@ -87,5 +109,78 @@ export const useNotesStore = create<NotesState>((set, get) => ({
 
   getNote: async (projectPath, id) => {
     return invoke<Note>('get_note', { projectPath, id });
+  },
+
+  loadNotesSyncStatus: async (projectPath) => {
+    try {
+      const metadata = await invoke<NoteSyncMetadata[]>('get_notes_sync_status', {
+        projectPath,
+      });
+
+      const statusMap = new Map<string, NoteSyncMetadata>();
+      for (const meta of metadata) {
+        statusMap.set(meta.note_id, meta);
+      }
+
+      set({ notesSyncStatus: statusMap });
+    } catch (error) {
+      console.error('Failed to load notes sync status:', error);
+    }
+  },
+
+  pullRemoteNotes: async (projectPath) => {
+    set({ isSyncing: true });
+
+    try {
+      const accessToken = await invoke<string | null>('get_access_token');
+      if (!accessToken) {
+        throw new Error('Not logged in');
+      }
+
+      const results = await invoke<NoteSyncResult[]>('pull_notes', {
+        projectPath,
+        accessToken,
+      });
+
+      // Reload notes and sync status
+      await get().loadNotes(projectPath);
+      await get().loadNotesSyncStatus(projectPath);
+
+      set({ isSyncing: false });
+      return results;
+    } catch (error) {
+      set({ isSyncing: false });
+      throw error;
+    }
+  },
+
+  pushNote: async (projectPath, noteId) => {
+    set({ isSyncing: true });
+
+    try {
+      const accessToken = await invoke<string | null>('get_access_token');
+      if (!accessToken) {
+        throw new Error('Not logged in');
+      }
+
+      const result = await invoke<NoteSyncResult>('push_note', {
+        projectPath,
+        noteId,
+        accessToken,
+      });
+
+      // Reload sync status
+      await get().loadNotesSyncStatus(projectPath);
+
+      set({ isSyncing: false });
+      return result;
+    } catch (error) {
+      set({ isSyncing: false });
+      throw error;
+    }
+  },
+
+  getNoteSyncStatus: (noteId) => {
+    return get().notesSyncStatus.get(noteId);
   },
 }));

@@ -11,6 +11,10 @@ pub struct ProjectConfig {
     pub daily_goal: u32,
     #[serde(default)]
     pub manuscript_label: Option<String>, // Custom label for "Manuscript" section
+    #[serde(default)]
+    pub is_cloud_project: Option<bool>, // True for the special 3thousand.org synced project
+    #[serde(default)]
+    pub remote_user_id: Option<String>, // User ID from 3thousand.org for cloud projects
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -69,6 +73,8 @@ pub fn create_project(
         created_at: chrono_lite_now(),
         daily_goal: 500,
         manuscript_label: None,
+        is_cloud_project: None,
+        remote_user_id: None,
     };
 
     let config_path = project_path.join("project.json");
@@ -80,6 +86,62 @@ pub fn create_project(
     fs::write(&first_chapter, "# Chapter One\n\n").map_err(|e| e.to_string())?;
 
     Ok(path)
+}
+
+/// Create or get the cloud project for 3thousand.org sync
+/// Returns the project path. Creates the project if it doesn't exist.
+#[tauri::command]
+pub fn create_cloud_project(
+    user_id: String,
+    user_name: String,
+) -> Result<String, String> {
+    // Get Documents directory
+    let documents_dir = dirs::document_dir()
+        .ok_or_else(|| "Could not find Documents directory".to_string())?;
+
+    let projects_dir = documents_dir.join("3thousand-projects");
+    let project_path = projects_dir.join("3thousand.org");
+
+    // If project already exists, just return the path
+    if project_path.exists() {
+        return Ok(project_path.to_string_lossy().to_string());
+    }
+
+    // Create project directory structure
+    let chapters_dir = project_path.join("chapters");
+    fs::create_dir_all(&chapters_dir).map_err(|e| e.to_string())?;
+
+    // Create project.json with cloud project settings
+    let config = ProjectConfig {
+        name: "3thousand.org".to_string(),
+        author: user_name,
+        created_at: chrono_lite_now(),
+        daily_goal: 500,
+        manuscript_label: Some("Stories".to_string()), // Use "Stories" instead of "Manuscript"
+        is_cloud_project: Some(true),
+        remote_user_id: Some(user_id),
+    };
+
+    let config_path = project_path.join("project.json");
+    let config_json = serde_json::to_string_pretty(&config).map_err(|e| e.to_string())?;
+    fs::write(&config_path, config_json).map_err(|e| e.to_string())?;
+
+    Ok(project_path.to_string_lossy().to_string())
+}
+
+/// Check if the cloud project exists
+#[tauri::command]
+pub fn cloud_project_exists() -> Result<Option<String>, String> {
+    let documents_dir = dirs::document_dir()
+        .ok_or_else(|| "Could not find Documents directory".to_string())?;
+
+    let project_path = documents_dir.join("3thousand-projects").join("3thousand.org");
+
+    if project_path.exists() {
+        Ok(Some(project_path.to_string_lossy().to_string()))
+    } else {
+        Ok(None)
+    }
 }
 
 /// Open an existing project and return its config

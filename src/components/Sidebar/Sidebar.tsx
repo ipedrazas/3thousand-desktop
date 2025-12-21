@@ -1,13 +1,15 @@
 import { useState, useRef, useEffect } from 'react';
 import { useProjectStore } from '../../stores/projectStore';
+import { useAuthStore } from '../../stores/authStore';
 import { ChapterList } from './ChapterList';
 import { CharacterList } from './CharacterList';
 import { PlotThreadList } from './PlotThreadList';
 import { NoteList } from './NoteList';
+import { SharedStoriesList } from './SharedStoriesList';
 import { AddChapterModal } from './AddChapterModal';
 import { ProjectSettingsModal } from './ProjectSettingsModal';
 
-type SidebarSection = 'manuscript' | 'characters' | 'plot' | 'notes';
+type SidebarSection = 'manuscript' | 'characters' | 'plot' | 'notes' | 'shared';
 
 interface SectionHeaderProps {
   title: string;
@@ -100,11 +102,13 @@ function SectionHeader({
 
 export function Sidebar() {
   const { project, createChapter, updateProjectConfig } = useProjectStore();
+  const { isLoggedIn } = useAuthStore();
   const [expandedSections, setExpandedSections] = useState<Record<SidebarSection, boolean>>({
     manuscript: true,
     characters: true,
     plot: false,
     notes: false,
+    shared: true,
   });
   const [isAddChapterOpen, setIsAddChapterOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -215,6 +219,18 @@ export function Sidebar() {
           />
           {expandedSections.notes && <NoteList />}
         </div>
+
+        {/* Shared stories section - only when logged in */}
+        {isLoggedIn && (
+          <div className="border-b border-neutral-700">
+            <SectionHeader
+              title="Shared with me"
+              isExpanded={expandedSections.shared}
+              onToggle={() => toggleSection('shared')}
+            />
+            {expandedSections.shared && <SharedStoriesList />}
+          </div>
+        )}
       </div>
 
       <AddChapterModal

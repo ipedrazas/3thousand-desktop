@@ -14,14 +14,16 @@
       "identifier": "fs:allow-read",
       "allow": [
         { "path": "$HOME/**" },
-        { "path": "$DOCUMENT/**" }
+        { "path": "$DOCUMENT/**" },
+        { "path": "$APPDATA/**" }
       ]
     },
     {
       "identifier": "fs:allow-write",
       "allow": [
         { "path": "$HOME/**" },
-        { "path": "$DOCUMENT/**" }
+        { "path": "$DOCUMENT/**" },
+        { "path": "$APPDATA/**" }
       ]
     }
   ]

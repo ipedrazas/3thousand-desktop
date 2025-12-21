@@ -1,17 +1,21 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useEditorStore } from '../../stores/editorStore';
 import { useProjectStore } from '../../stores/projectStore';
 import { useStatsStore } from '../../stores/statsStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useVersionsStore } from '../../stores/versionsStore';
+import { useAuthStore } from '../../stores/authStore';
+import { useSyncStore, formatLastSynced } from '../../stores/syncStore';
 import { toHTML } from '../../lib/markdown';
 
 export function StatsPanel() {
   const { statsPanelCollapsed, toggleStatsPanel } = useSettingsStore();
   const { wordCount, typewriterMode, toggleTypewriterMode, toggleFocusMode, currentChapterFilename, currentSceneFilename, setContent } = useEditorStore();
-  const { project, chapters } = useProjectStore();
+  const { project, chapters, refreshChapters } = useProjectStore();
   const { todayStats, loadTodayStats, setWords, setDailyGoal } = useStatsStore();
   const { versions, isLoading: versionsLoading, loadVersions, createVersion, restoreVersion, deleteVersion, clearVersions } = useVersionsStore();
+  const { isLoggedIn } = useAuthStore();
+  const { isSyncing, lastSyncedAt, syncError, chapterSyncStatus, pullStories, clearError } = useSyncStore();
 
   // Timer state (stored as total seconds to avoid race conditions)
   const [timerTotalSeconds, setTimerTotalSeconds] = useState(15 * 60);
@@ -29,6 +33,22 @@ export function StatsPanel() {
   const [isSavingVersion, setIsSavingVersion] = useState(false);
   const [expandedVersionId, setExpandedVersionId] = useState<string | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+
+  // Cloud sync state
+  const isCloudProject = project?.config.is_cloud_project ?? false;
+  const showCloudSync = isLoggedIn && isCloudProject;
+
+  // Calculate sync status counts
+  const syncStatusCounts = useMemo(() => {
+    const counts = { synced: 0, modified: 0, new: 0, conflict: 0 };
+    chapterSyncStatus.forEach((meta) => {
+      const status = meta.sync_status as keyof typeof counts;
+      if (status in counts) {
+        counts[status]++;
+      }
+    });
+    return counts;
+  }, [chapterSyncStatus]);
 
   // Track session start word count to calculate words written this session
   const sessionStartRef = useRef<number | null>(null);
@@ -177,6 +197,18 @@ export function StatsPanel() {
     if (days < 7) return `${days}d ago`;
     const weeks = Math.floor(days / 7);
     return `${weeks}w ago`;
+  };
+
+  // Sync handler
+  const handleSyncNow = async () => {
+    if (!project || isSyncing) return;
+    try {
+      await pullStories(project.path);
+      // Refresh chapters list after sync
+      await refreshChapters();
+    } catch (err) {
+      console.error('Sync failed:', err);
+    }
   };
 
   // Collapsed view
@@ -440,6 +472,87 @@ export function StatsPanel() {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Cloud Sync */}
+      {showCloudSync && (
+        <div>
+          <h3 className="text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-3">
+            Cloud Sync
+          </h3>
+
+          {/* Last sync time */}
+          <div className="text-xs text-neutral-500 mb-2">
+            Last sync: {formatLastSynced(lastSyncedAt)}
+          </div>
+
+          {/* Sync status counts */}
+          <div className="flex flex-wrap gap-2 mb-3 text-xs">
+            {syncStatusCounts.synced > 0 && (
+              <span className="flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full bg-green-500" />
+                <span className="text-neutral-400">{syncStatusCounts.synced} synced</span>
+              </span>
+            )}
+            {syncStatusCounts.modified > 0 && (
+              <span className="flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full bg-orange-500" />
+                <span className="text-neutral-400">{syncStatusCounts.modified} modified</span>
+              </span>
+            )}
+            {syncStatusCounts.new > 0 && (
+              <span className="flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full bg-blue-500" />
+                <span className="text-neutral-400">{syncStatusCounts.new} new</span>
+              </span>
+            )}
+            {syncStatusCounts.conflict > 0 && (
+              <span className="flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full bg-red-500" />
+                <span className="text-neutral-400">{syncStatusCounts.conflict} conflicts</span>
+              </span>
+            )}
+          </div>
+
+          {/* Sync error */}
+          {syncError && (
+            <div className="mb-2 p-2 bg-red-500/10 rounded text-xs text-red-400 flex items-center justify-between">
+              <span className="truncate">{syncError}</span>
+              <button
+                onClick={clearError}
+                className="ml-2 text-red-300 hover:text-red-200"
+              >
+                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          )}
+
+          {/* Sync button */}
+          <button
+            onClick={handleSyncNow}
+            disabled={isSyncing}
+            className="w-full px-3 py-2 text-sm bg-blue-600 hover:bg-blue-500 disabled:bg-blue-600/50 disabled:cursor-not-allowed text-white rounded-lg transition-colors flex items-center justify-center gap-2"
+          >
+            {isSyncing ? (
+              <>
+                <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                </svg>
+                Syncing...
+              </>
+            ) : (
+              <>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Sync Now
+              </>
+            )}
+          </button>
         </div>
       )}
     </aside>

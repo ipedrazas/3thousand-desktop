@@ -22,11 +22,6 @@ export interface AppSettings {
 
   // Focus mode
   showFocusModeHint: boolean;
-
-  // Account
-  isLoggedIn: boolean;
-  userEmail: string | null;
-  userName: string | null;
 }
 
 interface SettingsState extends AppSettings {
@@ -38,8 +33,6 @@ interface SettingsState extends AppSettings {
   setFontFamily: (family: FontFamily) => void;
   toggleStatsPanel: () => void;
   setShowFocusModeHint: (show: boolean) => void;
-  login: (email: string, name: string) => void;
-  logout: () => void;
 }
 
 const defaultSettings: AppSettings = {
@@ -50,9 +43,6 @@ const defaultSettings: AppSettings = {
   fontFamily: 'serif',
   statsPanelCollapsed: false,
   showFocusModeHint: true,
-  isLoggedIn: false,
-  userEmail: null,
-  userName: null,
 };
 
 export const useSettingsStore = create<SettingsState>()(
@@ -89,14 +79,6 @@ export const useSettingsStore = create<SettingsState>()(
 
       setShowFocusModeHint: (showFocusModeHint) => {
         set({ showFocusModeHint });
-      },
-
-      login: (email, name) => {
-        set({ isLoggedIn: true, userEmail: email, userName: name });
-      },
-
-      logout: () => {
-        set({ isLoggedIn: false, userEmail: null, userName: null });
       },
     }),
     {

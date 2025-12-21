@@ -3,6 +3,7 @@ import { useProjectStore } from './stores/projectStore';
 import { useViewStore } from './stores/viewStore';
 import { useEditorStore } from './stores/editorStore';
 import { initializeSettings, useSettingsStore } from './stores/settingsStore';
+import { initializeAuth } from './stores/authStore';
 import { Sidebar } from './components/Sidebar';
 import { Editor } from './components/Editor';
 import { StatsPanel } from './components/StatsPanel';
@@ -10,6 +11,7 @@ import { HomeScreen } from './components/HomeScreen';
 import { CharacterForm } from './components/CharacterForm';
 import { PlotThreadForm } from './components/PlotThreadForm';
 import { NoteForm } from './components/NoteForm';
+import { SharedStoryViewer } from './components/SharedStoryViewer';
 import { AppSettingsModal } from './components/AppSettingsModal';
 import splashImage from './assets/3thousand-splash.png';
 
@@ -29,6 +31,8 @@ function MainContent() {
       return <NoteForm noteId={selectedItemId} />;
     case 'new-note':
       return <NoteForm isNew />;
+    case 'shared-story':
+      return <SharedStoryViewer />;
     case 'editor':
     default:
       return <Editor />;
@@ -44,9 +48,10 @@ function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [splashFading, setSplashFading] = useState(false);
 
-  // Initialize settings on app load
+  // Initialize settings and auth on app load
   useEffect(() => {
     initializeSettings();
+    initializeAuth();
   }, []);
 
   // Splash screen timer

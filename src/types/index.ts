@@ -5,6 +5,8 @@ export interface ProjectConfig {
   created_at: string;
   daily_goal: number;
   manuscript_label?: string; // Custom label for "Manuscript" section, defaults to "Manuscript"
+  is_cloud_project?: boolean; // True for the special 3thousand.org synced project
+  remote_user_id?: string; // User ID from 3thousand.org for cloud projects
 }
 
 // Scene type (for chapters with multiple scenes)
@@ -20,6 +22,9 @@ export interface Project {
   config: ProjectConfig;
 }
 
+// Sync status for cloud-synced content
+export type SyncStatus = 'new' | 'synced' | 'modified' | 'conflict';
+
 // Chapter types
 export interface Chapter {
   filename: string;      // e.g., "001-chapter-one.md" or "001-chapter-one" (folder)
@@ -28,6 +33,11 @@ export interface Chapter {
   word_count: number;    // total across all scenes if has_scenes
   has_scenes: boolean;   // true if folder with scenes
   scenes: Scene[];       // empty array if flat file
+  // Sync fields (only populated for cloud projects)
+  remote_id?: string;          // Story ID from 3thousand.org
+  sync_status?: SyncStatus;    // Sync state
+  last_synced_at?: number;     // Unix timestamp of last sync
+  remote_version?: number;     // Version number from 3thousand.org
 }
 
 // Character types

@@ -19,6 +19,8 @@ import { CSS } from '@dnd-kit/utilities';
 import { useProjectStore } from '../../stores/projectStore';
 import { useEditorStore } from '../../stores/editorStore';
 import { useViewStore } from '../../stores/viewStore';
+import { useSyncStore } from '../../stores/syncStore';
+import { SyncStatusBadge } from '../SyncStatusBadge';
 import type { Chapter, Scene } from '../../types';
 
 // Drag handle icon component
@@ -150,6 +152,10 @@ interface SortableChapterProps {
   onEditSave: () => void;
   onEditKeyDown: (e: React.KeyboardEvent) => void;
   children?: React.ReactNode;
+  // Cloud sync props
+  syncStatus?: 'new' | 'synced' | 'modified' | 'conflict';
+  isPublishing?: boolean;
+  onPublish?: () => void;
 }
 
 function SortableChapter({
@@ -168,6 +174,9 @@ function SortableChapter({
   onEditSave,
   onEditKeyDown,
   children,
+  syncStatus,
+  isPublishing,
+  onPublish,
 }: SortableChapterProps) {
   const {
     attributes,
@@ -262,6 +271,37 @@ function SortableChapter({
         {/* Word count */}
         <span className="text-xs opacity-50">{chapter.word_count}</span>
 
+        {/* Sync status badge */}
+        {syncStatus && <SyncStatusBadge status={syncStatus} />}
+
+        {/* Publish button for new/modified chapters */}
+        {onPublish && (syncStatus === 'new' || syncStatus === 'modified') && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onPublish();
+            }}
+            disabled={isPublishing}
+            className={`p-0.5 rounded transition-opacity ${
+              isPublishing
+                ? 'opacity-50 cursor-not-allowed'
+                : 'opacity-0 group-hover:opacity-100 hover:bg-blue-600/50'
+            }`}
+            title={syncStatus === 'new' ? 'Publish to 3thousand.org' : 'Sync changes'}
+          >
+            {isPublishing ? (
+              <svg className="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+              </svg>
+            ) : (
+              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            )}
+          </button>
+        )}
+
         {/* Add scene button */}
         <button
           onClick={(e) => {
@@ -313,8 +353,10 @@ export function ChapterList() {
   } = useProjectStore();
   const { loadChapter, isDirty, saveChapter } = useEditorStore();
   const { showEditor, currentView } = useViewStore();
+  const { loadSyncStatus, getSyncStatus, pushChapter, isSyncing } = useSyncStore();
 
   const [expandedChapters, setExpandedChapters] = useState<Set<string>>(new Set());
+  const [publishingChapter, setPublishingChapter] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<{ type: 'chapter' | 'scene'; chapterFilename: string; sceneFilename?: string } | null>(null);
   const [editValue, setEditValue] = useState('');
   const [addingSceneToChapter, setAddingSceneToChapter] = useState<string | null>(null);
@@ -340,6 +382,30 @@ export function ChapterList() {
       inputRef.current.select();
     }
   }, [editingItem, addingSceneToChapter]);
+
+  // Load sync status for cloud projects
+  useEffect(() => {
+    if (project?.config.is_cloud_project && project.path) {
+      loadSyncStatus(project.path);
+    }
+  }, [project?.path, project?.config.is_cloud_project, loadSyncStatus]);
+
+  // Check if this is a cloud project
+  const isCloudProject = project?.config.is_cloud_project ?? false;
+
+  // Handle publishing a chapter
+  const handlePublishChapter = async (chapterFilename: string) => {
+    if (!project || isSyncing || publishingChapter) return;
+
+    setPublishingChapter(chapterFilename);
+    try {
+      await pushChapter(project.path, chapterFilename);
+    } catch (error) {
+      console.error('Failed to publish chapter:', error);
+    } finally {
+      setPublishingChapter(null);
+    }
+  };
 
   const toggleChapterExpand = (filename: string) => {
     setExpandedChapters((prev) => {
@@ -528,7 +594,9 @@ export function ChapterList() {
           items={chapters.map((c) => c.filename)}
           strategy={verticalListSortingStrategy}
         >
-          {chapters.map((chapter) => (
+          {chapters.map((chapter) => {
+            const chapterSyncStatus = isCloudProject ? getSyncStatus(chapter.filename)?.sync_status : undefined;
+            return (
             <SortableChapter
               key={chapter.filename}
               chapter={chapter}
@@ -545,6 +613,9 @@ export function ChapterList() {
               onEditChange={setEditValue}
               onEditSave={handleSaveRename}
               onEditKeyDown={handleKeyDown}
+              syncStatus={chapterSyncStatus as 'new' | 'synced' | 'modified' | 'conflict' | undefined}
+              isPublishing={publishingChapter === chapter.filename}
+              onPublish={isCloudProject ? () => handlePublishChapter(chapter.filename) : undefined}
             >
               {/* Scenes list (if expanded) */}
               {chapter.has_scenes && expandedChapters.has(chapter.filename) && (
@@ -623,7 +694,8 @@ export function ChapterList() {
                 </div>
               )}
             </SortableChapter>
-          ))}
+          );
+          })}
         </SortableContext>
       </DndContext>
 

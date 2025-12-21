@@ -83,6 +83,25 @@ pub fn init_database(db_path: &Path) -> Result<(), String> {
             word_count INTEGER DEFAULT 0,
             label TEXT
         );
+
+        -- Sync metadata for cloud project chapters
+        CREATE TABLE IF NOT EXISTS sync_metadata (
+            chapter_filename TEXT PRIMARY KEY,
+            remote_id TEXT,
+            remote_version INTEGER DEFAULT 0,
+            last_synced_at INTEGER,
+            sync_status TEXT DEFAULT 'new',
+            content_hash TEXT
+        );
+
+        -- Sync metadata for notes
+        CREATE TABLE IF NOT EXISTS notes_sync_metadata (
+            note_id TEXT PRIMARY KEY,
+            remote_id TEXT,
+            last_synced_at INTEGER,
+            sync_status TEXT DEFAULT 'local',
+            FOREIGN KEY (note_id) REFERENCES notes(id) ON DELETE CASCADE
+        );
         "#,
     )
     .map_err(|e| e.to_string())?;

@@ -1,9 +1,11 @@
+mod auth;
 mod character;
 mod database;
 mod notes;
 mod plot_thread;
 mod project;
 mod stats;
+mod sync;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -15,6 +17,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             // Project commands
             project::create_project,
+            project::create_cloud_project,
+            project::cloud_project_exists,
             project::open_project,
             project::update_project_config,
             project::delete_project,
@@ -76,6 +80,24 @@ pub fn run() {
             notes::delete_note,
             notes::list_notes_by_category,
             notes::list_note_categories,
+            // Auth commands
+            auth::login,
+            auth::logout,
+            auth::refresh_token,
+            auth::get_stored_auth,
+            auth::get_access_token,
+            // Sync commands
+            sync::pull_stories,
+            sync::push_chapter,
+            sync::get_sync_status,
+            sync::mark_chapter_modified,
+            // Notes sync commands
+            sync::pull_notes,
+            sync::push_note,
+            sync::get_notes_sync_status,
+            // Shared stories commands
+            sync::get_shared_stories,
+            sync::get_story,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
