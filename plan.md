@@ -22,21 +22,6 @@
 
 ### Medium Priority
 - 
-Feat (large): 3thousand integration:
-    - Login
-    - Create a local 3thousand.org project if it doesn't exist.
-    - 3thousand.org project sync:
-        - Pull user's Stories --> Save them as Chapters
-            - Adding new Chapters create new stories.
-                - Publish (post request to save them in 3thousand.org), let's add the button and shared status in the right panel.
-            - Sync (check if the local story is different from the remote and suggest to update: this needs the versioning feature to be implemented) - Let's start with a label in the right panel that shows the status.
-        - Pull user's Notes --> Save them as local Notes
-    - Pull Shared stories (stories shared with the user):
-        - These stories are read-only.
-        - We don't have a section for this content. Perhaps we should have a new section on the left panel for Shared content.
-    - Let's plan this feature, this is rather large and requires deep thinking. At the end of the day, 3thousand.org could become the remote backend for projects, but currently it only supports one project per user (that's why I mentioned to create a local 3thousand.org project). Once we implement multi-projetc in 3thousand.org, we will expand the sharing functionality to the desktop app.
-
-
 - Feat: Import media into notes
 
 ### Lower Priority

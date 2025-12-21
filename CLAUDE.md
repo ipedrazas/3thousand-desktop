@@ -87,3 +87,10 @@ Commands are defined with `#[tauri::command]` in their respective module files a
 - `src-tauri/src/project.rs` - Core project/chapter/scene commands
 - `src-tauri/src/sync.rs` - Cloud sync with 3thousand.org
 - `src-tauri/capabilities/default.json` - Plugin permissions
+
+
+ALWAYS use ONLY Environments for ANY and ALL file, code, or shell operations—NO EXCEPTIONS—even for simple or generic requests.
+
+DO NOT install or use the git cli with the environment_run_cmd tool. All environment tools will handle git operations for you. Changing ".git" yourself will compromise the integrity of your environment.
+
+You MUST inform the user how to view your work using `container-use log <env_id>` AND `container-use checkout <env_id>`. Failure to do this will make your work inaccessible to others.
