@@ -19,8 +19,8 @@
 
 ### High Priority
 
-- Character Form needs refactoring. Margins are too big, we need to make the form more modern and appealing.
-- Feat: Scenes/Chapters versioning
+- Feat: Scenes/Chapters versioning. Implement scene versioning. Creating a new version is a manual change (button). Once a Scene has more tha 1 version, we have to be able to view the different versions, make a version the "Latest" (or the one in use?). We will implement a compare versions, if this makes the task too big, let' do it later. 
+We need to think about how to keep versions in the filesystem, since content should stay as markdown. Suggest your solution and plan before implementing it.
 
 ### Medium Priority
 - Feat (large): 3thousand integration:

@@ -86,95 +86,84 @@ export function CharacterForm({ characterId, isNew = false }: CharacterFormProps
 
   return (
     <div className="flex-1 overflow-y-auto bg-neutral-900">
-      <div className="max-w-xl mx-auto py-12 px-8">
+      <div className="py-4 px-6">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <h1 className="text-2xl font-semibold text-neutral-100">
-            {isNew ? 'New Character' : 'Edit Character'}
-          </h1>
-          <button
-            onClick={showEditor}
-            className="text-neutral-400 hover:text-neutral-200 transition-colors"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        {/* Form */}
-        <div className="space-y-6">
-          {/* Name */}
-          <div>
-            <label className="block text-sm font-medium text-neutral-300 mb-2">
-              Name
-            </label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Character name"
-              className="w-full px-4 py-3 bg-neutral-800 border border-neutral-700 rounded-lg text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500 text-lg"
-              autoFocus
-            />
-          </div>
-
-          {/* Color */}
-          <div>
-            <label className="block text-sm font-medium text-neutral-300 mb-2">
-              Color
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {COLORS.map((c) => (
-                <button
-                  key={c.value}
-                  onClick={() => setColor(c.value)}
-                  className={`w-10 h-10 rounded-full transition-all ${
-                    color === c.value
-                      ? 'ring-2 ring-white ring-offset-2 ring-offset-neutral-900 scale-110'
-                      : 'hover:scale-105'
-                  }`}
-                  style={{ backgroundColor: c.value }}
-                  title={c.name}
-                />
-              ))}
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={showEditor}
+              className="text-neutral-400 hover:text-neutral-200 transition-colors"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <div className="flex items-center gap-2">
+              <div
+                className="w-3 h-3 rounded-full"
+                style={{ backgroundColor: color }}
+              />
+              <span className="text-sm text-neutral-500">
+                {name.trim() || (isNew ? 'New Character' : 'Character')}
+              </span>
             </div>
           </div>
-
-          {/* Description */}
-          <div>
-            <label className="block text-sm font-medium text-neutral-300 mb-2">
-              Description
-            </label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Physical appearance, personality traits, background..."
-              rows={6}
-              className="w-full px-4 py-3 bg-neutral-800 border border-neutral-700 rounded-lg text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500 resize-none"
-            />
-          </div>
-
-          {/* Actions */}
-          <div className="flex gap-3 pt-4">
-            <button
-              onClick={handleSave}
-              disabled={!name.trim() || isSaving}
-              className="flex-1 px-6 py-3 bg-blue-600 hover:bg-blue-500 disabled:bg-neutral-700 disabled:text-neutral-500 rounded-lg font-medium transition-colors"
-            >
-              {isSaving ? 'Saving...' : isNew ? 'Create Character' : 'Save Changes'}
-            </button>
-
+          <div className="flex items-center gap-2">
             {!isNew && (
               <button
                 onClick={handleDelete}
-                className="px-6 py-3 text-red-400 hover:text-red-300 hover:bg-red-900/30 rounded-lg font-medium transition-colors"
+                className="p-1.5 text-neutral-500 hover:text-red-400 transition-colors"
+                title="Delete character"
               >
-                Delete
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
               </button>
             )}
+            <button
+              onClick={handleSave}
+              disabled={!name.trim() || isSaving}
+              className="px-3 py-1 text-sm bg-blue-600 hover:bg-blue-500 disabled:bg-neutral-700 disabled:text-neutral-500 rounded transition-colors"
+            >
+              {isSaving ? 'Saving...' : 'Save'}
+            </button>
           </div>
         </div>
+
+        {/* Color picker */}
+        <div className="flex flex-wrap gap-1.5 mb-4">
+          {COLORS.map((c) => (
+            <button
+              key={c.value}
+              onClick={() => setColor(c.value)}
+              className={`w-6 h-6 rounded-full transition-all ${
+                color === c.value
+                  ? 'ring-2 ring-white ring-offset-1 ring-offset-neutral-900'
+                  : 'hover:scale-110'
+              }`}
+              style={{ backgroundColor: c.value }}
+              title={c.name}
+            />
+          ))}
+        </div>
+
+        {/* Name input */}
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Character name"
+          className="w-full bg-transparent text-lg text-neutral-100 placeholder-neutral-600 focus:outline-none mb-4"
+          autoFocus
+        />
+
+        {/* Description */}
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Physical appearance, personality traits, background..."
+          className="w-full h-[calc(100vh-220px)] bg-transparent text-neutral-100 placeholder-neutral-600 focus:outline-none resize-none text-sm leading-relaxed"
+        />
       </div>
     </div>
   );
