@@ -13,7 +13,7 @@ export function StatsPanel() {
   const { statsPanelCollapsed, toggleStatsPanel, statsPanelWidth, setStatsPanelWidth, timerDuration, setTimerDuration, dailyWordGoal } = useSettingsStore();
   const { wordCount, charCount, charCountNoSpaces, typewriterMode, toggleTypewriterMode, toggleFocusMode, currentChapterFilename, currentSceneFilename, setContent } = useEditorStore();
   const { project, chapters, refreshChapters } = useProjectStore();
-  const { todayStats, loadTodayStats, setWords, setDailyGoal } = useStatsStore();
+  const { todayStats, loadTodayStats, addWords, setDailyGoal } = useStatsStore();
   const { versions, isLoading: versionsLoading, loadVersions, createVersion, restoreVersion, deleteVersion, clearVersions } = useVersionsStore();
   const { isLoggedIn } = useAuthStore();
   const { isSyncing, lastSyncedAt, syncError, chapterSyncStatus, pullStories, clearError } = useSyncStore();
@@ -87,11 +87,18 @@ export function StatsPanel() {
     }
   }, [project, currentChapterFilename, currentSceneFilename]);
 
+  // Reset session tracking when chapter/scene changes
+  useEffect(() => {
+    // Reset refs so the next word count will establish a new baseline
+    sessionStartRef.current = null;
+    lastWordCountRef.current = 0;
+  }, [currentChapterFilename, currentSceneFilename]);
+
   // Track word count changes and persist to database
   useEffect(() => {
     if (!project || wordCount === 0) return;
 
-    // Initialize session start on first word count
+    // Initialize session start on first word count for this chapter
     if (sessionStartRef.current === null) {
       sessionStartRef.current = wordCount;
       lastWordCountRef.current = wordCount;
@@ -100,16 +107,15 @@ export function StatsPanel() {
 
     // Calculate the difference since last update
     const diff = wordCount - lastWordCountRef.current;
-    lastWordCountRef.current = wordCount;
 
-    // Only persist if there's a meaningful change (debounce small edits)
-    if (Math.abs(diff) >= 1) {
-      // Calculate total words written this session
-      const sessionWords = Math.max(0, wordCount - (sessionStartRef.current || 0));
-
-      // Update today's word count in database
-      // We set it to the session words to avoid double counting on page reloads
-      setWords(project.path, sessionWords);
+    // Only persist positive changes (new words written)
+    if (diff > 0) {
+      lastWordCountRef.current = wordCount;
+      // Add the new words to today's total
+      addWords(project.path, diff);
+    } else if (diff < 0) {
+      // Words were deleted, just update the reference
+      lastWordCountRef.current = wordCount;
     }
   }, [wordCount, project]);
 

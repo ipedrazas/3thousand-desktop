@@ -1,13 +1,21 @@
 import { useState, useEffect } from 'react';
+import { invoke } from '@tauri-apps/api/core';
+import { openUrl } from '@tauri-apps/plugin-opener';
 import { useSettingsStore, type Theme, type FontFamily, type EditorMode } from '../stores/settingsStore';
 import { useAuthStore } from '../stores/authStore';
+
+interface AppInfo {
+  version: string;
+  build_date: string;
+  git_sha: string;
+}
 
 interface AppSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-type SettingsTab = 'general' | 'appearance' | 'shortcuts' | 'account';
+type SettingsTab = 'general' | 'defaults' | 'appearance' | 'shortcuts' | 'account' | 'about';
 
 export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
   const [activeTab, setActiveTab] = useState<SettingsTab>('general');
@@ -47,7 +55,7 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
       onKeyDown={handleKeyDown}
     >
       <div
-        className="bg-neutral-800 dark:bg-neutral-800 light:bg-white rounded-lg shadow-xl border border-neutral-700 w-[576px] max-h-[80vh] flex flex-col"
+        className="bg-neutral-800 dark:bg-neutral-800 light:bg-white rounded-lg shadow-xl border border-neutral-700 w-[680px] max-h-[80vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -74,6 +82,16 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
             }`}
           >
             General
+          </button>
+          <button
+            onClick={() => setActiveTab('defaults')}
+            className={`px-4 py-2 text-sm font-medium transition-colors ${
+              activeTab === 'defaults'
+                ? 'text-blue-400 border-b-2 border-blue-400'
+                : 'text-neutral-400 hover:text-neutral-200'
+            }`}
+          >
+            Defaults
           </button>
           <button
             onClick={() => setActiveTab('appearance')}
@@ -105,6 +123,16 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
           >
             Account
           </button>
+          <button
+            onClick={() => setActiveTab('about')}
+            className={`px-4 py-2 text-sm font-medium transition-colors ${
+              activeTab === 'about'
+                ? 'text-blue-400 border-b-2 border-blue-400'
+                : 'text-neutral-400 hover:text-neutral-200'
+            }`}
+          >
+            About
+          </button>
         </div>
 
         {/* Content */}
@@ -114,11 +142,15 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
               defaultAuthor={defaultAuthor}
               editorMode={editorMode}
               showFocusModeHint={showFocusModeHint}
-              timerDuration={timerDuration}
-              dailyWordGoal={dailyWordGoal}
               onDefaultAuthorChange={setDefaultAuthor}
               onEditorModeChange={setEditorMode}
               onShowFocusModeHintChange={setShowFocusModeHint}
+            />
+          )}
+          {activeTab === 'defaults' && (
+            <DefaultsSettings
+              timerDuration={timerDuration}
+              dailyWordGoal={dailyWordGoal}
               onTimerDurationChange={setTimerDuration}
               onDailyWordGoalChange={setDailyWordGoal}
             />
@@ -141,6 +173,7 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
               onLogout={logout}
             />
           )}
+          {activeTab === 'about' && <AboutSettings />}
         </div>
       </div>
     </div>
@@ -151,63 +184,27 @@ interface GeneralSettingsProps {
   defaultAuthor: string;
   editorMode: EditorMode;
   showFocusModeHint: boolean;
-  timerDuration: number;
-  dailyWordGoal: number;
   onDefaultAuthorChange: (author: string) => void;
   onEditorModeChange: (mode: EditorMode) => void;
   onShowFocusModeHintChange: (show: boolean) => void;
-  onTimerDurationChange: (minutes: number) => void;
-  onDailyWordGoalChange: (words: number) => void;
 }
 
 function GeneralSettings({
   defaultAuthor,
   editorMode,
   showFocusModeHint,
-  timerDuration,
-  dailyWordGoal,
   onDefaultAuthorChange,
   onEditorModeChange,
   onShowFocusModeHintChange,
-  onTimerDurationChange,
-  onDailyWordGoalChange,
 }: GeneralSettingsProps) {
   const [author, setAuthor] = useState(defaultAuthor);
-  const [timer, setTimer] = useState(String(timerDuration));
-  const [wordGoal, setWordGoal] = useState(String(dailyWordGoal));
 
   useEffect(() => {
     setAuthor(defaultAuthor);
   }, [defaultAuthor]);
 
-  useEffect(() => {
-    setTimer(String(timerDuration));
-  }, [timerDuration]);
-
-  useEffect(() => {
-    setWordGoal(String(dailyWordGoal));
-  }, [dailyWordGoal]);
-
   const handleBlur = () => {
     onDefaultAuthorChange(author);
-  };
-
-  const handleTimerBlur = () => {
-    const value = parseInt(timer, 10);
-    if (value > 0) {
-      onTimerDurationChange(value);
-    } else {
-      setTimer(String(timerDuration));
-    }
-  };
-
-  const handleWordGoalBlur = () => {
-    const value = parseInt(wordGoal, 10);
-    if (value > 0) {
-      onDailyWordGoalChange(value);
-    } else {
-      setWordGoal(String(dailyWordGoal));
-    }
   };
 
   const editorModes: { value: EditorMode; label: string; description: string }[] = [
@@ -288,9 +285,60 @@ function GeneralSettings({
           <span className="text-sm text-neutral-300">Show exit hint when entering focus mode</span>
         </label>
       </div>
+    </div>
+  );
+}
+
+interface DefaultsSettingsProps {
+  timerDuration: number;
+  dailyWordGoal: number;
+  onTimerDurationChange: (minutes: number) => void;
+  onDailyWordGoalChange: (words: number) => void;
+}
+
+function DefaultsSettings({
+  timerDuration,
+  dailyWordGoal,
+  onTimerDurationChange,
+  onDailyWordGoalChange,
+}: DefaultsSettingsProps) {
+  const [timer, setTimer] = useState(String(timerDuration));
+  const [wordGoal, setWordGoal] = useState(String(dailyWordGoal));
+
+  useEffect(() => {
+    setTimer(String(timerDuration));
+  }, [timerDuration]);
+
+  useEffect(() => {
+    setWordGoal(String(dailyWordGoal));
+  }, [dailyWordGoal]);
+
+  const handleTimerBlur = () => {
+    const value = parseInt(timer, 10);
+    if (value > 0) {
+      onTimerDurationChange(value);
+    } else {
+      setTimer(String(timerDuration));
+    }
+  };
+
+  const handleWordGoalBlur = () => {
+    const value = parseInt(wordGoal, 10);
+    if (value > 0) {
+      onDailyWordGoalChange(value);
+    } else {
+      setWordGoal(String(dailyWordGoal));
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <p className="text-sm text-neutral-400">
+        Default values for new writing sessions. These can be overridden per-project.
+      </p>
 
       <div>
-        <label className="block text-sm font-medium text-neutral-200 mb-2">Default Timer Duration</label>
+        <label className="block text-sm font-medium text-neutral-200 mb-2">Timer Duration</label>
         <div className="flex items-center gap-2">
           <input
             type="number"
@@ -304,7 +352,7 @@ function GeneralSettings({
           <span className="text-sm text-neutral-400">minutes</span>
         </div>
         <p className="text-xs text-neutral-500 mt-1">
-          The default duration for writing session timers (1-120 minutes)
+          Default duration for writing session timers (1-120 minutes)
         </p>
       </div>
 
@@ -680,6 +728,114 @@ function AccountSettings({ isLoggedIn, user, onLogout }: AccountSettingsProps) {
           </a>
         </p>
       </form>
+    </div>
+  );
+}
+
+function AboutSettings() {
+  const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
+
+  useEffect(() => {
+    const loadAppInfo = async () => {
+      try {
+        const info = await invoke<AppInfo>('get_app_info');
+        setAppInfo(info);
+      } catch (err) {
+        console.error('Failed to load app info:', err);
+      }
+    };
+    loadAppInfo();
+  }, []);
+
+  const handleFeedback = async () => {
+    const subject = encodeURIComponent('3thousand Desktop App - Feedback');
+    try {
+      await openUrl(`mailto:feedback@3thousand.org?subject=${subject}`);
+    } catch (err) {
+      console.error('Failed to open email client:', err);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* App Logo/Title */}
+      <div className="text-center py-4">
+        <h2 className="text-2xl font-bold text-neutral-100">3thousand</h2>
+        <p className="text-sm text-neutral-400 mt-1">
+          A minimalist writing app for long-form fiction
+        </p>
+      </div>
+
+      {/* Description */}
+      <div className="p-4 bg-neutral-900 rounded-lg border border-neutral-700">
+        <p className="text-sm text-neutral-300 leading-relaxed">
+          3thousand helps you focus on what matters most: your writing. With distraction-free editing,
+          chapter organization, character tracking, and cloud sync, it's designed for writers who want
+          a clean, simple environment to craft their stories.
+        </p>
+      </div>
+
+      {/* Version Info */}
+      <div className="space-y-2">
+        <h3 className="text-sm font-medium text-neutral-200">Version Information</h3>
+        <div className="p-4 bg-neutral-900 rounded-lg border border-neutral-700 space-y-2">
+          {appInfo ? (
+            <>
+              <div className="flex justify-between text-sm">
+                <span className="text-neutral-400">Version</span>
+                <span className="text-neutral-200 font-mono">{appInfo.version}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-neutral-400">Build Date</span>
+                <span className="text-neutral-200 font-mono">{appInfo.build_date}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-neutral-400">Git SHA</span>
+                <span className="text-neutral-200 font-mono">{appInfo.git_sha}</span>
+              </div>
+            </>
+          ) : (
+            <div className="text-sm text-neutral-500">Loading...</div>
+          )}
+        </div>
+      </div>
+
+      {/* Feedback Button */}
+      <div>
+        <button
+          onClick={handleFeedback}
+          className="w-full px-4 py-3 text-sm bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors flex items-center justify-center gap-2"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+          Send Feedback
+        </button>
+        <p className="text-xs text-neutral-500 mt-2 text-center">
+          We'd love to hear from you! Share your thoughts, suggestions, or report issues.
+        </p>
+      </div>
+
+      {/* Footer Links */}
+      <div className="flex justify-center gap-4 pt-2 text-xs">
+        <a
+          href="https://3thousand.org"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-400 hover:underline"
+        >
+          Website
+        </a>
+        <span className="text-neutral-600">•</span>
+        <a
+          href="https://3thousand.org/privacy"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-400 hover:underline"
+        >
+          Privacy Policy
+        </a>
+      </div>
     </div>
   );
 }

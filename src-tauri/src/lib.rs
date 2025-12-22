@@ -8,6 +8,24 @@ mod project;
 mod stats;
 mod sync;
 
+use serde::Serialize;
+
+#[derive(Serialize)]
+struct AppInfo {
+    version: String,
+    build_date: String,
+    git_sha: String,
+}
+
+#[tauri::command]
+fn get_app_info() -> AppInfo {
+    AppInfo {
+        version: env!("CARGO_PKG_VERSION").to_string(),
+        build_date: env!("BUILD_DATE").to_string(),
+        git_sha: env!("GIT_SHA").to_string(),
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -16,6 +34,8 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
+            // App info
+            get_app_info,
             // Project commands
             project::create_project,
             project::create_cloud_project,
