@@ -35,7 +35,7 @@ pub struct ChapterInfo {
     pub scenes: Vec<SceneInfo>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct RecentProject {
     pub name: String,
     pub path: String,
@@ -207,6 +207,7 @@ pub fn remove_from_recent_projects(path: String, app_data_dir: String) -> Result
 }
 
 /// Get list of recent projects (stored in app data dir)
+/// Validates that each project folder still exists and cleans up stale entries
 #[tauri::command]
 pub fn get_recent_projects(app_data_dir: String) -> Result<Vec<RecentProject>, String> {
     let recent_path = PathBuf::from(&app_data_dir).join("recent_projects.json");
@@ -218,7 +219,25 @@ pub fn get_recent_projects(app_data_dir: String) -> Result<Vec<RecentProject>, S
     let json = fs::read_to_string(&recent_path).map_err(|e| e.to_string())?;
     let projects: Vec<RecentProject> = serde_json::from_str(&json).map_err(|e| e.to_string())?;
 
-    Ok(projects)
+    // Filter out projects whose folders no longer exist
+    let valid_projects: Vec<RecentProject> = projects
+        .iter()
+        .filter(|p| {
+            let project_path = PathBuf::from(&p.path);
+            let config_path = project_path.join("project.json");
+            // Project is valid if the folder exists and contains project.json
+            project_path.exists() && config_path.exists()
+        })
+        .cloned()
+        .collect();
+
+    // If any projects were removed, update the file
+    if valid_projects.len() != projects.len() {
+        let updated_json = serde_json::to_string_pretty(&valid_projects).map_err(|e| e.to_string())?;
+        fs::write(&recent_path, updated_json).map_err(|e| e.to_string())?;
+    }
+
+    Ok(valid_projects)
 }
 
 /// Add a project to the recent projects list (keeps last 5)

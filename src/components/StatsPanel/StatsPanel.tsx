@@ -10,8 +10,8 @@ import { toHTML } from '../../lib/markdown';
 import { ResizeHandle } from '../ResizeHandle';
 
 export function StatsPanel() {
-  const { statsPanelCollapsed, toggleStatsPanel, statsPanelWidth, setStatsPanelWidth } = useSettingsStore();
-  const { wordCount, typewriterMode, toggleTypewriterMode, toggleFocusMode, currentChapterFilename, currentSceneFilename, setContent } = useEditorStore();
+  const { statsPanelCollapsed, toggleStatsPanel, statsPanelWidth, setStatsPanelWidth, timerDuration, setTimerDuration, dailyWordGoal } = useSettingsStore();
+  const { wordCount, charCount, charCountNoSpaces, typewriterMode, toggleTypewriterMode, toggleFocusMode, currentChapterFilename, currentSceneFilename, setContent } = useEditorStore();
   const { project, chapters, refreshChapters } = useProjectStore();
   const { todayStats, loadTodayStats, setWords, setDailyGoal } = useStatsStore();
   const { versions, isLoading: versionsLoading, loadVersions, createVersion, restoreVersion, deleteVersion, clearVersions } = useVersionsStore();
@@ -19,8 +19,9 @@ export function StatsPanel() {
   const { isSyncing, lastSyncedAt, syncError, chapterSyncStatus, pullStories, clearError } = useSyncStore();
 
   // Timer state (stored as total seconds to avoid race conditions)
-  const [timerTotalSeconds, setTimerTotalSeconds] = useState(15 * 60);
+  const [timerTotalSeconds, setTimerTotalSeconds] = useState(timerDuration * 60);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const prevTimerDurationRef = useRef(timerDuration);
 
   // Derived values for display
   const timerMinutes = Math.floor(timerTotalSeconds / 60);
@@ -29,6 +30,14 @@ export function StatsPanel() {
   // Goal editing
   const [isEditingGoal, setIsEditingGoal] = useState(false);
   const [goalInput, setGoalInput] = useState('');
+
+  // Timer default duration editing (in settings header)
+  const [isEditingTimer, setIsEditingTimer] = useState(false);
+  const [timerInput, setTimerInput] = useState('');
+
+  // Current timer value editing (double-click on display)
+  const [isEditingCurrentTimer, setIsEditingCurrentTimer] = useState(false);
+  const [currentTimerInput, setCurrentTimerInput] = useState('');
 
   // Versions state
   const [isSavingVersion, setIsSavingVersion] = useState(false);
@@ -55,8 +64,8 @@ export function StatsPanel() {
   const sessionStartRef = useRef<number | null>(null);
   const lastWordCountRef = useRef<number>(0);
 
-  // Daily goal (from persisted stats or default)
-  const dailyGoal = todayStats?.goal || 500;
+  // Daily goal (from persisted stats or settings default)
+  const dailyGoal = todayStats?.goal || dailyWordGoal;
   const todayWords = todayStats?.words_written || 0;
 
   // Calculate total word count from all chapters
@@ -123,6 +132,16 @@ export function StatsPanel() {
     return () => clearInterval(interval);
   }, [isTimerRunning]);
 
+  // Sync timer when default duration setting changes (only if timer is not running)
+  useEffect(() => {
+    if (timerDuration !== prevTimerDurationRef.current) {
+      prevTimerDurationRef.current = timerDuration;
+      if (!isTimerRunning) {
+        setTimerTotalSeconds(timerDuration * 60);
+      }
+    }
+  }, [timerDuration, isTimerRunning]);
+
   const formatTime = (mins: number, secs: number) => {
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   };
@@ -147,6 +166,53 @@ export function StatsPanel() {
       handleGoalSave();
     } else if (e.key === 'Escape') {
       setIsEditingGoal(false);
+    }
+  };
+
+  const handleTimerEdit = () => {
+    setTimerInput(String(timerDuration));
+    setIsEditingTimer(true);
+  };
+
+  const handleTimerSave = () => {
+    const newDuration = parseInt(timerInput, 10);
+    if (newDuration > 0) {
+      setTimerDuration(newDuration);
+      // Reset the timer to the new duration
+      setTimerTotalSeconds(newDuration * 60);
+      setIsTimerRunning(false);
+    }
+    setIsEditingTimer(false);
+  };
+
+  const handleTimerKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleTimerSave();
+    } else if (e.key === 'Escape') {
+      setIsEditingTimer(false);
+    }
+  };
+
+  // Current timer editing (double-click on display)
+  const handleCurrentTimerEdit = () => {
+    setIsTimerRunning(false);
+    setCurrentTimerInput(String(timerMinutes));
+    setIsEditingCurrentTimer(true);
+  };
+
+  const handleCurrentTimerSave = () => {
+    const newMinutes = parseInt(currentTimerInput, 10);
+    if (newMinutes > 0) {
+      setTimerTotalSeconds(newMinutes * 60);
+    }
+    setIsEditingCurrentTimer(false);
+  };
+
+  const handleCurrentTimerKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleCurrentTimerSave();
+    } else if (e.key === 'Escape') {
+      setIsEditingCurrentTimer(false);
     }
   };
 
@@ -312,28 +378,83 @@ export function StatsPanel() {
           )}
         </div>
 
-        {/* Current chapter */}
+        {/* Current chapter word count */}
         <div className="flex justify-between text-sm mb-2">
           <span className="text-neutral-400">Chapter</span>
-          <span className="text-neutral-200">{wordCount}</span>
+          <span className="text-neutral-200">{wordCount.toLocaleString()} words</span>
+        </div>
+
+        {/* Character counts */}
+        <div className="flex justify-between text-sm mb-2">
+          <span className="text-neutral-400">Characters</span>
+          <span className="text-neutral-200">{charCount.toLocaleString()}</span>
+        </div>
+        <div className="flex justify-between text-sm mb-2">
+          <span className="text-neutral-400">Chars (no spaces)</span>
+          <span className="text-neutral-200">{charCountNoSpaces.toLocaleString()}</span>
         </div>
 
         {/* Total */}
         <div className="flex justify-between text-sm">
           <span className="text-neutral-400">Total</span>
-          <span className="text-neutral-200">{totalWords.toLocaleString()}</span>
+          <span className="text-neutral-200">{totalWords.toLocaleString()} words</span>
         </div>
       </div>
 
       {/* Timer */}
       <div>
-        <h3 className="text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-3">
-          Timer
-        </h3>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">
+            Timer
+          </h3>
+          {isEditingTimer ? (
+            <div className="flex items-center gap-1">
+              <input
+                type="number"
+                value={timerInput}
+                onChange={(e) => setTimerInput(e.target.value)}
+                onBlur={handleTimerSave}
+                onKeyDown={handleTimerKeyDown}
+                className="w-12 bg-neutral-700 text-neutral-200 text-right px-1 rounded outline-none focus:ring-1 focus:ring-blue-500 text-xs"
+                autoFocus
+                min="1"
+              />
+              <span className="text-xs text-neutral-500">min</span>
+            </div>
+          ) : (
+            <button
+              onClick={handleTimerEdit}
+              className="text-xs text-neutral-500 hover:text-neutral-300 transition-colors"
+              title="Click to change timer duration"
+            >
+              {timerDuration} min
+            </button>
+          )}
+        </div>
         <div className="flex items-center gap-2">
-          <span className="text-2xl font-mono text-neutral-100">
-            {formatTime(timerMinutes, timerSeconds)}
-          </span>
+          {isEditingCurrentTimer ? (
+            <div className="flex items-center gap-1">
+              <input
+                type="number"
+                value={currentTimerInput}
+                onChange={(e) => setCurrentTimerInput(e.target.value)}
+                onBlur={handleCurrentTimerSave}
+                onKeyDown={handleCurrentTimerKeyDown}
+                className="w-16 bg-neutral-700 text-neutral-100 text-center px-2 py-1 rounded outline-none focus:ring-1 focus:ring-blue-500 text-2xl font-mono"
+                autoFocus
+                min="1"
+              />
+              <span className="text-sm text-neutral-500">min</span>
+            </div>
+          ) : (
+            <span
+              className="text-2xl font-mono text-neutral-100 cursor-pointer hover:text-blue-400 transition-colors"
+              onDoubleClick={handleCurrentTimerEdit}
+              title="Double-click to set timer"
+            >
+              {formatTime(timerMinutes, timerSeconds)}
+            </span>
+          )}
           <button
             onClick={() => setIsTimerRunning(!isTimerRunning)}
             className="p-2 bg-neutral-700 hover:bg-neutral-600 rounded-full transition-colors"
@@ -351,7 +472,7 @@ export function StatsPanel() {
           <button
             onClick={() => {
               setIsTimerRunning(false);
-              setTimerTotalSeconds(15 * 60);
+              setTimerTotalSeconds(timerDuration * 60);
             }}
             className="p-2 text-neutral-500 hover:text-neutral-300 transition-colors"
             title="Reset timer"

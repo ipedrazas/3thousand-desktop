@@ -111,7 +111,7 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
         </svg>
       </button>
 
-      <div className="max-w-md w-full px-8">
+      <div className="max-w-2xl w-full px-8">
         {/* Logo/Title */}
         <div className="text-center mb-12">
           <h1 className="text-4xl font-light text-neutral-100 mb-2">3thousand</h1>

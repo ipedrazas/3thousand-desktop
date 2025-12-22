@@ -24,6 +24,12 @@ export interface AppSettings {
 
   // Focus mode
   showFocusModeHint: boolean;
+
+  // Timer
+  timerDuration: number; // in minutes, default 15
+
+  // Writing goals
+  dailyWordGoal: number; // default daily word goal
 }
 
 interface SettingsState extends AppSettings {
@@ -37,6 +43,8 @@ interface SettingsState extends AppSettings {
   setSidebarWidth: (width: number) => void;
   setStatsPanelWidth: (width: number) => void;
   setShowFocusModeHint: (show: boolean) => void;
+  setTimerDuration: (minutes: number) => void;
+  setDailyWordGoal: (words: number) => void;
 }
 
 const defaultSettings: AppSettings = {
@@ -49,6 +57,8 @@ const defaultSettings: AppSettings = {
   sidebarWidth: 256,
   statsPanelWidth: 224,
   showFocusModeHint: true,
+  timerDuration: 15,
+  dailyWordGoal: 500,
 };
 
 export const useSettingsStore = create<SettingsState>()(
@@ -93,6 +103,14 @@ export const useSettingsStore = create<SettingsState>()(
 
       setShowFocusModeHint: (showFocusModeHint) => {
         set({ showFocusModeHint });
+      },
+
+      setTimerDuration: (timerDuration) => {
+        set({ timerDuration });
+      },
+
+      setDailyWordGoal: (dailyWordGoal) => {
+        set({ dailyWordGoal });
       },
     }),
     {

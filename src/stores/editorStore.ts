@@ -15,6 +15,8 @@ interface EditorState {
 
   // Stats
   wordCount: number;
+  charCount: number;
+  charCountNoSpaces: number;
 
   // Editor settings
   typewriterMode: boolean;
@@ -31,6 +33,16 @@ interface EditorState {
   toggleFocusMode: () => void;
 }
 
+// Helper to compute text stats from content
+function computeTextStats(content: string): { wordCount: number; charCount: number; charCountNoSpaces: number } {
+  // Strip HTML tags for accurate count
+  const textContent = content.replace(/<[^>]*>/g, ' ');
+  const wordCount = textContent.split(/\s+/).filter(w => w.length > 0).length;
+  const charCount = textContent.length;
+  const charCountNoSpaces = textContent.replace(/\s/g, '').length;
+  return { wordCount, charCount, charCountNoSpaces };
+}
+
 export const useEditorStore = create<EditorState>((set, get) => ({
   content: '',
   isDirty: false,
@@ -38,6 +50,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   currentSceneFilename: null,
   projectPath: null,
   wordCount: 0,
+  charCount: 0,
+  charCountNoSpaces: 0,
   typewriterMode: true,
   focusMode: false,
 
@@ -61,9 +75,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       // Also handle legacy content that was stored as HTML
       const content = isHTML(rawContent) ? rawContent : toHTML(rawContent);
 
-      // Word count from raw text (strip HTML tags for accurate count)
-      const textContent = rawContent.replace(/<[^>]*>/g, ' ');
-      const wordCount = textContent.split(/\s+/).filter(w => w.length > 0).length;
+      // Compute text stats from raw content
+      const stats = computeTextStats(rawContent);
 
       set({
         content,
@@ -71,7 +84,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         currentSceneFilename: sceneFilename,
         projectPath,
         isDirty: false,
-        wordCount,
+        ...stats,
       });
     } catch (err) {
       console.error('Failed to load chapter/scene:', err);
@@ -79,8 +92,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   setContent: (content) => {
-    const wordCount = content.split(/\s+/).filter(w => w.length > 0).length;
-    set({ content, isDirty: true, wordCount });
+    const stats = computeTextStats(content);
+    set({ content, isDirty: true, ...stats });
   },
 
   saveChapter: async () => {
@@ -123,6 +136,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       currentSceneFilename: null,
       projectPath: null,
       wordCount: 0,
+      charCount: 0,
+      charCountNoSpaces: 0,
     });
   },
 

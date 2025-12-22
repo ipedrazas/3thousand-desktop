@@ -18,12 +18,16 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
     fontSize,
     fontFamily,
     showFocusModeHint,
+    timerDuration,
+    dailyWordGoal,
     setDefaultAuthor,
     setEditorMode,
     setTheme,
     setFontSize,
     setFontFamily,
     setShowFocusModeHint,
+    setTimerDuration,
+    setDailyWordGoal,
   } = useSettingsStore();
 
   const { isLoggedIn, user, logout } = useAuthStore();
@@ -110,9 +114,13 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
               defaultAuthor={defaultAuthor}
               editorMode={editorMode}
               showFocusModeHint={showFocusModeHint}
+              timerDuration={timerDuration}
+              dailyWordGoal={dailyWordGoal}
               onDefaultAuthorChange={setDefaultAuthor}
               onEditorModeChange={setEditorMode}
               onShowFocusModeHintChange={setShowFocusModeHint}
+              onTimerDurationChange={setTimerDuration}
+              onDailyWordGoalChange={setDailyWordGoal}
             />
           )}
           {activeTab === 'appearance' && (
@@ -143,27 +151,63 @@ interface GeneralSettingsProps {
   defaultAuthor: string;
   editorMode: EditorMode;
   showFocusModeHint: boolean;
+  timerDuration: number;
+  dailyWordGoal: number;
   onDefaultAuthorChange: (author: string) => void;
   onEditorModeChange: (mode: EditorMode) => void;
   onShowFocusModeHintChange: (show: boolean) => void;
+  onTimerDurationChange: (minutes: number) => void;
+  onDailyWordGoalChange: (words: number) => void;
 }
 
 function GeneralSettings({
   defaultAuthor,
   editorMode,
   showFocusModeHint,
+  timerDuration,
+  dailyWordGoal,
   onDefaultAuthorChange,
   onEditorModeChange,
   onShowFocusModeHintChange,
+  onTimerDurationChange,
+  onDailyWordGoalChange,
 }: GeneralSettingsProps) {
   const [author, setAuthor] = useState(defaultAuthor);
+  const [timer, setTimer] = useState(String(timerDuration));
+  const [wordGoal, setWordGoal] = useState(String(dailyWordGoal));
 
   useEffect(() => {
     setAuthor(defaultAuthor);
   }, [defaultAuthor]);
 
+  useEffect(() => {
+    setTimer(String(timerDuration));
+  }, [timerDuration]);
+
+  useEffect(() => {
+    setWordGoal(String(dailyWordGoal));
+  }, [dailyWordGoal]);
+
   const handleBlur = () => {
     onDefaultAuthorChange(author);
+  };
+
+  const handleTimerBlur = () => {
+    const value = parseInt(timer, 10);
+    if (value > 0) {
+      onTimerDurationChange(value);
+    } else {
+      setTimer(String(timerDuration));
+    }
+  };
+
+  const handleWordGoalBlur = () => {
+    const value = parseInt(wordGoal, 10);
+    if (value > 0) {
+      onDailyWordGoalChange(value);
+    } else {
+      setWordGoal(String(dailyWordGoal));
+    }
   };
 
   const editorModes: { value: EditorMode; label: string; description: string }[] = [
@@ -243,6 +287,43 @@ function GeneralSettings({
           />
           <span className="text-sm text-neutral-300">Show exit hint when entering focus mode</span>
         </label>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-neutral-200 mb-2">Default Timer Duration</label>
+        <div className="flex items-center gap-2">
+          <input
+            type="number"
+            value={timer}
+            onChange={(e) => setTimer(e.target.value)}
+            onBlur={handleTimerBlur}
+            min="1"
+            max="120"
+            className="w-20 px-3 py-2 bg-neutral-900 border border-neutral-600 rounded text-sm text-neutral-100 focus:outline-none focus:border-blue-500"
+          />
+          <span className="text-sm text-neutral-400">minutes</span>
+        </div>
+        <p className="text-xs text-neutral-500 mt-1">
+          The default duration for writing session timers (1-120 minutes)
+        </p>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-neutral-200 mb-2">Daily Word Goal</label>
+        <div className="flex items-center gap-2">
+          <input
+            type="number"
+            value={wordGoal}
+            onChange={(e) => setWordGoal(e.target.value)}
+            onBlur={handleWordGoalBlur}
+            min="1"
+            className="w-24 px-3 py-2 bg-neutral-900 border border-neutral-600 rounded text-sm text-neutral-100 focus:outline-none focus:border-blue-500"
+          />
+          <span className="text-sm text-neutral-400">words</span>
+        </div>
+        <p className="text-xs text-neutral-500 mt-1">
+          Your daily writing target for new projects
+        </p>
       </div>
     </div>
   );
