@@ -58,6 +58,23 @@ pub fn run() {
             character::remove_character_from_chapter,
             character::get_chapter_characters,
             character::get_character_chapters,
+            // Character profile commands
+            character::get_character_profile,
+            character::update_character_profile,
+            // Character voice sample commands
+            character::list_voice_samples,
+            character::update_voice_sample,
+            // Character verbal pattern commands
+            character::list_verbal_patterns,
+            character::create_verbal_pattern,
+            character::delete_verbal_pattern,
+            // Character scenario commands
+            character::seed_default_scenarios,
+            character::list_scenarios,
+            character::update_scenario,
+            character::create_custom_scenario,
+            character::delete_scenario,
+            character::get_default_scenario_descriptions,
             // Plot thread commands
             plot_thread::create_plot_thread,
             plot_thread::list_plot_threads,

@@ -54,6 +54,59 @@ export interface CharacterGroup {
   name: string;
 }
 
+// Character profile (psychology) types
+export interface CharacterProfile {
+  characterId: string;
+  externalGoal: string;
+  internalNeed: string;
+  fear: string;
+  limitingBelief: string;
+  challengeResponse: string;
+  underPressure: string;
+  updatedAt: number;
+}
+
+// Character voice sample types
+export type EmotionType = 'angry' | 'happy' | 'sad' | 'afraid' | 'confident' | 'nervous';
+
+export interface CharacterVoiceSample {
+  id: string;
+  characterId: string;
+  emotion: EmotionType;
+  sampleText: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+// Character verbal pattern types
+export interface CharacterVerbalPattern {
+  id: string;
+  characterId: string;
+  pattern: string;
+  createdAt: number;
+}
+
+// Character scenario types
+export type ScenarioType = 'default' | 'custom';
+
+export interface CharacterScenario {
+  id: string;
+  characterId: string;
+  scenarioType: ScenarioType;
+  scenarioKey: string | null;
+  scenarioTitle: string;
+  response: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+// Default scenario description (for UI)
+export interface DefaultScenarioDescription {
+  key: string;
+  title: string;
+  description: string;
+}
+
 // Plot thread types
 export interface PlotThread {
   id: string;

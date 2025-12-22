@@ -102,6 +102,52 @@ pub fn init_database(db_path: &Path) -> Result<(), String> {
             sync_status TEXT DEFAULT 'local',
             FOREIGN KEY (note_id) REFERENCES notes(id) ON DELETE CASCADE
         );
+
+        -- Character psychological profiles (structured fields)
+        CREATE TABLE IF NOT EXISTS character_profiles (
+            character_id TEXT PRIMARY KEY,
+            external_goal TEXT DEFAULT '',
+            internal_need TEXT DEFAULT '',
+            fear TEXT DEFAULT '',
+            limiting_belief TEXT DEFAULT '',
+            challenge_response TEXT DEFAULT '',
+            under_pressure TEXT DEFAULT '',
+            updated_at INTEGER NOT NULL,
+            FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE
+        );
+
+        -- Character voice samples for different emotional states
+        CREATE TABLE IF NOT EXISTS character_voice_samples (
+            id TEXT PRIMARY KEY,
+            character_id TEXT NOT NULL,
+            emotion TEXT NOT NULL,
+            sample_text TEXT DEFAULT '',
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE
+        );
+
+        -- Character verbal patterns (repeated words, phrases, speech quirks)
+        CREATE TABLE IF NOT EXISTS character_verbal_patterns (
+            id TEXT PRIMARY KEY,
+            character_id TEXT NOT NULL,
+            pattern TEXT NOT NULL,
+            created_at INTEGER NOT NULL,
+            FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE
+        );
+
+        -- Character scenario responses
+        CREATE TABLE IF NOT EXISTS character_scenarios (
+            id TEXT PRIMARY KEY,
+            character_id TEXT NOT NULL,
+            scenario_type TEXT NOT NULL,
+            scenario_key TEXT,
+            scenario_title TEXT NOT NULL,
+            response TEXT DEFAULT '',
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE
+        );
         "#,
     )
     .map_err(|e| e.to_string())?;

@@ -263,3 +263,391 @@ pub fn get_character_chapters(project_path: String, character_id: String) -> Res
 
     Ok(filenames)
 }
+
+// ============ Character Profile (Psychology) ============
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct CharacterProfile {
+    pub character_id: String,
+    pub external_goal: String,
+    pub internal_need: String,
+    pub fear: String,
+    pub limiting_belief: String,
+    pub challenge_response: String,
+    pub under_pressure: String,
+    pub updated_at: i64,
+}
+
+#[tauri::command]
+pub fn get_character_profile(project_path: String, character_id: String) -> Result<CharacterProfile, String> {
+    let conn = ensure_db(&project_path)?;
+
+    let result = conn.query_row(
+        "SELECT character_id, external_goal, internal_need, fear, limiting_belief, challenge_response, under_pressure, updated_at
+         FROM character_profiles WHERE character_id = ?1",
+        [&character_id],
+        |row| {
+            Ok(CharacterProfile {
+                character_id: row.get(0)?,
+                external_goal: row.get(1)?,
+                internal_need: row.get(2)?,
+                fear: row.get(3)?,
+                limiting_belief: row.get(4)?,
+                challenge_response: row.get(5)?,
+                under_pressure: row.get(6)?,
+                updated_at: row.get(7)?,
+            })
+        },
+    );
+
+    match result {
+        Ok(profile) => Ok(profile),
+        Err(rusqlite::Error::QueryReturnedNoRows) => {
+            // Return empty profile if none exists
+            Ok(CharacterProfile {
+                character_id,
+                external_goal: String::new(),
+                internal_need: String::new(),
+                fear: String::new(),
+                limiting_belief: String::new(),
+                challenge_response: String::new(),
+                under_pressure: String::new(),
+                updated_at: now_timestamp(),
+            })
+        }
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+#[tauri::command]
+pub fn update_character_profile(
+    project_path: String,
+    character_id: String,
+    external_goal: Option<String>,
+    internal_need: Option<String>,
+    fear: Option<String>,
+    limiting_belief: Option<String>,
+    challenge_response: Option<String>,
+    under_pressure: Option<String>,
+) -> Result<(), String> {
+    let conn = ensure_db(&project_path)?;
+    let updated_at = now_timestamp();
+
+    // Upsert the profile
+    conn.execute(
+        "INSERT INTO character_profiles (character_id, external_goal, internal_need, fear, limiting_belief, challenge_response, under_pressure, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+         ON CONFLICT(character_id) DO UPDATE SET
+            external_goal = COALESCE(?2, external_goal),
+            internal_need = COALESCE(?3, internal_need),
+            fear = COALESCE(?4, fear),
+            limiting_belief = COALESCE(?5, limiting_belief),
+            challenge_response = COALESCE(?6, challenge_response),
+            under_pressure = COALESCE(?7, under_pressure),
+            updated_at = ?8",
+        (
+            &character_id,
+            &external_goal.unwrap_or_default(),
+            &internal_need.unwrap_or_default(),
+            &fear.unwrap_or_default(),
+            &limiting_belief.unwrap_or_default(),
+            &challenge_response.unwrap_or_default(),
+            &under_pressure.unwrap_or_default(),
+            updated_at,
+        ),
+    )
+    .map_err(|e| e.to_string())?;
+
+    Ok(())
+}
+
+// ============ Character Voice Samples ============
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct CharacterVoiceSample {
+    pub id: String,
+    pub character_id: String,
+    pub emotion: String,
+    pub sample_text: String,
+    pub created_at: i64,
+    pub updated_at: i64,
+}
+
+#[tauri::command]
+pub fn list_voice_samples(project_path: String, character_id: String) -> Result<Vec<CharacterVoiceSample>, String> {
+    let conn = ensure_db(&project_path)?;
+
+    let mut stmt = conn
+        .prepare("SELECT id, character_id, emotion, sample_text, created_at, updated_at FROM character_voice_samples WHERE character_id = ?1 ORDER BY emotion")
+        .map_err(|e| e.to_string())?;
+
+    let samples = stmt
+        .query_map([&character_id], |row| {
+            Ok(CharacterVoiceSample {
+                id: row.get(0)?,
+                character_id: row.get(1)?,
+                emotion: row.get(2)?,
+                sample_text: row.get(3)?,
+                created_at: row.get(4)?,
+                updated_at: row.get(5)?,
+            })
+        })
+        .map_err(|e| e.to_string())?
+        .filter_map(|r| r.ok())
+        .collect();
+
+    Ok(samples)
+}
+
+#[tauri::command]
+pub fn update_voice_sample(
+    project_path: String,
+    character_id: String,
+    emotion: String,
+    sample_text: String,
+) -> Result<CharacterVoiceSample, String> {
+    let conn = ensure_db(&project_path)?;
+    let now = now_timestamp();
+
+    // Check if sample exists for this emotion
+    let existing_id: Option<String> = conn
+        .query_row(
+            "SELECT id FROM character_voice_samples WHERE character_id = ?1 AND emotion = ?2",
+            (&character_id, &emotion),
+            |row| row.get(0),
+        )
+        .ok();
+
+    let id = if let Some(existing) = existing_id {
+        // Update existing
+        conn.execute(
+            "UPDATE character_voice_samples SET sample_text = ?1, updated_at = ?2 WHERE id = ?3",
+            (&sample_text, now, &existing),
+        )
+        .map_err(|e| e.to_string())?;
+        existing
+    } else {
+        // Insert new
+        let new_id = generate_id();
+        conn.execute(
+            "INSERT INTO character_voice_samples (id, character_id, emotion, sample_text, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            (&new_id, &character_id, &emotion, &sample_text, now, now),
+        )
+        .map_err(|e| e.to_string())?;
+        new_id
+    };
+
+    Ok(CharacterVoiceSample {
+        id,
+        character_id,
+        emotion,
+        sample_text,
+        created_at: now,
+        updated_at: now,
+    })
+}
+
+// ============ Character Verbal Patterns ============
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct CharacterVerbalPattern {
+    pub id: String,
+    pub character_id: String,
+    pub pattern: String,
+    pub created_at: i64,
+}
+
+#[tauri::command]
+pub fn list_verbal_patterns(project_path: String, character_id: String) -> Result<Vec<CharacterVerbalPattern>, String> {
+    let conn = ensure_db(&project_path)?;
+
+    let mut stmt = conn
+        .prepare("SELECT id, character_id, pattern, created_at FROM character_verbal_patterns WHERE character_id = ?1 ORDER BY created_at")
+        .map_err(|e| e.to_string())?;
+
+    let patterns = stmt
+        .query_map([&character_id], |row| {
+            Ok(CharacterVerbalPattern {
+                id: row.get(0)?,
+                character_id: row.get(1)?,
+                pattern: row.get(2)?,
+                created_at: row.get(3)?,
+            })
+        })
+        .map_err(|e| e.to_string())?
+        .filter_map(|r| r.ok())
+        .collect();
+
+    Ok(patterns)
+}
+
+#[tauri::command]
+pub fn create_verbal_pattern(
+    project_path: String,
+    character_id: String,
+    pattern: String,
+) -> Result<CharacterVerbalPattern, String> {
+    let conn = ensure_db(&project_path)?;
+    let id = generate_id();
+    let created_at = now_timestamp();
+
+    conn.execute(
+        "INSERT INTO character_verbal_patterns (id, character_id, pattern, created_at) VALUES (?1, ?2, ?3, ?4)",
+        (&id, &character_id, &pattern, created_at),
+    )
+    .map_err(|e| e.to_string())?;
+
+    Ok(CharacterVerbalPattern {
+        id,
+        character_id,
+        pattern,
+        created_at,
+    })
+}
+
+#[tauri::command]
+pub fn delete_verbal_pattern(project_path: String, id: String) -> Result<(), String> {
+    let conn = ensure_db(&project_path)?;
+    conn.execute("DELETE FROM character_verbal_patterns WHERE id = ?1", [&id])
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+// ============ Character Scenarios ============
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct CharacterScenario {
+    pub id: String,
+    pub character_id: String,
+    pub scenario_type: String,
+    pub scenario_key: Option<String>,
+    pub scenario_title: String,
+    pub response: String,
+    pub created_at: i64,
+    pub updated_at: i64,
+}
+
+// Default scenarios with their keys, titles, and descriptions
+const DEFAULT_SCENARIOS: &[(&str, &str, &str)] = &[
+    ("criticism", "Public Criticism", "Someone criticizes their work in front of others"),
+    ("betrayal", "Betrayal", "They discover someone they trusted has lied to them"),
+    ("success", "Unexpected Success", "They achieve something they didn't expect"),
+    ("dilemma", "Moral Dilemma", "They must choose between two values they hold dear"),
+    ("vulnerability", "Vulnerability", "Someone sees them at their weakest moment"),
+    ("power_shift", "Power Shift", "They suddenly gain or lose significant power/status"),
+];
+
+#[tauri::command]
+pub fn seed_default_scenarios(project_path: String, character_id: String) -> Result<(), String> {
+    let conn = ensure_db(&project_path)?;
+    let now = now_timestamp();
+
+    for (key, title, _description) in DEFAULT_SCENARIOS {
+        let id = generate_id();
+        conn.execute(
+            "INSERT OR IGNORE INTO character_scenarios (id, character_id, scenario_type, scenario_key, scenario_title, response, created_at, updated_at)
+             VALUES (?1, ?2, 'default', ?3, ?4, '', ?5, ?6)",
+            (&id, &character_id, key, title, now, now),
+        )
+        .map_err(|e| e.to_string())?;
+    }
+
+    Ok(())
+}
+
+#[tauri::command]
+pub fn list_scenarios(project_path: String, character_id: String) -> Result<Vec<CharacterScenario>, String> {
+    let conn = ensure_db(&project_path)?;
+
+    let mut stmt = conn
+        .prepare("SELECT id, character_id, scenario_type, scenario_key, scenario_title, response, created_at, updated_at
+                  FROM character_scenarios WHERE character_id = ?1 ORDER BY scenario_type DESC, created_at")
+        .map_err(|e| e.to_string())?;
+
+    let scenarios = stmt
+        .query_map([&character_id], |row| {
+            Ok(CharacterScenario {
+                id: row.get(0)?,
+                character_id: row.get(1)?,
+                scenario_type: row.get(2)?,
+                scenario_key: row.get(3)?,
+                scenario_title: row.get(4)?,
+                response: row.get(5)?,
+                created_at: row.get(6)?,
+                updated_at: row.get(7)?,
+            })
+        })
+        .map_err(|e| e.to_string())?
+        .filter_map(|r| r.ok())
+        .collect();
+
+    Ok(scenarios)
+}
+
+#[tauri::command]
+pub fn update_scenario(
+    project_path: String,
+    id: String,
+    response: String,
+) -> Result<(), String> {
+    let conn = ensure_db(&project_path)?;
+    let updated_at = now_timestamp();
+
+    conn.execute(
+        "UPDATE character_scenarios SET response = ?1, updated_at = ?2 WHERE id = ?3",
+        (&response, updated_at, &id),
+    )
+    .map_err(|e| e.to_string())?;
+
+    Ok(())
+}
+
+#[tauri::command]
+pub fn create_custom_scenario(
+    project_path: String,
+    character_id: String,
+    scenario_title: String,
+) -> Result<CharacterScenario, String> {
+    let conn = ensure_db(&project_path)?;
+    let id = generate_id();
+    let now = now_timestamp();
+
+    conn.execute(
+        "INSERT INTO character_scenarios (id, character_id, scenario_type, scenario_key, scenario_title, response, created_at, updated_at)
+         VALUES (?1, ?2, 'custom', NULL, ?3, '', ?4, ?5)",
+        (&id, &character_id, &scenario_title, now, now),
+    )
+    .map_err(|e| e.to_string())?;
+
+    Ok(CharacterScenario {
+        id,
+        character_id,
+        scenario_type: "custom".to_string(),
+        scenario_key: None,
+        scenario_title,
+        response: String::new(),
+        created_at: now,
+        updated_at: now,
+    })
+}
+
+#[tauri::command]
+pub fn delete_scenario(project_path: String, id: String) -> Result<(), String> {
+    let conn = ensure_db(&project_path)?;
+    // Only allow deleting custom scenarios
+    conn.execute(
+        "DELETE FROM character_scenarios WHERE id = ?1 AND scenario_type = 'custom'",
+        [&id],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// Get scenario descriptions for UI display
+#[tauri::command]
+pub fn get_default_scenario_descriptions() -> Result<Vec<(String, String, String)>, String> {
+    Ok(DEFAULT_SCENARIOS
+        .iter()
+        .map(|(key, title, desc)| (key.to_string(), title.to_string(), desc.to_string()))
+        .collect())
+}
