@@ -36,7 +36,7 @@ export function CharacterForm({ characterId, isNew = false }: CharacterFormProps
     loadVerbalPatterns,
     loadScenarios,
   } = useCharacterStore();
-  const { showEditor } = useViewStore();
+  const { showEditor, showCharacter } = useViewStore();
 
   const [activeTab, setActiveTab] = useState<CharacterTab>('overview');
   const [name, setName] = useState('');
@@ -88,22 +88,36 @@ export function CharacterForm({ characterId, isNew = false }: CharacterFormProps
           description: description.trim(),
           color,
         });
-        // Switch to editing mode with the new character
+        // Switch to editing mode with the new character (stay on character page)
         setCurrentCharacterId(newCharacter.id);
+        showCharacter(newCharacter.id);
       } else if (characterId) {
         await updateCharacter(project.path, characterId, {
           name: name.trim(),
           description: description.trim(),
           color,
         });
+        // Stay on the character page after saving
       }
-      showEditor();
     } catch (err) {
       console.error('Failed to save character:', err);
     } finally {
       setIsSaving(false);
     }
-  }, [project, name, description, color, isNew, characterId, createCharacter, updateCharacter, showEditor]);
+  }, [project, name, description, color, isNew, characterId, createCharacter, updateCharacter, showCharacter]);
+
+  // Keyboard shortcut for save (CMD+S / Ctrl+S)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+        e.preventDefault();
+        handleSave();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleSave]);
 
   const handleDelete = async () => {
     if (!project || !characterId) return;

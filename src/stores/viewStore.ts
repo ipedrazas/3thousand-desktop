@@ -4,6 +4,7 @@ export type ViewType =
   | 'editor'
   | 'character'
   | 'plot-thread'
+  | 'plot-grid'
   | 'note'
   | 'new-character'
   | 'new-plot-thread'
@@ -23,6 +24,7 @@ interface ViewState {
   showNewCharacter: () => void;
   showPlotThread: (id: string) => void;
   showNewPlotThread: () => void;
+  showPlotGrid: () => void;
   showNote: (id: string) => void;
   showNewNote: () => void;
   showSharedStory: (id: string) => void;
@@ -41,6 +43,8 @@ export const useViewStore = create<ViewState>((set) => ({
   showPlotThread: (id) => set({ currentView: 'plot-thread', selectedItemId: id }),
 
   showNewPlotThread: () => set({ currentView: 'new-plot-thread', selectedItemId: null }),
+
+  showPlotGrid: () => set({ currentView: 'plot-grid', selectedItemId: null }),
 
   showNote: (id) => set({ currentView: 'note', selectedItemId: id }),
 

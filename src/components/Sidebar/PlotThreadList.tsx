@@ -6,7 +6,7 @@ import { useViewStore } from '../../stores/viewStore';
 export function PlotThreadList() {
   const { project } = useProjectStore();
   const { plotThreads, loadPlotThreads, deletePlotThread } = usePlotThreadStore();
-  const { currentView, selectedItemId, showPlotThread, showNewPlotThread, showEditor } = useViewStore();
+  const { currentView, selectedItemId, showPlotThread, showNewPlotThread, showPlotGrid, showEditor } = useViewStore();
 
   useEffect(() => {
     if (project) {
@@ -35,10 +35,32 @@ export function PlotThreadList() {
 
   if (plotThreads.length === 0) {
     return (
-      <div className="px-3 py-2">
+      <div className="py-1">
+        {/* Plot Grid link */}
+        <button
+          onClick={showPlotGrid}
+          className={`w-full text-left flex items-center gap-2 px-3 py-1.5 text-sm transition-colors ${
+            currentView === 'plot-grid'
+              ? 'bg-blue-600 text-white'
+              : 'text-neutral-300 hover:bg-neutral-700/50'
+          }`}
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"
+            />
+          </svg>
+          Plot Grid
+        </button>
+
+        <div className="mx-3 my-1 border-t border-neutral-700" />
+
         <button
           onClick={showNewPlotThread}
-          className="text-sm text-neutral-500 hover:text-neutral-300 transition-colors"
+          className="w-full text-left px-3 py-1.5 text-sm text-neutral-500 hover:text-neutral-300 transition-colors"
         >
           + Add plot thread
         </button>
@@ -48,6 +70,29 @@ export function PlotThreadList() {
 
   return (
     <div className="py-1">
+      {/* Plot Grid link */}
+      <button
+        onClick={showPlotGrid}
+        className={`w-full text-left flex items-center gap-2 px-3 py-1.5 text-sm transition-colors ${
+          currentView === 'plot-grid'
+            ? 'bg-blue-600 text-white'
+            : 'text-neutral-300 hover:bg-neutral-700/50'
+        }`}
+      >
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"
+          />
+        </svg>
+        Plot Grid
+      </button>
+
+      {/* Divider */}
+      <div className="mx-3 my-1 border-t border-neutral-700" />
+
       {plotThreads.map((thread) => (
         <div
           key={thread.id}

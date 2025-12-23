@@ -148,6 +148,40 @@ pub fn init_database(db_path: &Path) -> Result<(), String> {
             updated_at INTEGER NOT NULL,
             FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE
         );
+
+        -- Plot Grid columns (custom plot lines: Time, POV, Main Plot, Subplot, Theme, etc.)
+        CREATE TABLE IF NOT EXISTS plot_grid_columns (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            column_type TEXT DEFAULT 'text',
+            color TEXT DEFAULT '#6366f1',
+            sort_order INTEGER NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+
+        -- Plot Grid rows (chapter-linked or manual standalone rows)
+        CREATE TABLE IF NOT EXISTS plot_grid_rows (
+            id TEXT PRIMARY KEY,
+            row_type TEXT NOT NULL,
+            chapter_filename TEXT,
+            label TEXT,
+            sort_order INTEGER NOT NULL,
+            created_at INTEGER NOT NULL,
+            UNIQUE(chapter_filename)
+        );
+
+        -- Plot Grid cells (content at row/column intersection)
+        CREATE TABLE IF NOT EXISTS plot_grid_cells (
+            id TEXT PRIMARY KEY,
+            row_id TEXT NOT NULL,
+            column_id TEXT NOT NULL,
+            content TEXT DEFAULT '',
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            UNIQUE(row_id, column_id),
+            FOREIGN KEY (row_id) REFERENCES plot_grid_rows(id) ON DELETE CASCADE,
+            FOREIGN KEY (column_id) REFERENCES plot_grid_columns(id) ON DELETE CASCADE
+        );
         "#,
     )
     .map_err(|e| e.to_string())?;

@@ -3,6 +3,7 @@ mod character;
 mod database;
 mod images;
 mod notes;
+mod plot_grid;
 mod plot_thread;
 mod project;
 mod stats;
@@ -104,6 +105,21 @@ pub fn run() {
             plot_thread::remove_plot_thread_from_chapter,
             plot_thread::get_chapter_plot_threads,
             plot_thread::get_plot_thread_chapters,
+            // Plot grid commands
+            plot_grid::create_plot_grid_column,
+            plot_grid::list_plot_grid_columns,
+            plot_grid::update_plot_grid_column,
+            plot_grid::delete_plot_grid_column,
+            plot_grid::reorder_plot_grid_columns,
+            plot_grid::create_manual_row,
+            plot_grid::sync_chapter_rows,
+            plot_grid::list_plot_grid_rows,
+            plot_grid::update_plot_grid_row,
+            plot_grid::delete_plot_grid_row,
+            plot_grid::reorder_plot_grid_rows,
+            plot_grid::update_plot_grid_cell,
+            plot_grid::get_plot_grid_cell,
+            plot_grid::load_plot_grid,
             // Stats commands
             stats::get_today_stats,
             stats::add_words_today,

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { usePlotThreadStore } from '../stores/plotThreadStore';
 import { useProjectStore } from '../stores/projectStore';
 import { useViewStore } from '../stores/viewStore';
@@ -22,7 +22,7 @@ interface PlotThreadFormProps {
 export function PlotThreadForm({ plotThreadId, isNew = false }: PlotThreadFormProps) {
   const { project } = useProjectStore();
   const { plotThreads, createPlotThread, updatePlotThread, deletePlotThread } = usePlotThreadStore();
-  const { showEditor } = useViewStore();
+  const { showEditor, showPlotThread } = useViewStore();
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -46,31 +46,46 @@ export function PlotThreadForm({ plotThreadId, isNew = false }: PlotThreadFormPr
     }
   }, [plotThreadId, isNew, plotThreads]);
 
-  const handleSave = async () => {
+  const handleSave = useCallback(async () => {
     if (!project || !name.trim()) return;
 
     setIsSaving(true);
     try {
       if (isNew) {
-        await createPlotThread(project.path, {
+        const newPlotThread = await createPlotThread(project.path, {
           name: name.trim(),
           description: description.trim(),
           color,
         });
+        // Switch to editing mode with the new plot thread (stay on page)
+        showPlotThread(newPlotThread.id);
       } else if (plotThreadId) {
         await updatePlotThread(project.path, plotThreadId, {
           name: name.trim(),
           description: description.trim(),
           color,
         });
+        // Stay on the plot thread page after saving
       }
-      showEditor();
     } catch (err) {
       console.error('Failed to save plot thread:', err);
     } finally {
       setIsSaving(false);
     }
-  };
+  }, [project, name, description, color, isNew, plotThreadId, createPlotThread, updatePlotThread, showPlotThread]);
+
+  // Keyboard shortcut for save (CMD+S / Ctrl+S)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+        e.preventDefault();
+        handleSave();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleSave]);
 
   const handleDelete = async () => {
     if (!project || !plotThreadId) return;

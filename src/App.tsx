@@ -10,6 +10,7 @@ import { StatsPanel } from './components/StatsPanel';
 import { HomeScreen } from './components/HomeScreen';
 import { CharacterForm } from './components/CharacterForm';
 import { PlotThreadForm } from './components/PlotThreadForm';
+import { PlotGrid } from './components/PlotGrid';
 import { NoteForm } from './components/NoteForm';
 import { SharedStoryViewer } from './components/SharedStoryViewer';
 import { AppSettingsModal } from './components/AppSettingsModal';
@@ -27,6 +28,8 @@ function MainContent() {
       return <PlotThreadForm plotThreadId={selectedItemId} />;
     case 'new-plot-thread':
       return <PlotThreadForm isNew />;
+    case 'plot-grid':
+      return <PlotGrid />;
     case 'note':
       return <NoteForm noteId={selectedItemId} />;
     case 'new-note':

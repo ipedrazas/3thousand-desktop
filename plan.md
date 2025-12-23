@@ -15,13 +15,13 @@
 - ✅ Markdown mode (Rich text, Hybrid, Split View)
 - ✅ Version Control
 - ✅ Character Management
+- ✅ About Page with "Send Feedback" button
 ---
 
 ## Future Features (Backlog)
 
 ### High Priority
 - Wizard helping users how to use different parts of the UI.
-- About Page with "Send Feedback" button
 
 ### Medium Priority
 
