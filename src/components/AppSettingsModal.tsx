@@ -383,6 +383,7 @@ function ShortcutsSettings() {
 
   const shortcuts = [
     { action: 'Save', keys: `${modKey} + S` },
+    { action: 'Print', keys: `${modKey} + P` },
     { action: 'Enter Focus Mode', keys: `${modKey} + Shift + F` },
     { action: 'Exit Focus Mode', keys: 'Esc' },
   ];

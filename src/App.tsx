@@ -14,6 +14,7 @@ import { PlotGrid } from './components/PlotGrid';
 import { NoteForm } from './components/NoteForm';
 import { SharedStoryViewer } from './components/SharedStoryViewer';
 import { AppSettingsModal } from './components/AppSettingsModal';
+import { PrintModal } from './components/PrintModal';
 import splashImage from './assets/3thousand-splash.png';
 
 function MainContent() {
@@ -47,6 +48,7 @@ function App() {
   const { focusMode, toggleFocusMode } = useEditorStore();
   const { showFocusModeHint } = useSettingsStore();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isPrintOpen, setIsPrintOpen] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [splashFading, setSplashFading] = useState(false);
@@ -76,7 +78,7 @@ function App() {
     }
   }, [focusMode, showFocusModeHint]);
 
-  // Keyboard shortcuts: Escape to exit focus mode, Cmd+Shift+F to enter
+  // Keyboard shortcuts: Escape to exit focus mode, Cmd+Shift+F to enter, Cmd+P to print
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Escape to exit focus mode
@@ -88,11 +90,16 @@ function App() {
         e.preventDefault();
         toggleFocusMode();
       }
+      // Cmd/Ctrl+P to open print dialog (only when project is open)
+      if ((e.metaKey || e.ctrlKey) && e.key === 'p' && project) {
+        e.preventDefault();
+        setIsPrintOpen(true);
+      }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [focusMode, toggleFocusMode]);
+  }, [focusMode, toggleFocusMode, project]);
 
   // Show splash screen on app load
   if (showSplash) {
@@ -166,6 +173,7 @@ function App() {
       )}
 
       <AppSettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+      <PrintModal isOpen={isPrintOpen} onClose={() => setIsPrintOpen(false)} />
     </div>
   );
 }
