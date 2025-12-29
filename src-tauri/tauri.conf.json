@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "the3thousand",
+  "productName": "The 3 Thousand",
   "version": "0.1.1",
-  "identifier": "org.3thousand",
+  "identifier": "org.the3thousand.app",
   "build": {
     "beforeDevCommand": "bun run dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "3thousand",
+        "title": "The 3 Thousand",
         "width": 1400,
         "height": 900,
         "minWidth": 900,
