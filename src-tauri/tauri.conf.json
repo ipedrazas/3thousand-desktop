@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "The 3 Thousand",
+  "productName": "3Thousand",
   "version": "0.1.1",
   "identifier": "org.the3thousand.app",
   "build": {
@@ -17,7 +17,8 @@
         "height": 900,
         "minWidth": 900,
         "minHeight": 600,
-        "center": true
+        "center": true,
+        "dragDropEnabled": false
       }
     ],
     "security": {

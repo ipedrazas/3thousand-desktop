@@ -21,6 +21,7 @@ pub struct PlotGridRow {
     pub id: String,
     pub row_type: String,
     pub chapter_filename: Option<String>,
+    pub scene_filename: Option<String>,
     pub label: Option<String>,
     pub sort_order: i32,
     pub created_at: i64,
@@ -232,10 +233,11 @@ pub fn create_manual_row(
     let sort_order = get_next_row_order(&conn)?;
 
     conn.execute(
-        "INSERT INTO plot_grid_rows (id, row_type, chapter_filename, label, sort_order, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT INTO plot_grid_rows (id, row_type, chapter_filename, scene_filename, label, sort_order, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
         (
             &id,
             "manual",
+            None::<String>,
             None::<String>,
             Some(&input.label),
             sort_order,
@@ -248,6 +250,7 @@ pub fn create_manual_row(
         id,
         row_type: "manual".to_string(),
         chapter_filename: None,
+        scene_filename: None,
         label: Some(input.label),
         sort_order,
         created_at,
@@ -255,65 +258,11 @@ pub fn create_manual_row(
 }
 
 #[tauri::command]
-pub fn sync_chapter_rows(
-    project_path: String,
-    chapter_filenames: Vec<String>,
-) -> Result<Vec<PlotGridRow>, String> {
-    let conn = ensure_db(&project_path)?;
-
-    // Get existing chapter rows
-    let mut stmt = conn
-        .prepare("SELECT id, chapter_filename FROM plot_grid_rows WHERE row_type = 'chapter'")
-        .map_err(|e| e.to_string())?;
-
-    let existing: Vec<(String, String)> = stmt
-        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
-        .map_err(|e| e.to_string())?
-        .filter_map(|r| r.ok())
-        .collect();
-
-    let existing_filenames: Vec<&str> = existing.iter().map(|(_, f)| f.as_str()).collect();
-
-    // Create rows for new chapters
-    for filename in &chapter_filenames {
-        if !existing_filenames.contains(&filename.as_str()) {
-            let id = generate_id();
-            let created_at = now_timestamp();
-            let sort_order = get_next_row_order(&conn)?;
-
-            conn.execute(
-                "INSERT INTO plot_grid_rows (id, row_type, chapter_filename, label, sort_order, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                (
-                    &id,
-                    "chapter",
-                    Some(filename),
-                    None::<String>,
-                    sort_order,
-                    created_at,
-                ),
-            )
-            .map_err(|e| e.to_string())?;
-        }
-    }
-
-    // Remove rows for deleted chapters
-    for (id, filename) in &existing {
-        if !chapter_filenames.contains(filename) {
-            conn.execute("DELETE FROM plot_grid_rows WHERE id = ?1", [id])
-                .map_err(|e| e.to_string())?;
-        }
-    }
-
-    // Return all rows
-    list_plot_grid_rows(project_path)
-}
-
-#[tauri::command]
 pub fn list_plot_grid_rows(project_path: String) -> Result<Vec<PlotGridRow>, String> {
     let conn = ensure_db(&project_path)?;
 
     let mut stmt = conn
-        .prepare("SELECT id, row_type, chapter_filename, label, sort_order, created_at FROM plot_grid_rows ORDER BY sort_order")
+        .prepare("SELECT id, row_type, chapter_filename, scene_filename, label, sort_order, created_at FROM plot_grid_rows ORDER BY sort_order")
         .map_err(|e| e.to_string())?;
 
     let rows = stmt
@@ -322,9 +271,10 @@ pub fn list_plot_grid_rows(project_path: String) -> Result<Vec<PlotGridRow>, Str
                 id: row.get(0)?,
                 row_type: row.get(1)?,
                 chapter_filename: row.get(2)?,
-                label: row.get(3)?,
-                sort_order: row.get(4)?,
-                created_at: row.get(5)?,
+                scene_filename: row.get(3)?,
+                label: row.get(4)?,
+                sort_order: row.get(5)?,
+                created_at: row.get(6)?,
             })
         })
         .map_err(|e| e.to_string())?
@@ -356,13 +306,91 @@ pub fn update_plot_grid_row(
 #[tauri::command]
 pub fn delete_plot_grid_row(project_path: String, id: String) -> Result<(), String> {
     let conn = ensure_db(&project_path)?;
-    // Only delete manual rows - chapter rows are managed by sync
+    // Delete any row type - users have full manual control
+    conn.execute("DELETE FROM plot_grid_rows WHERE id = ?1", [&id])
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct CreateChapterRowInput {
+    pub chapter_filename: String,
+}
+
+#[tauri::command]
+pub fn create_chapter_row(
+    project_path: String,
+    input: CreateChapterRowInput,
+) -> Result<PlotGridRow, String> {
+    let conn = ensure_db(&project_path)?;
+    let id = generate_id();
+    let created_at = now_timestamp();
+    let sort_order = get_next_row_order(&conn)?;
+
     conn.execute(
-        "DELETE FROM plot_grid_rows WHERE id = ?1 AND row_type = 'manual'",
-        [&id],
+        "INSERT INTO plot_grid_rows (id, row_type, chapter_filename, scene_filename, label, sort_order, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        (
+            &id,
+            "chapter",
+            Some(&input.chapter_filename),
+            None::<String>,
+            None::<String>,
+            sort_order,
+            created_at,
+        ),
     )
     .map_err(|e| e.to_string())?;
-    Ok(())
+
+    Ok(PlotGridRow {
+        id,
+        row_type: "chapter".to_string(),
+        chapter_filename: Some(input.chapter_filename),
+        scene_filename: None,
+        label: None,
+        sort_order,
+        created_at,
+    })
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct CreateSceneRowInput {
+    pub chapter_filename: String,
+    pub scene_filename: String,
+}
+
+#[tauri::command]
+pub fn create_scene_row(
+    project_path: String,
+    input: CreateSceneRowInput,
+) -> Result<PlotGridRow, String> {
+    let conn = ensure_db(&project_path)?;
+    let id = generate_id();
+    let created_at = now_timestamp();
+    let sort_order = get_next_row_order(&conn)?;
+
+    conn.execute(
+        "INSERT INTO plot_grid_rows (id, row_type, chapter_filename, scene_filename, label, sort_order, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        (
+            &id,
+            "scene",
+            Some(&input.chapter_filename),
+            Some(&input.scene_filename),
+            None::<String>,
+            sort_order,
+            created_at,
+        ),
+    )
+    .map_err(|e| e.to_string())?;
+
+    Ok(PlotGridRow {
+        id,
+        row_type: "scene".to_string(),
+        chapter_filename: Some(input.chapter_filename),
+        scene_filename: Some(input.scene_filename),
+        label: None,
+        sort_order,
+        created_at,
+    })
 }
 
 #[tauri::command]
@@ -497,7 +525,7 @@ pub fn load_plot_grid(project_path: String) -> Result<PlotGridData, String> {
 
     // Load rows
     let mut row_stmt = conn
-        .prepare("SELECT id, row_type, chapter_filename, label, sort_order, created_at FROM plot_grid_rows ORDER BY sort_order")
+        .prepare("SELECT id, row_type, chapter_filename, scene_filename, label, sort_order, created_at FROM plot_grid_rows ORDER BY sort_order")
         .map_err(|e| e.to_string())?;
 
     let rows: Vec<PlotGridRow> = row_stmt
@@ -506,9 +534,10 @@ pub fn load_plot_grid(project_path: String) -> Result<PlotGridData, String> {
                 id: row.get(0)?,
                 row_type: row.get(1)?,
                 chapter_filename: row.get(2)?,
-                label: row.get(3)?,
-                sort_order: row.get(4)?,
-                created_at: row.get(5)?,
+                scene_filename: row.get(3)?,
+                label: row.get(4)?,
+                sort_order: row.get(5)?,
+                created_at: row.get(6)?,
             })
         })
         .map_err(|e| e.to_string())?

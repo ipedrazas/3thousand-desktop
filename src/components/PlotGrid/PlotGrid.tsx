@@ -14,17 +14,20 @@ export function PlotGrid() {
     rows,
     isLoading,
     loadPlotGrid,
-    syncChapterRows,
     deleteColumn,
     deleteRow,
+    reorderRows,
     expandedCellKey,
     setExpandedCell,
   } = usePlotGridStore();
+
   const { showEditor } = useViewStore();
 
   const [showAddColumn, setShowAddColumn] = useState(false);
   const [showAddRow, setShowAddRow] = useState(false);
   const [editingColumnId, setEditingColumnId] = useState<string | null>(null);
+  const [draggedRowId, setDraggedRowId] = useState<string | null>(null);
+  const [dragOverRowId, setDragOverRowId] = useState<string | null>(null);
 
   // Load grid data on mount
   useEffect(() => {
@@ -33,23 +36,23 @@ export function PlotGrid() {
     }
   }, [project, loadPlotGrid]);
 
-  // Sync chapter rows when chapters change
-  useEffect(() => {
-    if (project && chapters.length > 0) {
-      const filenames = chapters.map((c) => c.filename);
-      syncChapterRows(project.path, filenames);
-    }
-  }, [project, chapters, syncChapterRows]);
-
   // Sort by sort_order
   const sortedRows = [...rows].sort((a, b) => a.sort_order - b.sort_order);
   const sortedColumns = [...columns].sort((a, b) => a.sort_order - b.sort_order);
 
-  // Get chapter title for a row
+  // Get title for a row (chapter, scene, or manual)
   const getRowLabel = useCallback(
     (row: (typeof rows)[0]) => {
       if (row.row_type === 'manual') {
         return row.label || 'Untitled';
+      }
+      if (row.row_type === 'scene' && row.chapter_filename && row.scene_filename) {
+        // Find the chapter and scene
+        const chapter = chapters.find((c) => c.filename === row.chapter_filename);
+        const scene = chapter?.scenes?.find((s) => s.filename === row.scene_filename);
+        const sceneTitle = scene?.title || row.scene_filename || 'Unknown Scene';
+        const chapterTitle = chapter?.title || row.chapter_filename || 'Unknown Chapter';
+        return `${chapterTitle} › ${sceneTitle}`;
       }
       // Find chapter by filename
       const chapter = chapters.find((c) => c.filename === row.chapter_filename);
@@ -57,6 +60,7 @@ export function PlotGrid() {
     },
     [chapters]
   );
+
 
   const handleDeleteColumn = async (id: string) => {
     if (!project) return;
@@ -220,50 +224,101 @@ export function PlotGrid() {
                   </tr>
                 ) : (
                   sortedRows.map((row) => (
-                    <tr key={row.id} className="group/row">
+                    <tr
+                      key={row.id}
+                      data-row-id={row.id}
+                      className={`group/row transition-colors ${
+                        draggedRowId === row.id ? 'opacity-50' : ''
+                      } ${dragOverRowId === row.id ? 'bg-blue-900/30' : ''}`}
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', row.id);
+                        setDraggedRowId(row.id);
+                      }}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = 'move';
+                        if (dragOverRowId !== row.id) {
+                          setDragOverRowId(row.id);
+                        }
+                      }}
+                      onDrop={async (e) => {
+                        e.preventDefault();
+                        const draggedId = e.dataTransfer.getData('text/plain');
+                        if (draggedId && draggedId !== row.id && project) {
+                          const currentOrder = [...rows].sort((a, b) => a.sort_order - b.sort_order);
+                          const sortedRowIds = currentOrder.map(r => r.id);
+                          const draggedIndex = sortedRowIds.indexOf(draggedId);
+                          const targetIndex = sortedRowIds.indexOf(row.id);
+                          if (draggedIndex !== -1 && targetIndex !== -1) {
+                            const newOrder = [...sortedRowIds];
+                            newOrder.splice(draggedIndex, 1);
+                            newOrder.splice(targetIndex, 0, draggedId);
+                            await reorderRows(project.path, newOrder);
+                          }
+                        }
+                        setDraggedRowId(null);
+                        setDragOverRowId(null);
+                      }}
+                      onDragEnd={() => {
+                        setDraggedRowId(null);
+                        setDragOverRowId(null);
+                      }}
+                    >
                       {/* Row label cell */}
-                      <td className="sticky left-0 z-10 bg-neutral-900 border border-neutral-700 p-2 min-w-[150px]">
+                      <td className="sticky left-0 z-10 bg-neutral-900 border border-neutral-700 p-2 min-w-[180px]">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
+                            {/* Drag handle */}
+                            <div className="cursor-grab opacity-0 group-hover/row:opacity-100 text-neutral-500 transition-opacity">
+                              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M8 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm0 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm0 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm8-12a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm0 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm0 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0z" />
+                              </svg>
+                            </div>
                             <span
-                              className={`text-xs px-1.5 py-0.5 rounded ${
+                              className={`text-xs px-1.5 py-0.5 rounded flex-shrink-0 ${
                                 row.row_type === 'chapter'
                                   ? 'bg-blue-900/50 text-blue-300'
-                                  : 'bg-purple-900/50 text-purple-300'
+                                  : row.row_type === 'scene'
+                                    ? 'bg-green-900/50 text-green-300'
+                                    : 'bg-purple-900/50 text-purple-300'
                               }`}
                             >
-                              {row.row_type === 'chapter' ? 'Ch' : 'M'}
+                              {row.row_type === 'chapter' ? 'Ch' : row.row_type === 'scene' ? 'Sc' : 'M'}
                             </span>
                             <span className="text-sm text-neutral-200 truncate" title={getRowLabel(row)}>
                               {getRowLabel(row)}
                             </span>
                           </div>
-                          {row.row_type === 'manual' && (
-                            <button
-                              onClick={() => handleDeleteRow(row.id)}
-                              className="p-1 opacity-0 group-hover/row:opacity-100 text-neutral-500 hover:text-red-400 transition-all"
-                              title="Delete row"
+                          <button
+                            onClick={() => handleDeleteRow(row.id)}
+                            className="p-1 opacity-0 group-hover/row:opacity-100 text-neutral-500 hover:text-red-400 transition-all"
+                            title="Delete row"
+                          >
+                            <svg
+                              className="w-3.5 h-3.5"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
                             >
-                              <svg
-                                className="w-3.5 h-3.5"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M6 18L18 6M6 6l12 12"
-                                />
-                              </svg>
-                            </button>
-                          )}
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M6 18L18 6M6 6l12 12"
+                              />
+                            </svg>
+                          </button>
                         </div>
                       </td>
                       {/* Data cells */}
                       {sortedColumns.map((column) => (
-                        <GridCell key={`${row.id}-${column.id}`} rowId={row.id} columnId={column.id} />
+                        <GridCell
+                          key={`${row.id}-${column.id}`}
+                          rowId={row.id}
+                          columnId={column.id}
+                        />
                       ))}
                     </tr>
                   ))

@@ -159,15 +159,16 @@ pub fn init_database(db_path: &Path) -> Result<(), String> {
             created_at INTEGER NOT NULL
         );
 
-        -- Plot Grid rows (chapter-linked or manual standalone rows)
+        -- Plot Grid rows (chapter-linked, scene-linked, or manual standalone rows)
         CREATE TABLE IF NOT EXISTS plot_grid_rows (
             id TEXT PRIMARY KEY,
             row_type TEXT NOT NULL,
             chapter_filename TEXT,
+            scene_filename TEXT,
             label TEXT,
             sort_order INTEGER NOT NULL,
             created_at INTEGER NOT NULL,
-            UNIQUE(chapter_filename)
+            UNIQUE(chapter_filename, scene_filename)
         );
 
         -- Plot Grid cells (content at row/column intersection)
@@ -185,6 +186,76 @@ pub fn init_database(db_path: &Path) -> Result<(), String> {
         "#,
     )
     .map_err(|e| e.to_string())?;
+
+    // Run migrations for existing databases
+    run_migrations(&conn)?;
+
+    Ok(())
+}
+
+/// Run database migrations for schema updates
+fn run_migrations(conn: &rusqlite::Connection) -> Result<(), String> {
+    // Check if the constraint needs to be updated
+    // We check the table's SQL to see if it has the old UNIQUE(chapter_filename) constraint
+    let table_sql: Option<String> = conn
+        .query_row(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='plot_grid_rows'",
+            [],
+            |row| row.get(0),
+        )
+        .ok();
+
+    let needs_constraint_migration = table_sql
+        .as_ref()
+        .map(|sql| {
+            // Old constraint: UNIQUE(chapter_filename) without scene_filename
+            sql.contains("UNIQUE(chapter_filename)") && !sql.contains("UNIQUE(chapter_filename, scene_filename)")
+        })
+        .unwrap_or(false);
+
+    // Also check if scene_filename column exists
+    let has_scene_filename = conn
+        .prepare("PRAGMA table_info(plot_grid_rows)")
+        .map_err(|e| e.to_string())?
+        .query_map([], |row| {
+            let name: String = row.get(1)?;
+            Ok(name)
+        })
+        .map_err(|e| e.to_string())?
+        .filter_map(|r| r.ok())
+        .any(|name| name == "scene_filename");
+
+    if !has_scene_filename || needs_constraint_migration {
+        // Need to recreate the table to update the UNIQUE constraint
+        // SQLite doesn't support ALTER TABLE for constraints
+        conn.execute_batch(
+            r#"
+            -- Create new table with updated schema
+            CREATE TABLE IF NOT EXISTS plot_grid_rows_new (
+                id TEXT PRIMARY KEY,
+                row_type TEXT NOT NULL,
+                chapter_filename TEXT,
+                scene_filename TEXT,
+                label TEXT,
+                sort_order INTEGER NOT NULL,
+                created_at INTEGER NOT NULL,
+                UNIQUE(chapter_filename, scene_filename)
+            );
+
+            -- Copy existing data (scene_filename will be NULL for existing rows)
+            INSERT OR IGNORE INTO plot_grid_rows_new (id, row_type, chapter_filename, scene_filename, label, sort_order, created_at)
+            SELECT id, row_type, chapter_filename, scene_filename, label, sort_order, created_at
+            FROM plot_grid_rows;
+
+            -- Drop old table
+            DROP TABLE plot_grid_rows;
+
+            -- Rename new table
+            ALTER TABLE plot_grid_rows_new RENAME TO plot_grid_rows;
+            "#,
+        )
+        .map_err(|e| e.to_string())?;
+    }
 
     Ok(())
 }

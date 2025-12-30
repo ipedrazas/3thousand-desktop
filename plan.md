@@ -25,6 +25,10 @@
 
 ### Medium Priority
 
+- Add Total word count (including notes)
+- If a Chapter is used in a plotgrid, details should not be lost when adding scenes. It should move to the scene's with the chapter's name.
+- Delete Chapters with scenes (ask for confirmation)
+- Link Notes to chapters or scenes.
 
 ### Lower Priority
 - Export manuscript (compile all chapters/scenes)

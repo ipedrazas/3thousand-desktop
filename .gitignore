@@ -1,24 +1,132 @@
+# ═══════════════════════════════════════════════════════════════
+# Oxide-Lab .gitignore
+# ═══════════════════════════════════════════════════════════════
+
+# ─────────────────────────────────────────────────────────────────
+# Rust / Cargo
+# ─────────────────────────────────────────────────────────────────
+/target/
+debug/
+**/*.rs.bk
+*.pdb
+Cargo.lock
+
+# ─────────────────────────────────────────────────────────────────
+# Tauri
+# ─────────────────────────────────────────────────────────────────
+src-tauri/target/
+src-tauri/gen/
+*.app
+*.dmg
+*.msi
+*.exe
+!src-tauri/*.exe
+
+# ─────────────────────────────────────────────────────────────────
+# Node.js / npm / pnpm
+# ─────────────────────────────────────────────────────────────────
+node_modules/
+.pnpm-store/
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+.npm/
+.yarn/
+
+# ─────────────────────────────────────────────────────────────────
+# SvelteKit / Vite
+# ─────────────────────────────────────────────────────────────────
+.svelte-kit/
+.vite/
+dist/
+build/
+.output/
+.turbo/
+
+# ─────────────────────────────────────────────────────────────────
+# TypeScript
+# ─────────────────────────────────────────────────────────────────
+*.tsbuildinfo
+tsconfig.tsbuildinfo
+
+# ─────────────────────────────────────────────────────────────────
+# Environment & Secrets
+# ─────────────────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# ─────────────────────────────────────────────────────────────────
 # Logs
-logs
+# ─────────────────────────────────────────────────────────────────
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
+# ─────────────────────────────────────────────────────────────────
+# Testing & Coverage
+# ─────────────────────────────────────────────────────────────────
+coverage/
+.nyc_output/
+*.lcov
+.eslintcache
+vitest.config.ts.timestamp*
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
+# ─────────────────────────────────────────────────────────────────
+# IDE / Editors
+# ─────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.sublime-*
+*.swp
+*.swo
+*~
+
+# ─────────────────────────────────────────────────────────────────
+# OS Generated
+# ─────────────────────────────────────────────────────────────────
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ─────────────────────────────────────────────────────────────────
+# Project Specific
+# ─────────────────────────────────────────────────────────────────
+# Reference/example folders (not part of main codebase)
+/src-ref/
+/example/
+**/example/
+
+# Local models (large files)
+/models/
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.onnx
+
+# License compliance reports
+license-compliance-report.json
+licenses.csv
+licenses.json
+
+# AI assistant configs
+.cursor/
+.kiro/
+.github/copilot-instructions.md
+
+# Scripts (local dev scripts)
+/scripts/
+
+# Misc
+*.bak
+*.tmp
+*.temp

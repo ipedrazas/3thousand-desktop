@@ -78,7 +78,11 @@ export function CellExpandModal({ cellKey, onClose }: CellExpandModalProps) {
             )}
             {row && (
               <span className="text-sm text-neutral-400">
-                {row.row_type === 'chapter' ? `Chapter: ${row.chapter_filename}` : row.label}
+                {row.row_type === 'chapter'
+                  ? `Chapter: ${row.chapter_filename}`
+                  : row.row_type === 'scene'
+                    ? `Scene: ${row.chapter_filename} › ${row.scene_filename}`
+                    : row.label}
               </span>
             )}
           </div>

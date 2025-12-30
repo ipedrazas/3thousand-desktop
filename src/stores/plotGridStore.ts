@@ -14,8 +14,9 @@ export interface PlotGridColumn {
 
 export interface PlotGridRow {
   id: string;
-  row_type: 'chapter' | 'manual';
+  row_type: 'chapter' | 'scene' | 'manual';
   chapter_filename: string | null;
+  scene_filename: string | null;
   label: string | null;
   sort_order: number;
   created_at: number;
@@ -55,7 +56,6 @@ interface PlotGridState {
 
   // Actions - Loading
   loadPlotGrid: (projectPath: string) => Promise<void>;
-  syncChapterRows: (projectPath: string, chapterFilenames: string[]) => Promise<void>;
 
   // Actions - Columns
   createColumn: (projectPath: string, input: CreateColumnInput) => Promise<PlotGridColumn>;
@@ -65,6 +65,8 @@ interface PlotGridState {
 
   // Actions - Rows
   createManualRow: (projectPath: string, label: string) => Promise<PlotGridRow>;
+  createChapterRow: (projectPath: string, chapterFilename: string) => Promise<PlotGridRow>;
+  createSceneRow: (projectPath: string, chapterFilename: string, sceneFilename: string) => Promise<PlotGridRow>;
   updateRow: (projectPath: string, id: string, label: string) => Promise<void>;
   deleteRow: (projectPath: string, id: string) => Promise<void>;
   reorderRows: (projectPath: string, rowIds: string[]) => Promise<void>;
@@ -99,18 +101,6 @@ export const usePlotGridStore = create<PlotGridState>((set, get) => ({
     } catch (err) {
       console.error('Failed to load plot grid:', err);
       set({ isLoading: false });
-    }
-  },
-
-  syncChapterRows: async (projectPath, chapterFilenames) => {
-    try {
-      const rows = await invoke<PlotGridRow[]>('sync_chapter_rows', {
-        projectPath,
-        chapterFilenames,
-      });
-      set({ rows });
-    } catch (err) {
-      console.error('Failed to sync chapter rows:', err);
     }
   },
 
@@ -163,6 +153,24 @@ export const usePlotGridStore = create<PlotGridState>((set, get) => ({
     return row;
   },
 
+  createChapterRow: async (projectPath, chapterFilename) => {
+    const row = await invoke<PlotGridRow>('create_chapter_row', {
+      projectPath,
+      input: { chapter_filename: chapterFilename },
+    });
+    set((state) => ({ rows: [...state.rows, row] }));
+    return row;
+  },
+
+  createSceneRow: async (projectPath, chapterFilename, sceneFilename) => {
+    const row = await invoke<PlotGridRow>('create_scene_row', {
+      projectPath,
+      input: { chapter_filename: chapterFilename, scene_filename: sceneFilename },
+    });
+    set((state) => ({ rows: [...state.rows, row] }));
+    return row;
+  },
+
   updateRow: async (projectPath, id, label) => {
     await invoke('update_plot_grid_row', { projectPath, id, label });
     set((state) => ({
@@ -179,15 +187,26 @@ export const usePlotGridStore = create<PlotGridState>((set, get) => ({
   },
 
   reorderRows: async (projectPath, rowIds) => {
-    await invoke('reorder_plot_grid_rows', { projectPath, rowIds });
-    set((state) => ({
-      rows: rowIds
+    // Optimistic update - immediately update UI
+    set((state) => {
+      const newRows = rowIds
         .map((id, index) => {
           const row = state.rows.find((r) => r.id === id);
           return row ? { ...row, sort_order: index } : null;
         })
-        .filter((r): r is PlotGridRow => r !== null),
-    }));
+        .filter((r): r is PlotGridRow => r !== null);
+      return { rows: newRows };
+    });
+
+    try {
+      await invoke('reorder_plot_grid_rows', { projectPath, rowIds });
+    } catch (err) {
+      console.error('Reorder failed:', err);
+      // Reload original data on failure
+      const data = await invoke<PlotGridData>('load_plot_grid', { projectPath });
+      set({ columns: data.columns, rows: data.rows, cells: data.cells });
+      throw err;
+    }
   },
 
   updateCell: async (projectPath, rowId, columnId, content) => {
