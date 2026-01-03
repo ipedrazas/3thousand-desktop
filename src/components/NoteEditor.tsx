@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useState } from 'react';
+import { useEffect, useCallback, useState, useMemo } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
@@ -6,6 +6,10 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { invoke } from '@tauri-apps/api/core';
 import { readFile } from '@tauri-apps/plugin-fs';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
+import { Wikilink, createWikilinkSuggestion } from './Editor/extensions/Wikilink';
+import { useWikilinksStore, LinkTarget } from '../stores/wikilinksStore';
+import { useViewStore } from '../stores/viewStore';
+import { useEditorStore } from '../stores/editorStore';
 
 interface NoteEditorProps {
   content: string;
@@ -77,6 +81,50 @@ export function NoteEditor({
 }: NoteEditorProps) {
   const [displayContent, setDisplayContent] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
+
+  // Wikilinks support
+  const { linkTargets, loadLinkTargets, resolveWikilink } = useWikilinksStore();
+  const { showCharacter, showNote, showEditor } = useViewStore();
+  const { loadChapter } = useEditorStore();
+
+  // Load link targets when project changes
+  useEffect(() => {
+    if (projectPath) {
+      loadLinkTargets(projectPath);
+    }
+  }, [projectPath, loadLinkTargets]);
+
+  // Handle navigation to wikilink targets
+  const handleNavigate = useCallback((target: LinkTarget) => {
+    switch (target.targetType) {
+      case 'character':
+        showCharacter(target.targetId);
+        break;
+      case 'chapter':
+        loadChapter(projectPath, target.targetId);
+        showEditor();
+        break;
+      case 'scene':
+        if (target.targetSceneId) {
+          loadChapter(projectPath, target.targetId, target.targetSceneId);
+          showEditor();
+        }
+        break;
+      case 'note':
+        showNote(target.targetId);
+        break;
+    }
+  }, [projectPath, showCharacter, showNote, showEditor, loadChapter]);
+
+  // Handle wikilink resolution
+  const handleResolve = useCallback(async (displayText: string) => {
+    return resolveWikilink(projectPath, displayText);
+  }, [projectPath, resolveWikilink]);
+
+  // Memoized suggestion configuration
+  const suggestionConfig = useMemo(() =>
+    createWikilinkSuggestion(() => linkTargets),
+  [linkTargets]);
 
   // Load content with images converted to data URLs
   useEffect(() => {
@@ -166,6 +214,12 @@ export function NoteEditor({
       }),
       Placeholder.configure({
         placeholder,
+      }),
+      Wikilink.configure({
+        linkTargets,
+        onNavigate: handleNavigate,
+        onResolve: handleResolve,
+        suggestion: suggestionConfig,
       }),
     ],
     content: displayContent,

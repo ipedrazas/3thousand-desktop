@@ -183,6 +183,24 @@ pub fn init_database(db_path: &Path) -> Result<(), String> {
             FOREIGN KEY (row_id) REFERENCES plot_grid_rows(id) ON DELETE CASCADE,
             FOREIGN KEY (column_id) REFERENCES plot_grid_columns(id) ON DELETE CASCADE
         );
+
+        -- Wikilinks from notes to other entities (characters, chapters, scenes, notes)
+        CREATE TABLE IF NOT EXISTS note_links (
+            id TEXT PRIMARY KEY,
+            source_note_id TEXT NOT NULL,
+            target_type TEXT NOT NULL,
+            target_id TEXT NOT NULL,
+            target_scene_id TEXT,
+            display_text TEXT NOT NULL,
+            created_at INTEGER NOT NULL,
+            FOREIGN KEY (source_note_id) REFERENCES notes(id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_note_links_target
+            ON note_links(target_type, target_id);
+
+        CREATE INDEX IF NOT EXISTS idx_note_links_source
+            ON note_links(source_note_id);
         "#,
     )
     .map_err(|e| e.to_string())?;

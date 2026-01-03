@@ -6,6 +6,8 @@ import { useSettingsStore } from '../../stores/settingsStore';
 import { useVersionsStore } from '../../stores/versionsStore';
 import { useAuthStore } from '../../stores/authStore';
 import { useSyncStore, formatLastSynced } from '../../stores/syncStore';
+import { useWikilinksStore, Backlink } from '../../stores/wikilinksStore';
+import { useViewStore } from '../../stores/viewStore';
 import { toHTML } from '../../lib/markdown';
 import { ResizeHandle } from '../ResizeHandle';
 
@@ -43,6 +45,11 @@ export function StatsPanel() {
   const [isSavingVersion, setIsSavingVersion] = useState(false);
   const [expandedVersionId, setExpandedVersionId] = useState<string | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+
+  // Linked notes (backlinks) state
+  const [linkedNotes, setLinkedNotes] = useState<Backlink[]>([]);
+  const { getChapterBacklinks, getSceneBacklinks } = useWikilinksStore();
+  const { showNote } = useViewStore();
 
   // Cloud sync state
   const isCloudProject = project?.config.is_cloud_project ?? false;
@@ -86,6 +93,31 @@ export function StatsPanel() {
       clearVersions();
     }
   }, [project, currentChapterFilename, currentSceneFilename]);
+
+  // Load linked notes (backlinks) when chapter/scene changes
+  useEffect(() => {
+    const loadBacklinks = async () => {
+      if (!project || !currentChapterFilename) {
+        setLinkedNotes([]);
+        return;
+      }
+
+      try {
+        let backlinks: Backlink[];
+        if (currentSceneFilename) {
+          backlinks = await getSceneBacklinks(project.path, currentChapterFilename, currentSceneFilename);
+        } else {
+          backlinks = await getChapterBacklinks(project.path, currentChapterFilename);
+        }
+        setLinkedNotes(backlinks);
+      } catch (err) {
+        console.error('Failed to load backlinks:', err);
+        setLinkedNotes([]);
+      }
+    };
+
+    loadBacklinks();
+  }, [project, currentChapterFilename, currentSceneFilename, getChapterBacklinks, getSceneBacklinks]);
 
   // Reset session tracking when chapter/scene changes
   useEffect(() => {
@@ -604,6 +636,30 @@ export function StatsPanel() {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Linked Notes */}
+      {currentChapterFilename && linkedNotes.length > 0 && (
+        <div>
+          <h3 className="text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-3">
+            Linked Notes
+          </h3>
+          <div className="space-y-1 max-h-32 overflow-y-auto">
+            {linkedNotes.map((link) => (
+              <button
+                key={`${link.noteId}-${link.displayText}`}
+                onClick={() => showNote(link.noteId)}
+                className="flex items-center gap-2 text-xs text-neutral-400 hover:text-blue-400 transition-colors w-full text-left"
+                title={`Open note: ${link.noteTitle}`}
+              >
+                <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <span className="truncate">{link.noteTitle}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 

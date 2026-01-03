@@ -8,6 +8,7 @@ mod plot_thread;
 mod project;
 mod stats;
 mod sync;
+mod wikilinks;
 
 use serde::Serialize;
 
@@ -157,6 +158,14 @@ pub fn run() {
             // Shared stories commands
             sync::get_shared_stories,
             sync::get_story,
+            // Wikilinks commands
+            wikilinks::get_link_targets,
+            wikilinks::resolve_wikilink,
+            wikilinks::sync_note_links,
+            wikilinks::get_character_backlinks,
+            wikilinks::get_chapter_backlinks,
+            wikilinks::get_scene_backlinks,
+            wikilinks::get_note_backlinks,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

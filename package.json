@@ -24,6 +24,7 @@
     "@tiptap/pm": "^3.13.0",
     "@tiptap/react": "^3.13.0",
     "@tiptap/starter-kit": "^3.13.0",
+    "@tiptap/suggestion": "^3.14.0",
     "@types/turndown": "^5.0.6",
     "autoprefixer": "^10.4.23",
     "marked": "^17.0.1",

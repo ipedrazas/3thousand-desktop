@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useCharacterStore } from '../../stores/characterStore';
 import { useProjectStore } from '../../stores/projectStore';
+import { useWikilinksStore, Backlink } from '../../stores/wikilinksStore';
+import { useViewStore } from '../../stores/viewStore';
 import { AccordionField } from './AccordionField';
 
 interface OverviewTabProps {
@@ -67,6 +69,8 @@ export function OverviewTab({
 }: OverviewTabProps) {
   const { project } = useProjectStore();
   const { profiles, updateProfile } = useCharacterStore();
+  const { getCharacterBacklinks } = useWikilinksStore();
+  const { showNote } = useViewStore();
 
   // Local state for profile fields
   const [profileData, setProfileData] = useState<Record<string, string>>({
@@ -80,6 +84,9 @@ export function OverviewTab({
 
   // Track which accordion is open
   const [openAccordion, setOpenAccordion] = useState<string | null>(null);
+
+  // Backlinks state
+  const [backlinks, setBacklinks] = useState<Backlink[]>([]);
 
   // Load profile data when characterId changes
   useEffect(() => {
@@ -106,6 +113,17 @@ export function OverviewTab({
       });
     }
   }, [characterId, profiles]);
+
+  // Load backlinks when characterId changes
+  useEffect(() => {
+    if (project && characterId && !isNew) {
+      getCharacterBacklinks(project.path, characterId)
+        .then(setBacklinks)
+        .catch(console.error);
+    } else {
+      setBacklinks([]);
+    }
+  }, [project, characterId, isNew, getCharacterBacklinks]);
 
   // Save profile on blur
   const handleProfileSave = useCallback(async () => {
@@ -198,6 +216,29 @@ export function OverviewTab({
                 isOpen={openAccordion === field.id}
                 onToggle={handleToggle}
               />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Mentioned In Notes - only show for existing characters with backlinks */}
+      {!isNew && characterId && backlinks.length > 0 && (
+        <div className="mb-6">
+          <h3 className="text-xs font-medium text-neutral-500 uppercase tracking-wide mb-3">
+            Mentioned In Notes
+          </h3>
+          <div className="space-y-1">
+            {backlinks.map((link) => (
+              <button
+                key={`${link.noteId}-${link.displayText}`}
+                onClick={() => showNote(link.noteId)}
+                className="flex items-center gap-2 text-sm text-neutral-400 hover:text-blue-400 transition-colors w-full text-left"
+              >
+                <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <span className="truncate">{link.noteTitle}</span>
+              </button>
             ))}
           </div>
         </div>

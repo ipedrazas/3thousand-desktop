@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { invoke } from '@tauri-apps/api/core';
+import { useWikilinksStore } from './wikilinksStore';
 
 export interface Note {
   id: string;
@@ -93,6 +94,12 @@ export const useNotesStore = create<NotesState>((set, get) => ({
       content: updates.content,
       category: updates.category,
     });
+
+    // Sync wikilinks if content was updated
+    if (updates.content) {
+      await useWikilinksStore.getState().syncNoteLinks(projectPath, id, updates.content);
+    }
+
     // Reload to get fresh data
     await get().loadNotes(projectPath);
     await get().loadCategories(projectPath);
