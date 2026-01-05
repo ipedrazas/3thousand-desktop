@@ -128,6 +128,7 @@ pub fn run() {
             stats::set_words_today,
             stats::set_daily_goal,
             stats::get_stats_range,
+            stats::get_global_stats_range,
             // Notes commands
             notes::create_note,
             notes::list_notes,

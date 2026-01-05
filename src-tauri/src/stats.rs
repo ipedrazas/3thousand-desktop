@@ -1,8 +1,10 @@
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 use crate::database::init_database;
+use crate::project::get_recent_projects;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct DailyStats {
@@ -174,4 +176,36 @@ pub fn get_stats_range(project_path: String, days: i32) -> Result<Vec<DailyStats
         .collect();
 
     Ok(stats)
+}
+
+/// Get aggregated stats across all projects for the last N days
+#[tauri::command]
+pub fn get_global_stats_range(app_data_dir: String, days: i32) -> Result<Vec<DailyStats>, String> {
+    // Get all recent project paths
+    let projects = get_recent_projects(app_data_dir)?;
+
+    // HashMap to aggregate stats by date
+    let mut aggregated: HashMap<String, DailyStats> = HashMap::new();
+
+    for project in projects {
+        // Try to get stats for this project
+        if let Ok(stats) = get_stats_range(project.path, days) {
+            for stat in stats {
+                aggregated
+                    .entry(stat.date.clone())
+                    .and_modify(|existing| {
+                        existing.words_written += stat.words_written;
+                        // Keep the max goal across projects
+                        existing.goal = existing.goal.max(stat.goal);
+                    })
+                    .or_insert(stat);
+            }
+        }
+    }
+
+    // Convert to Vec and sort by date descending
+    let mut result: Vec<DailyStats> = aggregated.into_values().collect();
+    result.sort_by(|a, b| b.date.cmp(&a.date));
+
+    Ok(result)
 }

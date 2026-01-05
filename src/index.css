@@ -560,6 +560,23 @@
   [data-theme="light"] .emoji-popup-empty {
     color: #9ca3af;
   }
+
+  /* Contributions grid light theme */
+  [data-theme="light"] .bg-neutral-700\/50 {
+    background-color: rgb(229 231 235 / 0.5);
+  }
+
+  [data-theme="light"] .bg-green-900\/70 {
+    background-color: rgb(187 247 208 / 0.7);
+  }
+
+  [data-theme="light"] .bg-green-600 {
+    background-color: #16a34a;
+  }
+
+  [data-theme="light"] .bg-green-400 {
+    background-color: #166534;
+  }
 }
 
 /* Custom scrollbar for dark theme */

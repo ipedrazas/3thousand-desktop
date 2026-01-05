@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { useSettingsStore, type Theme, type FontFamily, type EditorMode } from '../stores/settingsStore';
+import { useSettingsStore, type Theme, type FontFamily, type EditorMode, type ContributionsGridMode, type StatsScope } from '../stores/settingsStore';
 import { useAuthStore } from '../stores/authStore';
 
 interface AppInfo {
@@ -28,6 +28,8 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
     showFocusModeHint,
     timerDuration,
     dailyWordGoal,
+    contributionsGridMode,
+    statsScope,
     setDefaultAuthor,
     setEditorMode,
     setTheme,
@@ -36,6 +38,8 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
     setShowFocusModeHint,
     setTimerDuration,
     setDailyWordGoal,
+    setContributionsGridMode,
+    setStatsScope,
   } = useSettingsStore();
 
   const { isLoggedIn, user, logout } = useAuthStore();
@@ -151,8 +155,12 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
             <DefaultsSettings
               timerDuration={timerDuration}
               dailyWordGoal={dailyWordGoal}
+              contributionsGridMode={contributionsGridMode}
+              statsScope={statsScope}
               onTimerDurationChange={setTimerDuration}
               onDailyWordGoalChange={setDailyWordGoal}
+              onContributionsGridModeChange={setContributionsGridMode}
+              onStatsScopeChange={setStatsScope}
             />
           )}
           {activeTab === 'appearance' && (
@@ -292,15 +300,23 @@ function GeneralSettings({
 interface DefaultsSettingsProps {
   timerDuration: number;
   dailyWordGoal: number;
+  contributionsGridMode: ContributionsGridMode;
+  statsScope: StatsScope;
   onTimerDurationChange: (minutes: number) => void;
   onDailyWordGoalChange: (words: number) => void;
+  onContributionsGridModeChange: (mode: ContributionsGridMode) => void;
+  onStatsScopeChange: (scope: StatsScope) => void;
 }
 
 function DefaultsSettings({
   timerDuration,
   dailyWordGoal,
+  contributionsGridMode,
+  statsScope,
   onTimerDurationChange,
   onDailyWordGoalChange,
+  onContributionsGridModeChange,
+  onStatsScopeChange,
 }: DefaultsSettingsProps) {
   const [timer, setTimer] = useState(String(timerDuration));
   const [wordGoal, setWordGoal] = useState(String(dailyWordGoal));
@@ -330,6 +346,17 @@ function DefaultsSettings({
       setWordGoal(String(dailyWordGoal));
     }
   };
+
+  const gridModes: { value: ContributionsGridMode; label: string; description: string }[] = [
+    { value: 'january', label: 'January 1st', description: 'Grid starts from January 1 of the current year' },
+    { value: 'rolling', label: 'Rolling Year', description: 'Shows the last 365 days from today' },
+    { value: 'hidden', label: 'Hidden', description: 'Hide the writing activity grid' },
+  ];
+
+  const statsScopes: { value: StatsScope; label: string; description: string }[] = [
+    { value: 'project', label: 'Per Project', description: 'Show stats for the current project only' },
+    { value: 'global', label: 'Global', description: 'Show combined stats across all projects' },
+  ];
 
   return (
     <div className="space-y-6">
@@ -372,6 +399,78 @@ function DefaultsSettings({
         <p className="text-xs text-neutral-500 mt-1">
           Your daily writing target for new projects
         </p>
+      </div>
+
+      {/* Writing Activity Grid Mode */}
+      <div>
+        <label className="block text-sm font-medium text-neutral-200 mb-2">
+          Writing Activity Grid
+        </label>
+        <div className="space-y-2">
+          {gridModes.map((mode) => (
+            <label
+              key={mode.value}
+              className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                contributionsGridMode === mode.value
+                  ? 'border-blue-500 bg-blue-500/10'
+                  : 'border-neutral-700 hover:border-neutral-600'
+              }`}
+            >
+              <input
+                type="radio"
+                name="gridMode"
+                value={mode.value}
+                checked={contributionsGridMode === mode.value}
+                onChange={() => onContributionsGridModeChange(mode.value)}
+                className="mt-0.5 text-blue-500 focus:ring-blue-500 bg-neutral-700 border-neutral-600"
+              />
+              <div>
+                <span className={`text-sm font-medium ${
+                  contributionsGridMode === mode.value ? 'text-blue-400' : 'text-neutral-200'
+                }`}>
+                  {mode.label}
+                </span>
+                <p className="text-xs text-neutral-500 mt-0.5">{mode.description}</p>
+              </div>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      {/* Stats Scope */}
+      <div>
+        <label className="block text-sm font-medium text-neutral-200 mb-2">
+          Stats Scope
+        </label>
+        <div className="space-y-2">
+          {statsScopes.map((scope) => (
+            <label
+              key={scope.value}
+              className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                statsScope === scope.value
+                  ? 'border-blue-500 bg-blue-500/10'
+                  : 'border-neutral-700 hover:border-neutral-600'
+              }`}
+            >
+              <input
+                type="radio"
+                name="statsScope"
+                value={scope.value}
+                checked={statsScope === scope.value}
+                onChange={() => onStatsScopeChange(scope.value)}
+                className="mt-0.5 text-blue-500 focus:ring-blue-500 bg-neutral-700 border-neutral-600"
+              />
+              <div>
+                <span className={`text-sm font-medium ${
+                  statsScope === scope.value ? 'text-blue-400' : 'text-neutral-200'
+                }`}>
+                  {scope.label}
+                </span>
+                <p className="text-xs text-neutral-500 mt-0.5">{scope.description}</p>
+              </div>
+            </label>
+          ))}
+        </div>
       </div>
     </div>
   );

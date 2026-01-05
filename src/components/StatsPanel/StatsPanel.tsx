@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { appDataDir } from '@tauri-apps/api/path';
 import { useEditorStore } from '../../stores/editorStore';
 import { useProjectStore } from '../../stores/projectStore';
 import { useStatsStore } from '../../stores/statsStore';
@@ -10,12 +11,13 @@ import { useWikilinksStore, Backlink } from '../../stores/wikilinksStore';
 import { useViewStore } from '../../stores/viewStore';
 import { toHTML } from '../../lib/markdown';
 import { ResizeHandle } from '../ResizeHandle';
+import { ContributionsGrid } from './ContributionsGrid';
 
 export function StatsPanel() {
-  const { statsPanelCollapsed, toggleStatsPanel, statsPanelWidth, setStatsPanelWidth, timerDuration, setTimerDuration, dailyWordGoal } = useSettingsStore();
+  const { statsPanelCollapsed, toggleStatsPanel, statsPanelWidth, setStatsPanelWidth, timerDuration, setTimerDuration, dailyWordGoal, contributionsGridMode, statsScope } = useSettingsStore();
   const { wordCount, charCount, charCountNoSpaces, typewriterMode, toggleTypewriterMode, toggleFocusMode, currentChapterFilename, currentSceneFilename, setContent } = useEditorStore();
   const { project, chapters, refreshChapters } = useProjectStore();
-  const { todayStats, loadTodayStats, addWords, setDailyGoal } = useStatsStore();
+  const { todayStats, statsHistory, loadTodayStats, loadStatsRange, loadGlobalStatsRange, addWords, setDailyGoal } = useStatsStore();
   const { versions, isLoading: versionsLoading, loadVersions, createVersion, restoreVersion, deleteVersion, clearVersions } = useVersionsStore();
   const { isLoggedIn } = useAuthStore();
   const { isSyncing, lastSyncedAt, syncError, chapterSyncStatus, pullStories, clearError } = useSyncStore();
@@ -84,6 +86,21 @@ export function StatsPanel() {
       loadTodayStats(project.path);
     }
   }, [project]);
+
+  // Load stats history for contributions grid
+  useEffect(() => {
+    const loadStats = async () => {
+      if (statsScope === 'global') {
+        // Load global stats across all projects
+        const dataDir = await appDataDir();
+        await loadGlobalStatsRange(dataDir, 365);
+      } else if (project) {
+        // Load per-project stats
+        await loadStatsRange(project.path, 365);
+      }
+    };
+    loadStats();
+  }, [project, statsScope]);
 
   // Load versions when chapter/scene changes
   useEffect(() => {
@@ -438,6 +455,11 @@ export function StatsPanel() {
           <span className="text-neutral-200">{totalWords.toLocaleString()} words</span>
         </div>
       </div>
+
+      {/* Writing Activity Grid */}
+      {contributionsGridMode !== 'hidden' && (
+        <ContributionsGrid statsHistory={statsHistory} dailyGoal={dailyGoal} gridMode={contributionsGridMode} />
+      )}
 
       {/* Timer */}
       <div>

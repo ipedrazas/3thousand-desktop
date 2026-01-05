@@ -4,6 +4,8 @@ import { persist } from 'zustand/middleware';
 export type Theme = 'light' | 'dark';
 export type FontFamily = 'serif' | 'sans' | 'mono';
 export type EditorMode = 'wysiwyg' | 'split' | 'obsidian';
+export type ContributionsGridMode = 'january' | 'rolling' | 'hidden';
+export type StatsScope = 'project' | 'global';
 
 export interface AppSettings {
   // General
@@ -30,6 +32,10 @@ export interface AppSettings {
 
   // Writing goals
   dailyWordGoal: number; // default daily word goal
+
+  // Stats panel
+  contributionsGridMode: ContributionsGridMode; // 'january' | 'rolling' | 'hidden'
+  statsScope: StatsScope; // 'project' | 'global'
 }
 
 interface SettingsState extends AppSettings {
@@ -45,6 +51,8 @@ interface SettingsState extends AppSettings {
   setShowFocusModeHint: (show: boolean) => void;
   setTimerDuration: (minutes: number) => void;
   setDailyWordGoal: (words: number) => void;
+  setContributionsGridMode: (mode: ContributionsGridMode) => void;
+  setStatsScope: (scope: StatsScope) => void;
 }
 
 const defaultSettings: AppSettings = {
@@ -59,6 +67,8 @@ const defaultSettings: AppSettings = {
   showFocusModeHint: true,
   timerDuration: 15,
   dailyWordGoal: 500,
+  contributionsGridMode: 'january',
+  statsScope: 'project',
 };
 
 export const useSettingsStore = create<SettingsState>()(
@@ -111,6 +121,14 @@ export const useSettingsStore = create<SettingsState>()(
 
       setDailyWordGoal: (dailyWordGoal) => {
         set({ dailyWordGoal });
+      },
+
+      setContributionsGridMode: (contributionsGridMode) => {
+        set({ contributionsGridMode });
+      },
+
+      setStatsScope: (statsScope) => {
+        set({ statsScope });
       },
     }),
     {

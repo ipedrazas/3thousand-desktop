@@ -19,6 +19,7 @@ interface StatsState {
   setWords: (projectPath: string, words: number) => Promise<void>;
   setDailyGoal: (projectPath: string, goal: number) => Promise<void>;
   loadStatsRange: (projectPath: string, days: number) => Promise<void>;
+  loadGlobalStatsRange: (appDataDir: string, days: number) => Promise<void>;
   setSessionStartWordCount: (count: number) => void;
 }
 
@@ -73,6 +74,15 @@ export const useStatsStore = create<StatsState>((set, get) => ({
       set({ statsHistory: history });
     } catch (err) {
       console.error('Failed to load stats range:', err);
+    }
+  },
+
+  loadGlobalStatsRange: async (appDataDir, days) => {
+    try {
+      const history = await invoke<DailyStats[]>('get_global_stats_range', { appDataDir, days });
+      set({ statsHistory: history });
+    } catch (err) {
+      console.error('Failed to load global stats range:', err);
     }
   },
 

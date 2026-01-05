@@ -18,6 +18,7 @@
 - ✅ About Page with "Send Feedback" button
 - ✅ Wikilinks: link scenes, characters, and research notes using [[wikilinks]]
 - ✅ Emoji support
+- ✅ Contributions Grid (like GitHub)
 ---
 
 ## Future Features (Backlog)
