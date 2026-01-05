@@ -1,6 +1,6 @@
 [package]
 name = "the3thousand"
-version = "0.1.1"
+version = "0.1.2"
 description = "Desktop Application for the 3Thousand"
 authors = ["Ivan Pedrazas"]
 edition = "2021"
