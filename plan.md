@@ -17,6 +17,7 @@
 - ✅ Character Management
 - ✅ About Page with "Send Feedback" button
 - ✅ Wikilinks: link scenes, characters, and research notes using [[wikilinks]]
+- ✅ Emoji support
 ---
 
 ## Future Features (Backlog)
@@ -27,9 +28,7 @@
 ### Medium Priority
 
 - Add Total word count (including notes)
-- If a Chapter is used in a plotgrid, details should not be lost when adding scenes. It should move to the scene's with the chapter's name.
 - Delete Chapters with scenes (ask for confirmation)
-- support emojis
 
 ### Lower Priority
 - Export manuscript (compile all chapters/scenes)

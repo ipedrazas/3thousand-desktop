@@ -7,6 +7,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { readFile } from '@tauri-apps/plugin-fs';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { Wikilink, createWikilinkSuggestion } from './Editor/extensions/Wikilink';
+import { Emoji, createEmojiSuggestion } from './Editor/extensions/Emoji';
 import { useWikilinksStore, LinkTarget } from '../stores/wikilinksStore';
 import { useViewStore } from '../stores/viewStore';
 import { useEditorStore } from '../stores/editorStore';
@@ -121,10 +122,12 @@ export function NoteEditor({
     return resolveWikilink(projectPath, displayText);
   }, [projectPath, resolveWikilink]);
 
-  // Memoized suggestion configuration
+  // Memoized suggestion configurations
   const suggestionConfig = useMemo(() =>
     createWikilinkSuggestion(() => linkTargets),
   [linkTargets]);
+
+  const emojiSuggestionConfig = useMemo(() => createEmojiSuggestion(), []);
 
   // Load content with images converted to data URLs
   useEffect(() => {
@@ -220,6 +223,9 @@ export function NoteEditor({
         onNavigate: handleNavigate,
         onResolve: handleResolve,
         suggestion: suggestionConfig,
+      }),
+      Emoji.configure({
+        suggestion: emojiSuggestionConfig,
       }),
     ],
     content: displayContent,

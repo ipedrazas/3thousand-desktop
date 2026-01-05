@@ -486,6 +486,80 @@
   [data-theme="light"] .wikilink-popup-empty {
     color: #9ca3af;
   }
+
+  /* Emoji autocomplete popup */
+  .emoji-popup {
+    position: fixed;
+    background-color: #262626;
+    border: 1px solid #404040;
+    border-radius: 0.5rem;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    min-width: 200px;
+    max-width: 280px;
+    max-height: 300px;
+    overflow-y: auto;
+    z-index: 1000;
+    padding: 0.25rem;
+  }
+
+  [data-theme="light"] .emoji-popup {
+    background-color: #ffffff;
+    border-color: #d1d5db;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  }
+
+  .emoji-popup-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.375rem;
+    cursor: pointer;
+    font-size: 0.875rem;
+    color: #e5e5e5;
+    transition: background-color 0.1s;
+  }
+
+  .emoji-popup-item:hover,
+  .emoji-popup-item.selected {
+    background-color: #404040;
+  }
+
+  [data-theme="light"] .emoji-popup-item {
+    color: #1f2937;
+  }
+
+  [data-theme="light"] .emoji-popup-item:hover,
+  [data-theme="light"] .emoji-popup-item.selected {
+    background-color: #e5e7eb;
+  }
+
+  .emoji-popup-emoji {
+    font-size: 1.25rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .emoji-popup-shortcode {
+    color: #a3a3a3;
+    font-size: 0.8125rem;
+    font-family: monospace;
+  }
+
+  [data-theme="light"] .emoji-popup-shortcode {
+    color: #6b7280;
+  }
+
+  .emoji-popup-empty {
+    padding: 1rem;
+    text-align: center;
+    color: #737373;
+    font-size: 0.875rem;
+  }
+
+  [data-theme="light"] .emoji-popup-empty {
+    color: #9ca3af;
+  }
 }
 
 /* Custom scrollbar for dark theme */

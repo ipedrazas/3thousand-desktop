@@ -1,12 +1,16 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useMemo } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import { useEditorStore } from '../../stores/editorStore';
+import { Emoji, createEmojiSuggestion } from './extensions/Emoji';
 
 export function Editor() {
   const { content, setContent, saveChapter, isDirty, typewriterMode, focusMode } = useEditorStore();
   const editorRef = useRef<HTMLDivElement>(null);
+
+  // Memoized emoji suggestion configuration
+  const emojiSuggestionConfig = useMemo(() => createEmojiSuggestion(), []);
 
   const editor = useEditor({
     extensions: [
@@ -16,6 +20,9 @@ export function Editor() {
         },
       }),
       Image,
+      Emoji.configure({
+        suggestion: emojiSuggestionConfig,
+      }),
     ],
     content,
     autofocus: 'end',

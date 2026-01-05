@@ -5,6 +5,7 @@ import Suggestion, { SuggestionOptions } from '@tiptap/suggestion';
 import { LinkTarget } from '../../../stores/wikilinksStore';
 
 const wikilinkKey = new PluginKey('wikilink');
+const wikilinkSuggestionKey = new PluginKey('wikilink-suggestion');
 
 // Regex to match [[...]] patterns
 const WIKILINK_REGEX = /\[\[([^\]]+)\]\]/g;
@@ -28,6 +29,7 @@ export const Wikilink = Extension.create<WikilinkOptions>({
         char: '[[',
         allowSpaces: true,
         startOfLine: false,
+        pluginKey: wikilinkSuggestionKey,
       },
     };
   },
@@ -89,6 +91,7 @@ export const Wikilink = Extension.create<WikilinkOptions>({
       // Suggestion plugin for autocomplete
       Suggestion({
         editor: this.editor,
+        pluginKey: wikilinkSuggestionKey,
         ...this.options.suggestion,
       }),
     ];
@@ -103,6 +106,7 @@ export function createWikilinkSuggestion(
     char: '[[',
     allowSpaces: true,
     startOfLine: false,
+    pluginKey: wikilinkSuggestionKey,
 
     // Only allow suggestion when we're actually in an unclosed wikilink
     allow: ({ state, range }) => {
