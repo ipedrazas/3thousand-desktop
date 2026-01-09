@@ -25,11 +25,17 @@
 
 ### High Priority
 - Wizard helping users how to use different parts of the UI.
+- Select text in Scene and add a note "Google Docs Style". This could create a Notes in Notes? It's to help with the review process. Perhaps a "Review Mode" would be best? Investigate/Research?.
+
 
 ### Medium Priority
 
 - Add Total word count (including notes)
 - Delete Chapters with scenes (ask for confirmation)
+- Plot grid should have 3 columns by default: chapter/scene, 
+- Example project
+- Notes should autosave too.
+- Add tests.
 
 ### Lower Priority
 - Export manuscript (compile all chapters/scenes)

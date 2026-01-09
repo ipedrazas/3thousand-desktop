@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNotesStore } from '../stores/notesStore';
 import { useProjectStore } from '../stores/projectStore';
 import { useViewStore } from '../stores/viewStore';
@@ -21,13 +21,15 @@ interface NoteFormProps {
 export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
   const { project } = useProjectStore();
   const { notes, categories, createNote, updateNote, deleteNote } = useNotesStore();
-  const { showEditor } = useViewStore();
+  const { showEditor, showNote } = useViewStore();
 
   const [content, setContent] = useState('');
   const [category, setCategory] = useState(DEFAULT_CATEGORIES[0]);
   const [customCategory, setCustomCategory] = useState('');
   const [isCustomCategory, setIsCustomCategory] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+  const initialContentRef = useRef<string>('');
 
   // Combine default and user-created categories
   const allCategories = [...new Set([...DEFAULT_CATEGORIES, ...categories])];
@@ -78,6 +80,8 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
         }
 
         setContent(noteContent);
+        initialContentRef.current = noteContent;
+        setIsDirty(false);
         if (allCategories.includes(note.category)) {
           setCategory(note.category);
           setIsCustomCategory(false);
@@ -89,13 +93,24 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
     } else {
       // Reset form for new note
       setContent('');
+      initialContentRef.current = '';
+      setIsDirty(false);
       setCategory(DEFAULT_CATEGORIES[0]);
       setCustomCategory('');
       setIsCustomCategory(false);
     }
   }, [noteId, isNew, notes]);
 
-  const handleSave = useCallback(async (navigateAfter = true) => {
+  // Handle content changes and track dirty state
+  const handleContentChange = useCallback((newContent: string) => {
+    setContent(newContent);
+    // Only mark dirty for existing notes (new notes are always "dirty" until first save)
+    if (!isNew && newContent !== initialContentRef.current) {
+      setIsDirty(true);
+    }
+  }, [isNew]);
+
+  const handleSave = useCallback(async () => {
     const title = getTitleFromContent(content);
     if (!project || !title || title === 'Untitled') return;
 
@@ -106,42 +121,53 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
       // For rich text, store the full HTML as content
       // Title is extracted from content for display purposes
       if (isNew) {
-        await createNote(project.path, {
+        const newNote = await createNote(project.path, {
           title: title,
           content: content, // Store full HTML
           category: finalCategory,
         });
-        // Always navigate after creating new note (it needs an ID now)
-        showEditor();
+        // Navigate to the newly created note
+        showNote(newNote.id);
       } else if (noteId) {
         await updateNote(project.path, noteId, {
           title: title,
           content: content, // Store full HTML
           category: finalCategory,
         });
-        if (navigateAfter) {
-          showEditor();
-        }
+        // Update the initial content ref and clear dirty state
+        initialContentRef.current = content;
+        setIsDirty(false);
       }
     } catch (err) {
       console.error('Failed to save note:', err);
     } finally {
       setIsSaving(false);
     }
-  }, [content, project, isCustomCategory, customCategory, category, isNew, noteId, createNote, updateNote, showEditor]);
+  }, [content, project, isCustomCategory, customCategory, category, isNew, noteId, createNote, updateNote, showNote]);
 
   // Keyboard shortcut for save (CMD+S / Ctrl+S)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 's') {
         e.preventDefault();
-        handleSave(false); // Don't navigate away on keyboard save
+        handleSave();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleSave]);
+
+  // Auto-save with debounce (for existing notes only)
+  useEffect(() => {
+    if (isNew || !isDirty || !noteId) return;
+
+    const timer = setTimeout(() => {
+      handleSave();
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, [content, isDirty, isNew, noteId, handleSave]);
 
   const handleDelete = async () => {
     if (!project || !noteId) return;
@@ -189,7 +215,7 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
               </button>
             )}
             <button
-              onClick={() => handleSave(false)}
+              onClick={handleSave}
               disabled={!hasValidTitle || isSaving}
               className="px-3 py-1 text-sm bg-blue-600 hover:bg-blue-500 disabled:bg-neutral-700 disabled:text-neutral-500 rounded transition-colors"
             >
@@ -242,12 +268,19 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
         <div className="h-[calc(100vh-180px)]">
           <NoteEditor
             content={content}
-            onChange={setContent}
+            onChange={handleContentChange}
             projectPath={project?.path || ''}
             placeholder="Start with a heading for your note title..."
             autoFocus={isNew}
           />
         </div>
+
+        {/* Save indicator for existing notes */}
+        {!isNew && (
+          <div className="fixed bottom-4 right-72 text-xs text-neutral-500">
+            {isSaving ? 'Saving...' : isDirty ? 'Unsaved changes...' : 'Saved'}
+          </div>
+        )}
       </div>
     </div>
   );

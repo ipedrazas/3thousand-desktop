@@ -345,6 +345,21 @@
     font-style: italic;
   }
 
+  /* Link styles - make links visually distinct */
+  .ProseMirror a,
+  .markdown-preview a {
+    color: #60a5fa !important;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+
+  .ProseMirror a:hover,
+  .markdown-preview a:hover {
+    color: #93c5fd !important;
+  }
+
   /* Focus mode - dim paragraphs on hover, full opacity by default */
   .focus-mode .ProseMirror p {
     opacity: 1;
@@ -378,25 +393,29 @@
     color: #9ca3af;
   }
 
-  /* Wikilink styles */
+  /* Wikilink styles - higher specificity to override prose styles */
+  .ProseMirror .wikilink,
   .wikilink {
-    color: #60a5fa;
+    color: #60a5fa !important;
     cursor: pointer;
     text-decoration: none;
     transition: color 0.15s;
   }
 
+  .ProseMirror .wikilink:hover,
   .wikilink:hover {
-    color: #93c5fd;
+    color: #93c5fd !important;
     text-decoration: underline;
   }
 
+  [data-theme="light"] .ProseMirror .wikilink,
   [data-theme="light"] .wikilink {
-    color: #2563eb;
+    color: #2563eb !important;
   }
 
+  [data-theme="light"] .ProseMirror .wikilink:hover,
   [data-theme="light"] .wikilink:hover {
-    color: #1d4ed8;
+    color: #1d4ed8 !important;
   }
 
   /* Wikilink autocomplete popup */
