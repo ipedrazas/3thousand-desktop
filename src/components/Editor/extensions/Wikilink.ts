@@ -201,6 +201,71 @@ export function createWikilinkSuggestion(
         });
       };
 
+      const renderItems = (container: HTMLElement, linkItems: LinkTarget[]) => {
+        // Clear existing content
+        container.textContent = "";
+
+        if (linkItems.length === 0) {
+          const emptyDiv = document.createElement("div");
+          emptyDiv.className = "wikilink-popup-empty";
+          emptyDiv.textContent = "No matches found";
+          container.appendChild(emptyDiv);
+          return;
+        }
+
+        // Group items by type
+        const grouped = {
+          character: linkItems.filter((i) => i.targetType === "character"),
+          chapter: linkItems.filter((i) => i.targetType === "chapter"),
+          scene: linkItems.filter((i) => i.targetType === "scene"),
+          note: linkItems.filter((i) => i.targetType === "note"),
+        };
+
+        let globalIdx = 0;
+
+        const addGroup = (
+          groupItems: LinkTarget[],
+          groupLabel: string,
+          icon?: string,
+        ) => {
+          if (groupItems.length === 0) return;
+
+          const groupDiv = document.createElement("div");
+          groupDiv.className = "wikilink-popup-group";
+          groupDiv.textContent = groupLabel;
+          container.appendChild(groupDiv);
+
+          groupItems.forEach((item) => {
+            const itemDiv = document.createElement("div");
+            itemDiv.className = `wikilink-popup-item${globalIdx === 0 ? " selected" : ""}`;
+            itemDiv.setAttribute("data-index", globalIdx.toString());
+
+            if (icon) {
+              const iconSpan = document.createElement("span");
+              iconSpan.className = "wikilink-popup-icon";
+              iconSpan.textContent = icon;
+              itemDiv.appendChild(iconSpan);
+            } else {
+              // Character color indicator
+              const colorSpan = document.createElement("span");
+              colorSpan.className = "wikilink-popup-color";
+              colorSpan.style.backgroundColor = item.color || "#6366f1";
+              itemDiv.appendChild(colorSpan);
+            }
+
+            const nameText = document.createTextNode(item.displayName);
+            itemDiv.appendChild(nameText);
+            container.appendChild(itemDiv);
+            globalIdx++;
+          });
+        };
+
+        addGroup(grouped.character, "Characters");
+        addGroup(grouped.chapter, "Chapters", "📖");
+        addGroup(grouped.scene, "Scenes", "📄");
+        addGroup(grouped.note, "Notes", "📝");
+      };
+
       return {
         onStart: (props) => {
           // Clean up any existing popup first
@@ -211,67 +276,7 @@ export function createWikilinkSuggestion(
 
           popup = document.createElement("div");
           popup.className = "wikilink-popup";
-
-          // Group items by type
-          const grouped = {
-            character: items.filter((i) => i.targetType === "character"),
-            chapter: items.filter((i) => i.targetType === "chapter"),
-            scene: items.filter((i) => i.targetType === "scene"),
-            note: items.filter((i) => i.targetType === "note"),
-          };
-
-          let html = "";
-          let globalIdx = 0;
-
-          if (grouped.character.length > 0) {
-            html += '<div class="wikilink-popup-group">Characters</div>';
-            grouped.character.forEach((item) => {
-              html += `<div class="wikilink-popup-item${globalIdx === 0 ? " selected" : ""}" data-index="${globalIdx}">
-                <span class="wikilink-popup-color" style="background-color: ${item.color || "#6366f1"}"></span>
-                ${item.displayName}
-              </div>`;
-              globalIdx++;
-            });
-          }
-
-          if (grouped.chapter.length > 0) {
-            html += '<div class="wikilink-popup-group">Chapters</div>';
-            grouped.chapter.forEach((item) => {
-              html += `<div class="wikilink-popup-item${globalIdx === 0 ? " selected" : ""}" data-index="${globalIdx}">
-                <span class="wikilink-popup-icon">📖</span>
-                ${item.displayName}
-              </div>`;
-              globalIdx++;
-            });
-          }
-
-          if (grouped.scene.length > 0) {
-            html += '<div class="wikilink-popup-group">Scenes</div>';
-            grouped.scene.forEach((item) => {
-              html += `<div class="wikilink-popup-item${globalIdx === 0 ? " selected" : ""}" data-index="${globalIdx}">
-                <span class="wikilink-popup-icon">📄</span>
-                ${item.displayName}
-              </div>`;
-              globalIdx++;
-            });
-          }
-
-          if (grouped.note.length > 0) {
-            html += '<div class="wikilink-popup-group">Notes</div>';
-            grouped.note.forEach((item) => {
-              html += `<div class="wikilink-popup-item${globalIdx === 0 ? " selected" : ""}" data-index="${globalIdx}">
-                <span class="wikilink-popup-icon">📝</span>
-                ${item.displayName}
-              </div>`;
-              globalIdx++;
-            });
-          }
-
-          if (items.length === 0) {
-            html = '<div class="wikilink-popup-empty">No matches found</div>';
-          }
-
-          popup.innerHTML = html;
+          renderItems(popup, items);
 
           // Add click handlers
           popup.querySelectorAll(".wikilink-popup-item").forEach((el) => {
@@ -316,66 +321,7 @@ export function createWikilinkSuggestion(
 
           if (!popup) return;
 
-          // Rebuild content
-          const grouped = {
-            character: items.filter((i) => i.targetType === "character"),
-            chapter: items.filter((i) => i.targetType === "chapter"),
-            scene: items.filter((i) => i.targetType === "scene"),
-            note: items.filter((i) => i.targetType === "note"),
-          };
-
-          let html = "";
-          let globalIdx = 0;
-
-          if (grouped.character.length > 0) {
-            html += '<div class="wikilink-popup-group">Characters</div>';
-            grouped.character.forEach((item) => {
-              html += `<div class="wikilink-popup-item${globalIdx === 0 ? " selected" : ""}" data-index="${globalIdx}">
-                <span class="wikilink-popup-color" style="background-color: ${item.color || "#6366f1"}"></span>
-                ${item.displayName}
-              </div>`;
-              globalIdx++;
-            });
-          }
-
-          if (grouped.chapter.length > 0) {
-            html += '<div class="wikilink-popup-group">Chapters</div>';
-            grouped.chapter.forEach((item) => {
-              html += `<div class="wikilink-popup-item${globalIdx === 0 ? " selected" : ""}" data-index="${globalIdx}">
-                <span class="wikilink-popup-icon">📖</span>
-                ${item.displayName}
-              </div>`;
-              globalIdx++;
-            });
-          }
-
-          if (grouped.scene.length > 0) {
-            html += '<div class="wikilink-popup-group">Scenes</div>';
-            grouped.scene.forEach((item) => {
-              html += `<div class="wikilink-popup-item${globalIdx === 0 ? " selected" : ""}" data-index="${globalIdx}">
-                <span class="wikilink-popup-icon">📄</span>
-                ${item.displayName}
-              </div>`;
-              globalIdx++;
-            });
-          }
-
-          if (grouped.note.length > 0) {
-            html += '<div class="wikilink-popup-group">Notes</div>';
-            grouped.note.forEach((item) => {
-              html += `<div class="wikilink-popup-item${globalIdx === 0 ? " selected" : ""}" data-index="${globalIdx}">
-                <span class="wikilink-popup-icon">📝</span>
-                ${item.displayName}
-              </div>`;
-              globalIdx++;
-            });
-          }
-
-          if (items.length === 0) {
-            html = '<div class="wikilink-popup-empty">No matches found</div>';
-          }
-
-          popup.innerHTML = html;
+          renderItems(popup, items);
 
           // Re-add click handlers
           popup.querySelectorAll(".wikilink-popup-item").forEach((el) => {

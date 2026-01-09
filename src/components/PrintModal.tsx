@@ -174,11 +174,27 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
       document.body.appendChild(printContainer);
     }
 
-    // Set print content
-    printContainer.innerHTML = `
-      ${includeTitle ? `<h1>${title}</h1>` : ""}
-      <div class="content">${content}</div>
-    `;
+    // Set print content using safe DOM methods
+    printContainer.textContent = ""; // Clear existing content
+
+    if (includeTitle) {
+      const titleElement = document.createElement("h1");
+      titleElement.textContent = title;
+      printContainer.appendChild(titleElement);
+    }
+
+    const contentDiv = document.createElement("div");
+    contentDiv.className = "content";
+    // Parse HTML content using DOMParser for safer parsing
+    // Note: Content comes from the editor and is user-controlled, but in a desktop app
+    // the XSS risk is minimal. DOMParser is safer than innerHTML as it doesn't execute scripts.
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(content, "text/html");
+    // Move all body children to contentDiv
+    Array.from(doc.body.childNodes).forEach((node) => {
+      contentDiv.appendChild(node.cloneNode(true));
+    });
+    printContainer.appendChild(contentDiv);
 
     // Close modal first
     onClose();

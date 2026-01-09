@@ -102,21 +102,35 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
         });
       };
 
-      const renderItems = (emojiItems: EmojiItem[]): string => {
+      const renderItems = (container: HTMLElement, emojiItems: EmojiItem[]) => {
+        // Clear existing content
+        container.textContent = "";
+
         if (emojiItems.length === 0) {
-          return '<div class="emoji-popup-empty">No emojis found</div>';
+          const emptyDiv = document.createElement("div");
+          emptyDiv.className = "emoji-popup-empty";
+          emptyDiv.textContent = "No emojis found";
+          container.appendChild(emptyDiv);
+          return;
         }
 
-        return emojiItems
-          .map(
-            (item, idx) => `
-            <div class="emoji-popup-item${idx === selectedIndex ? " selected" : ""}" data-index="${idx}">
-              <span class="emoji-popup-emoji">${item.emoji}</span>
-              <span class="emoji-popup-shortcode">:${item.shortcode}:</span>
-            </div>
-          `,
-          )
-          .join("");
+        emojiItems.forEach((item, idx) => {
+          const itemDiv = document.createElement("div");
+          itemDiv.className = `emoji-popup-item${idx === selectedIndex ? " selected" : ""}`;
+          itemDiv.setAttribute("data-index", idx.toString());
+
+          const emojiSpan = document.createElement("span");
+          emojiSpan.className = "emoji-popup-emoji";
+          emojiSpan.textContent = item.emoji;
+
+          const shortcodeSpan = document.createElement("span");
+          shortcodeSpan.className = "emoji-popup-shortcode";
+          shortcodeSpan.textContent = `:${item.shortcode}:`;
+
+          itemDiv.appendChild(emojiSpan);
+          itemDiv.appendChild(shortcodeSpan);
+          container.appendChild(itemDiv);
+        });
       };
 
       return {
@@ -131,7 +145,7 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
 
           popup = document.createElement("div");
           popup.className = "emoji-popup";
-          popup.innerHTML = renderItems(items);
+          renderItems(popup, items);
 
           // Add click handlers
           popup.querySelectorAll(".emoji-popup-item").forEach((el) => {
@@ -189,7 +203,7 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
             return;
           }
 
-          popup.innerHTML = renderItems(items);
+          renderItems(popup, items);
 
           // Re-add click handlers
           popup.querySelectorAll(".emoji-popup-item").forEach((el) => {
