@@ -30,6 +30,9 @@ checks:
     - typescript:logging
     - node:logging
     - rust:logging
+    - node:coverage
+    - rust:coverage
+    - rust:deps
 
 # Execution options
 execution:

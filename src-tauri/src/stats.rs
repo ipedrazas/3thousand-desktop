@@ -50,12 +50,7 @@ fn today() -> String {
         month = i + 2;
     }
 
-    format!(
-        "{:04}-{:02}-{:02}",
-        years,
-        month.min(12),
-        day.clamp(1, 31)
-    )
+    format!("{:04}-{:02}-{:02}", years, month.min(12), day.clamp(1, 31))
 }
 
 /// Get stats for today
