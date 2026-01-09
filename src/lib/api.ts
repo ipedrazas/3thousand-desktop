@@ -36,7 +36,7 @@ export class ApiClient {
     ): Promise<Response> => {
       const headers: HeadersInit = {
         "Content-Type": "application/json",
-        ...options.headers,
+        ...(options.headers as Record<string, string> | undefined),
       };
 
       if (accessToken) {
@@ -62,14 +62,15 @@ export class ApiClient {
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw {
+      const error: ApiError = {
         status: response.status,
         message:
           errorText ?? `Request failed with status ${String(response.status)}`,
-      } as ApiError;
+      };
+      throw new Error(JSON.stringify(error));
     }
 
-    return response.json();
+    return (await response.json()) as T;
   }
 
   static async get<T>(endpoint: string): Promise<T> {

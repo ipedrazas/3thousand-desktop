@@ -23,8 +23,9 @@ export const Wikilink = Extension.create<WikilinkOptions>({
   addOptions() {
     return {
       linkTargets: [],
+      // eslint-disable-next-line @typescript-eslint/no-empty-function
       onNavigate: () => {},
-      onResolve: async () => null,
+      onResolve: () => Promise.resolve(null),
       suggestion: {
         char: "[[",
         allowSpaces: true,
@@ -82,7 +83,7 @@ export const Wikilink = Extension.create<WikilinkOptions>({
                       onNavigate(linkTarget);
                     }
                   })
-                  .catch((err) => {
+                  .catch((err: unknown) => {
                     console.error("Failed to resolve wikilink:", err);
                   });
                 return true;
@@ -175,7 +176,7 @@ export function createWikilinkSuggestion(
         .chain()
         .focus()
         .deleteRange(range)
-        .insertContent(`[[${props.displayName}]]`)
+        .insertContent(`[[${String(props.displayName)}]]`)
         .run();
     },
 
@@ -274,7 +275,7 @@ export function createWikilinkSuggestion(
         onStart: (props) => {
           // Clean up any existing popup first
           removePopup();
-          items = props.items;
+          items = props.items as LinkTarget[];
           selectedIndex = 0;
           commandFn = props.command;
 
@@ -319,7 +320,7 @@ export function createWikilinkSuggestion(
         },
 
         onUpdate: (props) => {
-          items = props.items;
+          items = props.items as LinkTarget[];
           selectedIndex = 0;
           commandFn = props.command;
 

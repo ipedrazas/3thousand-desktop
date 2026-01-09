@@ -205,7 +205,7 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
       const webview = getCurrentWebviewWindow();
       // @ts-expect-error - print() exists at runtime but not in types
       await webview.print();
-    } catch (err) {
+    } catch (err: unknown) {
       console.error("Tauri print failed:", err);
       // Fallback to window.print()
       try {

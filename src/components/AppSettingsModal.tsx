@@ -590,7 +590,8 @@ function DefaultsSettings({
 }
 
 function ShortcutsSettings() {
-  const isMac = navigator.platform.toUpperCase().includes("MAC");
+  // Use userAgent as platform is deprecated
+  const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
   const modKey = isMac ? "⌘" : "Ctrl";
 
   const shortcuts = [

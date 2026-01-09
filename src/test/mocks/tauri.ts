@@ -18,7 +18,9 @@ export const mockInvoke = vi.fn(
         const result = handler(args);
         return Promise.resolve(result);
       } catch (error) {
-        return Promise.reject(error);
+        return Promise.reject(
+          error instanceof Error ? error : new Error(String(error)),
+        );
       }
     }
     // Return empty/default values for common commands if no handler set

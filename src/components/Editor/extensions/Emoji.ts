@@ -68,12 +68,8 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
 
     command: ({ editor, range, props }) => {
       // Replace the :shortcode with the actual emoji
-      editor
-        .chain()
-        .focus()
-        .deleteRange(range)
-        .insertContent(props.emoji)
-        .run();
+      const emoji = props.emoji as string;
+      editor.chain().focus().deleteRange(range).insertContent(emoji).run();
     },
 
     render: () => {

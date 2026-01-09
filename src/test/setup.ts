@@ -49,6 +49,7 @@ vi.mock("@tauri-apps/api/path", () => ({
 // Mock @tauri-apps/api/webview
 vi.mock("@tauri-apps/api/webview", () => ({
   getCurrentWebview: vi.fn(() => ({
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
     onDragDropEvent: vi.fn(() => Promise.resolve(() => {})),
   })),
 }));

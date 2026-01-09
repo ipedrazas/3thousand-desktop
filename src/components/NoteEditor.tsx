@@ -155,7 +155,7 @@ export function NoteEditor({
           setIsLoading(false);
         }
       })
-      .catch((err) => {
+      .catch((err: unknown) => {
         if (!cancelled) {
           console.error("Failed to convert content:", err);
           setIsLoading(false);
@@ -177,7 +177,7 @@ export function NoteEditor({
           extension,
         });
         return relativePath;
-      } catch (err) {
+      } catch (err: unknown) {
         console.error("Failed to save image:", err);
         return null;
       }
@@ -290,7 +290,7 @@ export function NoteEditor({
                       .run();
                   }
                 })
-                .catch((err) => {
+                .catch((err: unknown) => {
                   console.error("Failed to handle image file:", err);
                 });
             }
@@ -326,7 +326,7 @@ export function NoteEditor({
                     .run();
                 }
               })
-              .catch((err) => {
+              .catch((err: unknown) => {
                 console.error("Failed to handle image file:", err);
               });
             return true;
