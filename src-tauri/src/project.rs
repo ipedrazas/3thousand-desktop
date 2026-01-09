@@ -400,7 +400,7 @@ pub fn list_chapters(project_path: String) -> Result<Vec<ChapterInfo>, String> {
                         has_scenes: true,
                         scenes,
                     });
-                } else if path.extension().map_or(false, |ext| ext == "md") {
+                } else if path.extension().is_some_and(|ext| ext == "md") {
                     // Flat chapter file
                     let content = fs::read_to_string(&path).unwrap_or_default();
                     let title = extract_title(&content, &filename);
@@ -455,7 +455,7 @@ pub fn create_scene(
         let content = format!("# {}\n\n", scene_title);
         fs::write(&scene_path, content).map_err(|e| e.to_string())?;
         Ok(scene_filename)
-    } else if chapter_path.extension().map_or(false, |ext| ext == "md") {
+    } else if chapter_path.extension().is_some_and(|ext| ext == "md") {
         // Flat file - convert to folder
         let existing_content = fs::read_to_string(&chapter_path).map_err(|e| e.to_string())?;
         let existing_title = extract_title(&existing_content, &chapter_filename);
@@ -726,7 +726,7 @@ fn list_scenes_in_folder(folder_path: &PathBuf) -> Vec<SceneInfo> {
         for (index, entry) in entries.enumerate() {
             if let Ok(entry) = entry {
                 let path = entry.path();
-                if path.extension().map_or(false, |ext| ext == "md") {
+                if path.extension().is_some_and(|ext| ext == "md") {
                     let filename = path
                         .file_name()
                         .unwrap_or_default()

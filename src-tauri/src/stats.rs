@@ -54,7 +54,7 @@ fn today() -> String {
         "{:04}-{:02}-{:02}",
         years,
         month.min(12),
-        day.max(1).min(31)
+        day.clamp(1, 31)
     )
 }
 

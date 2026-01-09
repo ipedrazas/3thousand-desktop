@@ -64,7 +64,7 @@ pub fn list_images(project_path: String) -> Result<Vec<String>, String> {
 
     for entry in entries.flatten() {
         if let Some(filename) = entry.file_name().to_str() {
-            let ext = filename.split('.').last().unwrap_or("").to_lowercase();
+            let ext = filename.split('.').next_back().unwrap_or("").to_lowercase();
             if ["png", "jpg", "jpeg", "gif", "webp", "svg"].contains(&ext.as_str()) {
                 images.push(format!("images/{}", filename));
             }

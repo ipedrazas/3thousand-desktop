@@ -133,11 +133,9 @@ pub async fn pull_stories(
             })
             .map_err(|e| e.to_string())?;
 
-        for row in rows {
-            if let Ok(meta) = row {
-                if let Some(ref remote_id) = meta.remote_id {
-                    existing_metadata.insert(remote_id.clone(), meta);
-                }
+        for meta in rows.flatten() {
+            if let Some(ref remote_id) = meta.remote_id {
+                existing_metadata.insert(remote_id.clone(), meta);
             }
         }
     }
@@ -366,10 +364,8 @@ pub fn get_sync_status(project_path: String) -> Result<Vec<SyncMetadata>, String
             })
             .map_err(|e| e.to_string())?;
 
-        for row in rows {
-            if let Ok(meta) = row {
-                metadata.insert(meta.chapter_filename.clone(), meta);
-            }
+        for meta in rows.flatten() {
+            metadata.insert(meta.chapter_filename.clone(), meta);
         }
     }
 
@@ -515,11 +511,9 @@ pub async fn pull_notes(
             })
             .map_err(|e| e.to_string())?;
 
-        for row in rows {
-            if let Ok(meta) = row {
-                if let Some(ref remote_id) = meta.remote_id {
-                    existing_by_remote.insert(remote_id.clone(), meta);
-                }
+        for meta in rows.flatten() {
+            if let Some(ref remote_id) = meta.remote_id {
+                existing_by_remote.insert(remote_id.clone(), meta);
             }
         }
     }
