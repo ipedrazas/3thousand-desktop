@@ -60,7 +60,7 @@ export function ObsidianEditor() {
     if (!isDirty) return;
 
     const timer = setTimeout(() => {
-      saveChapter();
+      void saveChapter();
     }, 2000);
 
     return () => {
@@ -73,7 +73,7 @@ export function ObsidianEditor() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "s") {
         e.preventDefault();
-        saveChapter();
+        void saveChapter();
       }
     };
 

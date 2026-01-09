@@ -496,7 +496,7 @@ export function ChapterList() {
   // Load sync status for cloud projects
   useEffect(() => {
     if (project?.config.is_cloud_project && project.path) {
-      loadSyncStatus(project.path);
+      void loadSyncStatus(project.path);
     }
   }, [project?.path, project?.config.is_cloud_project, loadSyncStatus]);
 

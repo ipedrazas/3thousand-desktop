@@ -59,7 +59,7 @@ export const useVersionsStore = create<VersionsState>((set, get) => ({
       const versions = await invoke<Version[]>("list_versions", {
         projectPath,
         chapterFilename,
-        sceneFilename: sceneFilename || null,
+        sceneFilename: sceneFilename ?? null,
       });
       set({ versions, isLoading: false });
     } catch (err) {
@@ -73,7 +73,7 @@ export const useVersionsStore = create<VersionsState>((set, get) => ({
       projectPath,
       chapterFilename,
       sceneFilename: sceneFilename || null,
-      label: label || null,
+      label: label ?? null,
     });
     set((state) => ({ versions: [version, ...state.versions] }));
     return version;

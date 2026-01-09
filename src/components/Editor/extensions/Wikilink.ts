@@ -49,7 +49,7 @@ export const Wikilink = Extension.create<WikilinkOptions>({
             doc.descendants((node, pos) => {
               if (!node.isText) return;
 
-              const text = node.text || "";
+              const text = node.text ?? "";
               let match;
               WIKILINK_REGEX.lastIndex = 0;
 
@@ -76,11 +76,15 @@ export const Wikilink = Extension.create<WikilinkOptions>({
               if (displayText) {
                 event.preventDefault();
                 // Resolve and navigate
-                onResolve(displayText).then((linkTarget) => {
-                  if (linkTarget) {
-                    onNavigate(linkTarget);
-                  }
-                });
+                void onResolve(displayText)
+                  .then((linkTarget) => {
+                    if (linkTarget) {
+                      onNavigate(linkTarget);
+                    }
+                  })
+                  .catch((err) => {
+                    console.error("Failed to resolve wikilink:", err);
+                  });
                 return true;
               }
             }
@@ -249,7 +253,7 @@ export function createWikilinkSuggestion(
               // Character color indicator
               const colorSpan = document.createElement("span");
               colorSpan.className = "wikilink-popup-color";
-              colorSpan.style.backgroundColor = item.color || "#6366f1";
+              colorSpan.style.backgroundColor = item.color ?? "#6366f1";
               itemDiv.appendChild(colorSpan);
             }
 
@@ -281,7 +285,7 @@ export function createWikilinkSuggestion(
           // Add click handlers
           popup.querySelectorAll(".wikilink-popup-item").forEach((el) => {
             el.addEventListener("click", () => {
-              const idx = parseInt(el.getAttribute("data-index") || "0", 10);
+              const idx = parseInt(el.getAttribute("data-index") ?? "0", 10);
               if (items[idx]) {
                 props.command(items[idx]);
               }
@@ -326,7 +330,7 @@ export function createWikilinkSuggestion(
           // Re-add click handlers
           popup.querySelectorAll(".wikilink-popup-item").forEach((el) => {
             el.addEventListener("click", () => {
-              const idx = parseInt(el.getAttribute("data-index") || "0", 10);
+              const idx = parseInt(el.getAttribute("data-index") ?? "0", 10);
               if (items[idx]) {
                 props.command(items[idx]);
               }

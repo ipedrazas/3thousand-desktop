@@ -18,7 +18,7 @@ export function PlotThreadList() {
 
   useEffect(() => {
     if (project) {
-      loadPlotThreads(project.path);
+      void loadPlotThreads(project.path);
     }
   }, [project]);
 

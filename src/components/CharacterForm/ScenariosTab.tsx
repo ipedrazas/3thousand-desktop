@@ -56,7 +56,7 @@ export function ScenariosTab({ characterId }: ScenariosTabProps) {
   // Local state for scenario responses
   const [responseData, setResponseData] = useState<Record<string, string>>({});
 
-  const characterScenarios = scenarios.get(characterId) || [];
+  const characterScenarios = scenarios.get(characterId) ?? [];
   const defaultScenarios = characterScenarios.filter(
     (s) => s.scenarioType === "default",
   );
@@ -81,7 +81,7 @@ export function ScenariosTab({ characterId }: ScenariosTabProps) {
         await updateScenario(
           project.path,
           id,
-          responseData[id] || "",
+          responseData[id] ?? "",
           characterId,
         );
       } catch (err) {
@@ -159,7 +159,7 @@ export function ScenariosTab({ characterId }: ScenariosTabProps) {
         {defaultScenarios.length > 0 ? (
           <div className="border border-neutral-800 rounded-lg overflow-hidden">
             {defaultScenarios.map((scenario) => {
-              const info = DEFAULT_SCENARIO_INFO[scenario.scenarioKey || ""];
+              const info = DEFAULT_SCENARIO_INFO[scenario.scenarioKey ?? ""];
               return (
                 <AccordionField
                   key={scenario.id}
@@ -167,10 +167,10 @@ export function ScenariosTab({ characterId }: ScenariosTabProps) {
                   label={scenario.scenarioTitle}
                   subtitle={info?.subtitle}
                   placeholder={
-                    info?.placeholder ||
+                    info?.placeholder ??
                     "Describe how they would react in this situation..."
                   }
-                  value={responseData[scenario.id] || ""}
+                  value={responseData[scenario.id] ?? ""}
                   onChange={(value) => {
                     handleResponseChange(scenario.id, value);
                   }}
@@ -207,7 +207,7 @@ export function ScenariosTab({ characterId }: ScenariosTabProps) {
                   id={scenario.id}
                   label={scenario.scenarioTitle}
                   placeholder="Describe how they would react in this situation..."
-                  value={responseData[scenario.id] || ""}
+                  value={responseData[scenario.id] ?? ""}
                   onChange={(value) => {
                     handleResponseChange(scenario.id, value);
                   }}

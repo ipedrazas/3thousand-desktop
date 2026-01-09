@@ -902,9 +902,9 @@ function AccountSettings({ isLoggedIn, user, onLogout }: AccountSettingsProps) {
   };
 
   if (isLoggedIn && user) {
-    const displayName = user.display_name || user.username || "User";
+    const displayName = user.display_name ?? user.username ?? "User";
     const initials =
-      displayName[0]?.toUpperCase() || user.email[0]?.toUpperCase() || "?";
+      displayName[0]?.toUpperCase() ?? user.email[0]?.toUpperCase() ?? "?";
 
     return (
       <div className="space-y-6">
@@ -1057,7 +1057,7 @@ function AboutSettings() {
         console.error("Failed to load app info:", err);
       }
     };
-    loadAppInfo();
+    void loadAppInfo();
   }, []);
 
   const handleFeedback = async () => {

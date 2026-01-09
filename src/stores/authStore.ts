@@ -53,7 +53,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       });
 
       // Create cloud project after successful login
-      const userName = auth.user.display_name || auth.user.username || "User";
+      const userName = auth.user.display_name ?? auth.user.username ?? "User";
       try {
         const projectPath = await invoke<string>("create_cloud_project", {
           userId: auth.user.id,
@@ -174,7 +174,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       }
 
       // Create it
-      const userName = user.display_name || user.username || "User";
+      const userName = user.display_name ?? user.username ?? "User";
       const projectPath = await invoke<string>("create_cloud_project", {
         userId: user.id,
         userName,

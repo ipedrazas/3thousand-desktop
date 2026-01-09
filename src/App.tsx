@@ -56,7 +56,7 @@ function App() {
   // Initialize settings and auth on app load
   useEffect(() => {
     initializeSettings();
-    initializeAuth();
+    void initializeAuth();
   }, []);
 
   // Splash screen timer

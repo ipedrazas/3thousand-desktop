@@ -73,7 +73,7 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
       if (note) {
         // For rich text: if content is plain text, wrap in paragraph
         // Otherwise use as-is (HTML content)
-        let noteContent = note.content || "";
+        let noteContent = note.content ?? "";
 
         // If old plain text format (has title separate), convert to HTML
         if (!noteContent.includes("<") && note.title) {
@@ -167,7 +167,7 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "s") {
         e.preventDefault();
-        handleSave();
+        void handleSave();
       }
     };
 
@@ -182,7 +182,7 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
     if (isNew || !isDirty || !noteId) return;
 
     const timer = setTimeout(() => {
-      handleSave();
+      void handleSave();
     }, 2000);
 
     return () => {
@@ -314,7 +314,7 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
           <NoteEditor
             content={content}
             onChange={handleContentChange}
-            projectPath={project?.path || ""}
+            projectPath={project?.path ?? ""}
             placeholder="Start with a heading for your note title..."
             autoFocus={isNew}
           />

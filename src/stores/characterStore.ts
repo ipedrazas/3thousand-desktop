@@ -399,7 +399,7 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
     const sample = toVoiceSample(rustSample);
     // Update in store
     set((state) => {
-      const currentSamples = state.voiceSamples.get(characterId) || [];
+      const currentSamples = state.voiceSamples.get(characterId) ?? [];
       const existingIndex = currentSamples.findIndex(
         (s) => s.emotion === emotion,
       );
@@ -447,7 +447,7 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
     );
     const newPattern = toVerbalPattern(rustPattern);
     set((state) => {
-      const currentPatterns = state.verbalPatterns.get(characterId) || [];
+      const currentPatterns = state.verbalPatterns.get(characterId) ?? [];
       const newMap = new Map(state.verbalPatterns);
       newMap.set(characterId, [...currentPatterns, newPattern]);
       return { verbalPatterns: newMap };
@@ -458,7 +458,7 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
   deleteVerbalPattern: async (projectPath, id, characterId) => {
     await invoke("delete_verbal_pattern", { projectPath, id });
     set((state) => {
-      const currentPatterns = state.verbalPatterns.get(characterId) || [];
+      const currentPatterns = state.verbalPatterns.get(characterId) ?? [];
       const newMap = new Map(state.verbalPatterns);
       newMap.set(
         characterId,
@@ -501,7 +501,7 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
     });
     const scenario = toScenario(rustScenario);
     set((state) => {
-      const currentScenarios = state.scenarios.get(characterId) || [];
+      const currentScenarios = state.scenarios.get(characterId) ?? [];
       const newMap = new Map(state.scenarios);
       newMap.set(characterId, [...currentScenarios, scenario]);
       return { scenarios: newMap };
@@ -512,7 +512,7 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
   deleteScenario: async (projectPath, id, characterId) => {
     await invoke("delete_scenario", { projectPath, id });
     set((state) => {
-      const currentScenarios = state.scenarios.get(characterId) || [];
+      const currentScenarios = state.scenarios.get(characterId) ?? [];
       const newMap = new Map(state.scenarios);
       newMap.set(
         characterId,

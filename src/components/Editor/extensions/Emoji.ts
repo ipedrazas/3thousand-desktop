@@ -150,7 +150,7 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
           // Add click handlers
           popup.querySelectorAll(".emoji-popup-item").forEach((el) => {
             el.addEventListener("click", () => {
-              const idx = parseInt(el.getAttribute("data-index") || "0", 10);
+              const idx = parseInt(el.getAttribute("data-index") ?? "0", 10);
               if (items[idx]) {
                 props.command(items[idx]);
               }
@@ -208,7 +208,7 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
           // Re-add click handlers
           popup.querySelectorAll(".emoji-popup-item").forEach((el) => {
             el.addEventListener("click", () => {
-              const idx = parseInt(el.getAttribute("data-index") || "0", 10);
+              const idx = parseInt(el.getAttribute("data-index") ?? "0", 10);
               if (items[idx]) {
                 props.command(items[idx]);
               }
@@ -274,6 +274,6 @@ export function createEmojiInputRegex(): RegExp {
 export function replaceEmojiShortcodes(text: string): string {
   return text.replace(/:([a-z0-9_]+):/gi, (match, shortcode) => {
     const emoji = emojiMap.get(shortcode.toLowerCase());
-    return emoji || match;
+    return emoji ?? match;
   });
 }

@@ -139,7 +139,7 @@ export function Sidebar() {
   };
 
   const handleManuscriptLabelDoubleClick = () => {
-    setManuscriptLabelValue(project?.config.manuscript_label || "Manuscript");
+    setManuscriptLabelValue(project?.config.manuscript_label ?? "Manuscript");
     setIsEditingManuscriptLabel(true);
   };
 
@@ -173,7 +173,7 @@ export function Sidebar() {
     );
   }
 
-  const manuscriptLabel = project.config.manuscript_label || "Manuscript";
+  const manuscriptLabel = project.config.manuscript_label ?? "Manuscript";
 
   return (
     <aside

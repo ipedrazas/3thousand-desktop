@@ -54,7 +54,7 @@ export function CellExpandModal({ cellKey, onClose }: CellExpandModalProps) {
       onClose();
     } else if ((e.metaKey || e.ctrlKey) && e.key === "s") {
       e.preventDefault();
-      handleSave();
+      void handleSave();
     }
   };
 

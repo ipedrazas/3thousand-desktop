@@ -32,7 +32,7 @@ export function PlotGrid() {
   // Load grid data on mount
   useEffect(() => {
     if (project) {
-      loadPlotGrid(project.path);
+      void loadPlotGrid(project.path);
     }
   }, [project, loadPlotGrid]);
 
@@ -46,7 +46,7 @@ export function PlotGrid() {
   const getRowLabel = useCallback(
     (row: (typeof rows)[0]) => {
       if (row.row_type === "manual") {
-        return row.label || "Untitled";
+        return row.label ?? "Untitled";
       }
       if (
         row.row_type === "scene" &&
@@ -61,14 +61,14 @@ export function PlotGrid() {
           (s) => s.filename === row.scene_filename,
         );
         const sceneTitle =
-          scene?.title || row.scene_filename || "Unknown Scene";
+          scene?.title ?? row.scene_filename ?? "Unknown Scene";
         const chapterTitle =
-          chapter?.title || row.chapter_filename || "Unknown Chapter";
+          chapter?.title ?? row.chapter_filename ?? "Unknown Chapter";
         return `${chapterTitle} › ${sceneTitle}`;
       }
       // Find chapter by filename
       const chapter = chapters.find((c) => c.filename === row.chapter_filename);
-      return chapter?.title || row.chapter_filename || "Unknown Chapter";
+      return chapter?.title ?? row.chapter_filename ?? "Unknown Chapter";
     },
     [chapters],
   );

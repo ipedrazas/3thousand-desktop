@@ -33,7 +33,7 @@ function getMimeType(ext: string): string {
     webp: "image/webp",
     svg: "image/svg+xml",
   };
-  return types[ext.toLowerCase()] || "image/png";
+  return types[ext.toLowerCase()] ?? "image/png";
 }
 
 // Convert relative image paths to data URLs for display
@@ -51,7 +51,7 @@ async function convertToDisplayContent(
   for (const match of matches) {
     const relativePath = match[1];
     const fullPath = `${projectPath}/${relativePath}`;
-    const ext = relativePath.split(".").pop() || "png";
+    const ext = relativePath.split(".").pop() ?? "png";
 
     try {
       const fileData = await readFile(fullPath);
@@ -94,7 +94,7 @@ export function NoteEditor({
   // Load link targets when project changes
   useEffect(() => {
     if (projectPath) {
-      loadLinkTargets(projectPath);
+      void loadLinkTargets(projectPath);
     }
   }, [projectPath, loadLinkTargets]);
 
@@ -106,12 +106,16 @@ export function NoteEditor({
           showCharacter(target.targetId);
           break;
         case "chapter":
-          loadChapter(projectPath, target.targetId);
+          void loadChapter(projectPath, target.targetId);
           showEditor();
           break;
         case "scene":
           if (target.targetSceneId) {
-            loadChapter(projectPath, target.targetId, target.targetSceneId);
+            void loadChapter(
+              projectPath,
+              target.targetId,
+              target.targetSceneId,
+            );
             showEditor();
           }
           break;
@@ -144,12 +148,19 @@ export function NoteEditor({
     let cancelled = false;
     setIsLoading(true);
 
-    convertToDisplayContent(content, projectPath).then((result) => {
-      if (!cancelled) {
-        setDisplayContent(result);
-        setIsLoading(false);
-      }
-    });
+    void convertToDisplayContent(content, projectPath)
+      .then((result) => {
+        if (!cancelled) {
+          setDisplayContent(result);
+          setIsLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          console.error("Failed to convert content:", err);
+          setIsLoading(false);
+        }
+      });
 
     return () => {
       cancelled = true;
@@ -261,23 +272,27 @@ export function NoteEditor({
             event.preventDefault();
             const file = item.getAsFile();
             if (file) {
-              handleImageFile(file).then((result) => {
-                if (result && editor) {
-                  const [dataUrl, relativePath] = result.split("|");
-                  // Insert with data-path attribute for storage conversion
-                  editor
-                    .chain()
-                    .focus()
-                    .insertContent({
-                      type: "image",
-                      attrs: {
-                        src: dataUrl,
-                        "data-path": relativePath,
-                      },
-                    })
-                    .run();
-                }
-              });
+              void handleImageFile(file)
+                .then((result) => {
+                  if (result && editor) {
+                    const [dataUrl, relativePath] = result.split("|");
+                    // Insert with data-path attribute for storage conversion
+                    editor
+                      .chain()
+                      .focus()
+                      .insertContent({
+                        type: "image",
+                        attrs: {
+                          src: dataUrl,
+                          "data-path": relativePath,
+                        },
+                      })
+                      .run();
+                  }
+                })
+                .catch((err) => {
+                  console.error("Failed to handle image file:", err);
+                });
             }
             return true;
           }
@@ -294,22 +309,26 @@ export function NoteEditor({
           const file = files[0];
           if (file.type.startsWith("image/")) {
             event.preventDefault();
-            handleImageFile(file).then((result) => {
-              if (result && editor) {
-                const [dataUrl, relativePath] = result.split("|");
-                editor
-                  .chain()
-                  .focus()
-                  .insertContent({
-                    type: "image",
-                    attrs: {
-                      src: dataUrl,
-                      "data-path": relativePath,
-                    },
-                  })
-                  .run();
-              }
-            });
+            void handleImageFile(file)
+              .then((result) => {
+                if (result && editor) {
+                  const [dataUrl, relativePath] = result.split("|");
+                  editor
+                    .chain()
+                    .focus()
+                    .insertContent({
+                      type: "image",
+                      attrs: {
+                        src: dataUrl,
+                        "data-path": relativePath,
+                      },
+                    })
+                    .run();
+                }
+              })
+              .catch((err) => {
+                console.error("Failed to handle image file:", err);
+              });
             return true;
           }
         }
@@ -339,7 +358,7 @@ export function NoteEditor({
           if (!paths || paths.length === 0) return;
 
           const filePath = paths[0];
-          const ext = filePath.split(".").pop()?.toLowerCase() || "";
+          const ext = filePath.split(".").pop()?.toLowerCase() ?? "";
 
           if (["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(ext)) {
             try {
@@ -369,7 +388,7 @@ export function NoteEditor({
       });
     };
 
-    setupDragDrop();
+    void setupDragDrop();
 
     return () => {
       if (unlisten) unlisten();
@@ -397,7 +416,7 @@ export function NoteEditor({
         const fileData = await readFile(selected);
 
         // Determine extension
-        const ext = selected.split(".").pop()?.toLowerCase() || "png";
+        const ext = selected.split(".").pop()?.toLowerCase() ?? "png";
 
         // Convert to base64
         const base64 = btoa(String.fromCharCode(...fileData));

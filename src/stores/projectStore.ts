@@ -78,7 +78,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const appData = await appDataDir();
       await invoke("add_recent_project", { appDataDir: appData, name, path });
 
-      const firstChapter = chapters[0]?.filename || null;
+      const firstChapter = chapters[0]?.filename ?? null;
       set({
         project: { path, config },
         chapters,
@@ -115,7 +115,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         path,
       });
 
-      const firstChapter = chapters[0]?.filename || null;
+      const firstChapter = chapters[0]?.filename ?? null;
       set({
         project: { path, config },
         chapters,
@@ -323,7 +323,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       if (selectedSceneId === sceneFilename) {
         const { chapters } = get();
         const chapter = chapters.find((c) => c.filename === chapterFilename);
-        set({ selectedSceneId: chapter?.scenes[0]?.filename || null });
+        set({ selectedSceneId: chapter?.scenes[0]?.filename ?? null });
       }
     } catch (err) {
       console.error("Failed to delete scene:", err);

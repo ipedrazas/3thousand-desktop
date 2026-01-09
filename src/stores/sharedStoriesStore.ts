@@ -62,7 +62,7 @@ export const useSharedStoriesStore = create<SharedStoriesState>((set, get) => ({
     }
 
     const story = get().stories.find((s) => s.id === storyId);
-    set({ selectedStoryId: storyId, selectedStory: story || null });
+    set({ selectedStoryId: storyId, selectedStory: story ?? null });
 
     // If story not in list, fetch it
     if (!story) {

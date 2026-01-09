@@ -80,10 +80,10 @@ export function AddColumnModal({ onClose }: AddColumnModalProps) {
       onClose();
     } else if ((e.metaKey || e.ctrlKey) && e.key === "s") {
       e.preventDefault();
-      handleSave();
+      void handleSave();
     } else if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      handleSave();
+      void handleSave();
     }
   };
 

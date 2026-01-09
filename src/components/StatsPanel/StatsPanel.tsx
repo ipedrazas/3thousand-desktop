@@ -121,8 +121,8 @@ export function StatsPanel() {
   const lastWordCountRef = useRef<number>(0);
 
   // Daily goal (from persisted stats or settings default)
-  const dailyGoal = todayStats?.goal || dailyWordGoal;
-  const todayWords = todayStats?.words_written || 0;
+  const dailyGoal = todayStats?.goal ?? dailyWordGoal;
+  const todayWords = todayStats?.words_written ?? 0;
 
   // Calculate total word count from all chapters
   const totalWords = chapters.reduce((sum, ch) => sum + ch.word_count, 0);
@@ -130,7 +130,7 @@ export function StatsPanel() {
   // Load today's stats when project opens
   useEffect(() => {
     if (project) {
-      loadTodayStats(project.path);
+      void loadTodayStats(project.path);
     }
   }, [project]);
 
@@ -152,7 +152,11 @@ export function StatsPanel() {
   // Load versions when chapter/scene changes
   useEffect(() => {
     if (project && currentChapterFilename) {
-      loadVersions(project.path, currentChapterFilename, currentSceneFilename);
+      void loadVersions(
+        project.path,
+        currentChapterFilename,
+        currentSceneFilename,
+      );
     } else {
       clearVersions();
     }
@@ -187,7 +191,7 @@ export function StatsPanel() {
       }
     };
 
-    loadBacklinks();
+    void loadBacklinks();
   }, [
     project,
     currentChapterFilename,
@@ -221,7 +225,7 @@ export function StatsPanel() {
     if (diff > 0) {
       lastWordCountRef.current = wordCount;
       // Add the new words to today's total
-      addWords(project.path, diff);
+      void addWords(project.path, diff);
     } else if (diff < 0) {
       // Words were deleted, just update the reference
       lastWordCountRef.current = wordCount;

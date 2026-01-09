@@ -52,7 +52,7 @@ export function SplitEditor() {
     if (!isDirty) return;
 
     const timer = setTimeout(() => {
-      saveChapter();
+      void saveChapter();
     }, 2000);
 
     return () => {
@@ -65,7 +65,7 @@ export function SplitEditor() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "s") {
         e.preventDefault();
-        saveChapter();
+        void saveChapter();
       }
     };
 

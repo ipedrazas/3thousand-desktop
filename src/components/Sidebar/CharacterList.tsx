@@ -16,7 +16,7 @@ export function CharacterList() {
 
   useEffect(() => {
     if (project) {
-      loadCharacters(project.path);
+      void loadCharacters(project.path);
     }
   }, [project]);
 

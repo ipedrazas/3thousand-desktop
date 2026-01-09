@@ -52,7 +52,7 @@ export function ContributionsGrid({
       const dateStr = d.toISOString().split("T")[0];
       currentWeek.push({
         date: dateStr,
-        stats: statsMap.get(dateStr) || null,
+        stats: statsMap.get(dateStr) ?? null,
       });
 
       if (currentWeek.length === 7) {
@@ -74,7 +74,7 @@ export function ContributionsGrid({
       return "bg-neutral-700/50";
     }
 
-    const goal = stats.goal || dailyGoal;
+    const goal = stats.goal ?? dailyGoal;
     const percentage = (stats.words_written / goal) * 100;
 
     if (percentage < 100) return "bg-green-900/70";
@@ -98,8 +98,8 @@ export function ContributionsGrid({
     const rect = e.currentTarget.getBoundingClientRect();
     setTooltip({
       date: day.date,
-      words: day.stats?.words_written || 0,
-      goal: day.stats?.goal || dailyGoal,
+      words: day.stats?.words_written ?? 0,
+      goal: day.stats?.goal ?? dailyGoal,
       x: rect.left + rect.width / 2,
       y: rect.top,
     });

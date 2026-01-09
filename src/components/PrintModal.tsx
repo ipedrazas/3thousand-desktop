@@ -154,10 +154,10 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
       const scene = chapter.scenes.find(
         (s) => s.filename === currentSceneFilename,
       );
-      return scene?.title || "Untitled Scene";
+      return scene?.title ?? "Untitled Scene";
     }
 
-    return chapter.title || "Untitled Chapter";
+    return chapter.title ?? "Untitled Chapter";
   }, [currentChapterFilename, currentSceneFilename, chapters]);
 
   const title = getCurrentTitle();

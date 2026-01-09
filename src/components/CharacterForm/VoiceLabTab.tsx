@@ -127,8 +127,8 @@ export function VoiceLabTab({ characterId }: VoiceLabTabProps) {
     nervous: "",
   });
 
-  const samples = voiceSamples.get(characterId) || [];
-  const patterns = verbalPatterns.get(characterId) || [];
+  const samples = voiceSamples.get(characterId) ?? [];
+  const patterns = verbalPatterns.get(characterId) ?? [];
 
   // Load samples into local state
   useEffect(() => {

@@ -48,10 +48,10 @@ export function GridCell({ rowId, columnId }: GridCellProps) {
       setIsEditing(false);
     } else if ((e.metaKey || e.ctrlKey) && e.key === "s") {
       e.preventDefault();
-      handleSave();
+      void handleSave();
     } else if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      handleSave();
+      void handleSave();
     }
   };
 

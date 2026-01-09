@@ -11,7 +11,7 @@ export function NoteList() {
 
   useEffect(() => {
     if (project) {
-      loadNotes(project.path);
+      void loadNotes(project.path);
     }
   }, [project]);
 

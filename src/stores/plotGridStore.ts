@@ -259,7 +259,7 @@ export const usePlotGridStore = create<PlotGridState>((set, get) => ({
     const cell = get().cells.find(
       (c) => c.row_id === rowId && c.column_id === columnId,
     );
-    return cell?.content || "";
+    return cell?.content ?? "";
   },
 
   setExpandedCell: (cellKey) => {

@@ -33,7 +33,7 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
       const appData = await appDataDir();
       await loadRecentProjects(appData);
     };
-    loadRecent();
+    void loadRecent();
   }, [loadRecentProjects]);
 
   // Pre-fill author name when showing new project form

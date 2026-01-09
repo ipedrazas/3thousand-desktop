@@ -8,7 +8,7 @@ export function SharedStoriesList() {
   const { showSharedStory, currentView, selectedItemId } = useViewStore();
 
   useEffect(() => {
-    loadSharedStories();
+    void loadSharedStories();
   }, [loadSharedStories]);
 
   const handleSelectStory = (storyId: string) => {
