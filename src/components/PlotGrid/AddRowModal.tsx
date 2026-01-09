@@ -51,7 +51,7 @@ export function AddRowModal({ onClose }: AddRowModalProps) {
   const selectedChapterObj = chapters.find(
     (c) => c.filename === selectedChapter,
   );
-  const chapterScenes = selectedChapterObj?.scenes || [];
+  const chapterScenes = selectedChapterObj?.scenes ?? [];
 
   const handleSave = async () => {
     if (!project) return;

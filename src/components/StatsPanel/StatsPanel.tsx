@@ -146,7 +146,7 @@ export function StatsPanel() {
         await loadStatsRange(project.path, 365);
       }
     };
-    loadStats();
+    void loadStats();
   }, [project, statsScope]);
 
   // Load versions when chapter/scene changes
@@ -284,7 +284,7 @@ export function StatsPanel() {
 
   const handleGoalKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
-      handleGoalSave();
+      void handleGoalSave();
     } else if (e.key === "Escape") {
       setIsEditingGoal(false);
     }

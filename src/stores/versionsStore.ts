@@ -72,7 +72,7 @@ export const useVersionsStore = create<VersionsState>((set, get) => ({
     const version = await invoke<Version>("create_version", {
       projectPath,
       chapterFilename,
-      sceneFilename: sceneFilename || null,
+      sceneFilename: sceneFilename ?? null,
       label: label ?? null,
     });
     set((state) => ({ versions: [version, ...state.versions] }));

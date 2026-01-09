@@ -57,13 +57,14 @@ export function PlotGrid() {
         const chapter = chapters.find(
           (c) => c.filename === row.chapter_filename,
         );
-        const scene = chapter?.scenes?.find(
+        if (!chapter) return "Unknown";
+        const scene = chapter.scenes.find(
           (s) => s.filename === row.scene_filename,
         );
         const sceneTitle =
           scene?.title ?? row.scene_filename ?? "Unknown Scene";
         const chapterTitle =
-          chapter?.title ?? row.chapter_filename ?? "Unknown Chapter";
+          chapter.title ?? row.chapter_filename ?? "Unknown Chapter";
         return `${chapterTitle} › ${sceneTitle}`;
       }
       // Find chapter by filename

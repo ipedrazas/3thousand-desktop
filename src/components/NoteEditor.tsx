@@ -41,7 +41,7 @@ async function convertToDisplayContent(
   content: string,
   projectPath: string,
 ): Promise<string> {
-  if (!content?.includes('src="images/')) return content;
+  if (!content.includes('src="images/')) return content;
 
   // Find all image paths
   const imgRegex = /src="(images\/[^"]+)"/g;

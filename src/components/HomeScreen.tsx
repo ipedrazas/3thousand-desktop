@@ -155,9 +155,9 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
         </div>
 
         {/* Error display */}
-        {(error || localError) && (
+        {(error ?? localError) && (
           <div className="mb-6 p-3 bg-red-900/50 border border-red-700 rounded-lg text-red-200 text-sm">
-            {error || localError}
+            {error ?? localError}
           </div>
         )}
 
@@ -167,7 +167,7 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
             className="space-y-4"
             onSubmit={(e) => {
               e.preventDefault();
-              handleCreateProject();
+              void handleCreateProject();
             }}
           >
             <div>

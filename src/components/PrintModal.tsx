@@ -150,13 +150,14 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
     const chapter = chapters.find((c) => c.filename === currentChapterFilename);
     if (!chapter) return "Untitled";
 
-    if (currentSceneFilename && chapter.scenes) {
+    if (currentSceneFilename) {
       const scene = chapter.scenes.find(
         (s) => s.filename === currentSceneFilename,
       );
       return scene?.title ?? "Untitled Scene";
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     return chapter.title ?? "Untitled Chapter";
   }, [currentChapterFilename, currentSceneFilename, chapters]);
 
@@ -219,7 +220,7 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
     if (e.key === "Escape") {
       onClose();
     } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-      handlePrint();
+      void handlePrint();
     }
   };
 
