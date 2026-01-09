@@ -155,7 +155,7 @@ export function StatsPanel() {
       void loadVersions(
         project.path,
         currentChapterFilename,
-        currentSceneFilename,
+        currentSceneFilename ?? null,
       );
     } else {
       clearVersions();
@@ -264,13 +264,13 @@ export function StatsPanel() {
   }, [timerDuration, isTimerRunning]);
 
   const formatTime = (mins: number, secs: number) => {
-    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
   };
 
   const progressPercent = Math.min((todayWords / dailyGoal) * 100, 100);
 
   const handleGoalEdit = () => {
-    setGoalInput(String(dailyGoal));
+    setGoalInput(dailyGoal.toString());
     setIsEditingGoal(true);
   };
 
@@ -291,7 +291,7 @@ export function StatsPanel() {
   };
 
   const handleTimerEdit = () => {
-    setTimerInput(String(timerDuration));
+    setTimerInput(timerDuration.toString());
     setIsEditingTimer(true);
   };
 
@@ -317,7 +317,7 @@ export function StatsPanel() {
   // Current timer editing (double-click on display)
   const handleCurrentTimerEdit = () => {
     setIsTimerRunning(false);
-    setCurrentTimerInput(String(timerMinutes));
+    setCurrentTimerInput(timerMinutes.toString());
     setIsEditingCurrentTimer(true);
   };
 
@@ -364,7 +364,7 @@ export function StatsPanel() {
         versionId,
       );
       // Update editor content
-      const html = await toHTML(content);
+      const html = toHTML(content);
       setContent(html);
       setExpandedVersionId(null);
     } catch (err) {
@@ -392,13 +392,13 @@ export function StatsPanel() {
     const seconds = Math.floor(Date.now() / 1000) - timestamp;
     if (seconds < 60) return "just now";
     const minutes = Math.floor(seconds / 60);
-    if (minutes < 60) return `${String(minutes)}m ago`;
+    if (minutes < 60) return `${minutes.toString()}m ago`;
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${String(hours)}h ago`;
+    if (hours < 24) return `${hours.toString()}h ago`;
     const days = Math.floor(hours / 24);
-    if (days < 7) return `${String(days)}d ago`;
+    if (days < 7) return `${days.toString()}d ago`;
     const weeks = Math.floor(days / 7);
-    return `${String(weeks)}w ago`;
+    return `${weeks.toString()}w ago`;
   };
 
   // Sync handler
@@ -441,17 +441,17 @@ export function StatsPanel() {
         <div className="mt-4 flex flex-col items-center gap-3">
           <div
             className="text-xs text-neutral-500 writing-mode-vertical"
-            title={`Daily: ${String(todayWords)}/${String(dailyGoal)}`}
+            title={`Daily: ${todayWords.toString()}/${dailyGoal.toString()}`}
           >
             <div
               className="w-1.5 h-16 bg-neutral-700 rounded-full overflow-hidden"
-              title={`${String(Math.round(progressPercent))}% of daily goal`}
+              title={`${Math.round(progressPercent).toString()}% of daily goal`}
             >
               <div
                 className={`w-full transition-all duration-300 ${
                   progressPercent >= 100 ? "bg-green-500" : "bg-blue-500"
                 }`}
-                style={{ height: `${String(progressPercent)}%` }}
+                style={{ height: `${progressPercent.toString()}%` }}
               />
             </div>
           </div>
@@ -541,7 +541,7 @@ export function StatsPanel() {
               className={`h-full transition-all duration-300 ${
                 progressPercent >= 100 ? "bg-green-500" : "bg-blue-500"
               }`}
-              style={{ width: `${String(progressPercent)}%` }}
+              style={{ width: `${progressPercent.toString()}%` }}
             />
           </div>
           {progressPercent >= 100 && (

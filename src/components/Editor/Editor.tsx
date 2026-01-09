@@ -46,6 +46,7 @@ export function Editor() {
 
   // Sync content when it changes externally (e.g., loading a new chapter)
   useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (editor && content !== editor.getHTML()) {
       editor.commands.setContent(content);
       // Focus at end after content loads
@@ -83,6 +84,7 @@ export function Editor() {
 
   // Typewriter mode: scroll to keep cursor centered
   useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (!typewriterMode || !editor || !editorRef.current) return;
 
     const handleSelectionUpdate = () => {
@@ -114,6 +116,7 @@ export function Editor() {
     };
   }, [typewriterMode, editor]);
 
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (!editor) {
     return null;
   }

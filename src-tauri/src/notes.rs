@@ -189,3 +189,290 @@ pub fn list_note_categories(project_path: String) -> Result<Vec<String>, String>
 
     Ok(categories)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn setup_test_project() -> (tempfile::TempDir, String) {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let path = temp_dir.path().to_string_lossy().to_string();
+        // Initialize database
+        let db_path = temp_dir.path().join("database.sqlite");
+        init_database(&db_path).unwrap();
+        (temp_dir, path)
+    }
+
+    #[test]
+    fn test_create_note() {
+        let (_temp, path) = setup_test_project();
+
+        let input = CreateNoteInput {
+            title: "Research Notes".to_string(),
+            content: Some("Important findings here.".to_string()),
+            category: Some("Research".to_string()),
+        };
+
+        let note = create_note(path, input).unwrap();
+
+        assert_eq!(note.title, "Research Notes");
+        assert_eq!(note.content, "Important findings here.");
+        assert_eq!(note.category, "Research");
+        assert!(!note.id.is_empty());
+    }
+
+    #[test]
+    fn test_create_note_with_defaults() {
+        let (_temp, path) = setup_test_project();
+
+        let input = CreateNoteInput {
+            title: "Quick Note".to_string(),
+            content: None,
+            category: None,
+        };
+
+        let note = create_note(path, input).unwrap();
+
+        assert_eq!(note.title, "Quick Note");
+        assert_eq!(note.content, "");
+        assert_eq!(note.category, "General");
+    }
+
+    #[test]
+    fn test_list_notes() {
+        let (_temp, path) = setup_test_project();
+
+        // Create multiple notes
+        for title in ["Note A", "Note B", "Note C"] {
+            create_note(
+                path.clone(),
+                CreateNoteInput {
+                    title: title.to_string(),
+                    content: None,
+                    category: None,
+                },
+            )
+            .unwrap();
+        }
+
+        let notes = list_notes(path).unwrap();
+        assert_eq!(notes.len(), 3);
+    }
+
+    #[test]
+    fn test_get_note() {
+        let (_temp, path) = setup_test_project();
+
+        let created = create_note(
+            path.clone(),
+            CreateNoteInput {
+                title: "Test Note".to_string(),
+                content: Some("Content".to_string()),
+                category: None,
+            },
+        )
+        .unwrap();
+
+        let fetched = get_note(path, created.id.clone()).unwrap();
+
+        assert_eq!(fetched.id, created.id);
+        assert_eq!(fetched.title, "Test Note");
+        assert_eq!(fetched.content, "Content");
+    }
+
+    #[test]
+    fn test_update_note() {
+        let (_temp, path) = setup_test_project();
+
+        let note = create_note(
+            path.clone(),
+            CreateNoteInput {
+                title: "Original".to_string(),
+                content: Some("Old content".to_string()),
+                category: Some("General".to_string()),
+            },
+        )
+        .unwrap();
+
+        // Small delay to ensure different timestamp
+        std::thread::sleep(std::time::Duration::from_millis(10));
+
+        let updated = update_note(
+            path.clone(),
+            note.id.clone(),
+            Some("Updated Title".to_string()),
+            Some("New content".to_string()),
+            Some("Research".to_string()),
+        )
+        .unwrap();
+
+        assert_eq!(updated.title, "Updated Title");
+        assert_eq!(updated.content, "New content");
+        assert_eq!(updated.category, "Research");
+        assert!(updated.updated_at >= note.updated_at);
+    }
+
+    #[test]
+    fn test_update_note_partial() {
+        let (_temp, path) = setup_test_project();
+
+        let note = create_note(
+            path.clone(),
+            CreateNoteInput {
+                title: "Original".to_string(),
+                content: Some("Original content".to_string()),
+                category: Some("General".to_string()),
+            },
+        )
+        .unwrap();
+
+        // Only update title
+        let updated = update_note(
+            path.clone(),
+            note.id.clone(),
+            Some("New Title".to_string()),
+            None, // Keep content
+            None, // Keep category
+        )
+        .unwrap();
+
+        assert_eq!(updated.title, "New Title");
+        assert_eq!(updated.content, "Original content"); // Preserved
+        assert_eq!(updated.category, "General"); // Preserved
+    }
+
+    #[test]
+    fn test_delete_note() {
+        let (_temp, path) = setup_test_project();
+
+        let note = create_note(
+            path.clone(),
+            CreateNoteInput {
+                title: "To Delete".to_string(),
+                content: None,
+                category: None,
+            },
+        )
+        .unwrap();
+
+        assert_eq!(list_notes(path.clone()).unwrap().len(), 1);
+
+        delete_note(path.clone(), note.id).unwrap();
+
+        assert_eq!(list_notes(path).unwrap().len(), 0);
+    }
+
+    #[test]
+    fn test_list_notes_by_category() {
+        let (_temp, path) = setup_test_project();
+
+        // Create notes in different categories
+        create_note(
+            path.clone(),
+            CreateNoteInput {
+                title: "Research 1".to_string(),
+                content: None,
+                category: Some("Research".to_string()),
+            },
+        )
+        .unwrap();
+
+        create_note(
+            path.clone(),
+            CreateNoteInput {
+                title: "Research 2".to_string(),
+                content: None,
+                category: Some("Research".to_string()),
+            },
+        )
+        .unwrap();
+
+        create_note(
+            path.clone(),
+            CreateNoteInput {
+                title: "General Note".to_string(),
+                content: None,
+                category: Some("General".to_string()),
+            },
+        )
+        .unwrap();
+
+        let research_notes = list_notes_by_category(path.clone(), "Research".to_string()).unwrap();
+        assert_eq!(research_notes.len(), 2);
+
+        let general_notes = list_notes_by_category(path, "General".to_string()).unwrap();
+        assert_eq!(general_notes.len(), 1);
+    }
+
+    #[test]
+    fn test_list_note_categories() {
+        let (_temp, path) = setup_test_project();
+
+        // Create notes in different categories
+        for (title, category) in [
+            ("Note 1", "Research"),
+            ("Note 2", "Characters"),
+            ("Note 3", "World Building"),
+            ("Note 4", "Research"), // Duplicate category
+        ] {
+            create_note(
+                path.clone(),
+                CreateNoteInput {
+                    title: title.to_string(),
+                    content: None,
+                    category: Some(category.to_string()),
+                },
+            )
+            .unwrap();
+        }
+
+        let categories = list_note_categories(path).unwrap();
+
+        // Should be unique and sorted
+        assert_eq!(categories.len(), 3);
+        assert_eq!(categories[0], "Characters");
+        assert_eq!(categories[1], "Research");
+        assert_eq!(categories[2], "World Building");
+    }
+
+    #[test]
+    fn test_notes_ordered_by_updated_at() {
+        let (_temp, path) = setup_test_project();
+
+        let note1 = create_note(
+            path.clone(),
+            CreateNoteInput {
+                title: "First".to_string(),
+                content: None,
+                category: None,
+            },
+        )
+        .unwrap();
+
+        let _note2 = create_note(
+            path.clone(),
+            CreateNoteInput {
+                title: "Second".to_string(),
+                content: None,
+                category: None,
+            },
+        )
+        .unwrap();
+
+        // Update first note to make it most recent
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        update_note(
+            path.clone(),
+            note1.id,
+            Some("Updated First".to_string()),
+            None,
+            None,
+        )
+        .unwrap();
+
+        let notes = list_notes(path).unwrap();
+
+        // Most recently updated should be first
+        assert_eq!(notes[0].title, "Updated First");
+    }
+}

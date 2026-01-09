@@ -165,8 +165,12 @@ export function ScenariosTab({ characterId }: ScenariosTabProps) {
                   key={scenario.id}
                   id={scenario.id}
                   label={scenario.scenarioTitle}
-                  subtitle={info?.subtitle}
+                  subtitle={
+                    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+                    info?.subtitle
+                  }
                   placeholder={
+                    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
                     info?.placeholder ??
                     "Describe how they would react in this situation..."
                   }

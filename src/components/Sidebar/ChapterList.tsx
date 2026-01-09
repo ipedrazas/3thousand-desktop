@@ -585,6 +585,7 @@ export function ChapterList() {
 
     if (editingItem.type === "chapter") {
       await renameChapter(editingItem.chapterFilename, editValue.trim());
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     } else if (editingItem.type === "scene" && editingItem.sceneFilename) {
       await renameScene(
         editingItem.chapterFilename,
@@ -732,7 +733,9 @@ export function ChapterList() {
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
-        onDragEnd={handleChapterDragEnd}
+        onDragEnd={(e) => {
+          void handleChapterDragEnd(e);
+        }}
       >
         <SortableContext
           items={chapters.map((c) => c.filename)}
@@ -754,7 +757,9 @@ export function ChapterList() {
                 }
                 editValue={editValue}
                 inputRef={inputRef}
-                onSelect={() => handleSelectChapter(chapter)}
+                onSelect={() => {
+                  void handleSelectChapter(chapter);
+                }}
                 onDoubleClick={() => {
                   handleDoubleClickChapter(chapter);
                 }}
@@ -768,7 +773,9 @@ export function ChapterList() {
                   handleDeleteChapter(chapter);
                 }}
                 onEditChange={setEditValue}
-                onEditSave={handleSaveRename}
+                onEditSave={() => {
+                  void handleSaveRename();
+                }}
                 onEditKeyDown={handleKeyDown}
                 syncStatus={
                   chapterSyncStatus as
@@ -781,7 +788,9 @@ export function ChapterList() {
                 isPublishing={publishingChapter === chapter.filename}
                 onPublish={
                   isCloudProject
-                    ? () => handlePublishChapter(chapter.filename)
+                    ? () => {
+                        void handlePublishChapter(chapter.filename);
+                      }
                     : undefined
                 }
               >
@@ -792,9 +801,9 @@ export function ChapterList() {
                       <DndContext
                         sensors={sensors}
                         collisionDetection={closestCenter}
-                        onDragEnd={(e) =>
-                          handleSceneDragEnd(chapter.filename, e)
-                        }
+                        onDragEnd={(e) => {
+                          void handleSceneDragEnd(chapter.filename, e);
+                        }}
                       >
                         <SortableContext
                           items={chapter.scenes.map((s) => s.filename)}
@@ -814,7 +823,9 @@ export function ChapterList() {
                               }
                               editValue={editValue}
                               inputRef={inputRef}
-                              onSelect={() => handleSelectScene(chapter, scene)}
+                              onSelect={() => {
+                                void handleSelectScene(chapter, scene);
+                              }}
                               onDoubleClick={() => {
                                 handleDoubleClickScene(chapter, scene);
                               }}
@@ -822,7 +833,9 @@ export function ChapterList() {
                                 handleDeleteScene(chapter, scene);
                               }}
                               onEditChange={setEditValue}
-                              onEditSave={handleSaveRename}
+                              onEditSave={() => {
+                                void handleSaveRename();
+                              }}
                               onEditKeyDown={handleKeyDown}
                             />
                           ))}
@@ -889,7 +902,9 @@ export function ChapterList() {
                         onChange={(e) => {
                           setNewSceneTitle(e.target.value);
                         }}
-                        onBlur={handleSaveNewScene}
+                        onBlur={() => {
+                          void handleSaveNewScene();
+                        }}
                         onKeyDown={handleNewSceneKeyDown}
                         placeholder="New scene title..."
                         className="flex-1 bg-neutral-900 border border-neutral-600 rounded px-1 py-0.5 text-sm text-neutral-100 focus:outline-none focus:border-blue-500"
@@ -933,7 +948,9 @@ export function ChapterList() {
                 Cancel
               </button>
               <button
-                onClick={confirmDelete}
+                onClick={() => {
+                  void confirmDelete();
+                }}
                 className="px-3 py-1.5 text-sm bg-red-600 text-white rounded hover:bg-red-500 transition-colors"
               >
                 Delete

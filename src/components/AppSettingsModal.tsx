@@ -904,9 +904,13 @@ function AccountSettings({ isLoggedIn, user, onLogout }: AccountSettingsProps) {
 
   if (isLoggedIn && user) {
     const displayName = user.display_name ?? user.username;
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    const initials =
-      displayName[0]?.toUpperCase() ?? user.email[0]?.toUpperCase() ?? "?";
+    const firstChar = displayName[0];
+    const emailFirstChar = user.email[0];
+    const initials = firstChar
+      ? firstChar.toUpperCase()
+      : emailFirstChar
+        ? emailFirstChar.toUpperCase()
+        : "?";
 
     return (
       <div className="space-y-6">

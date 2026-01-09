@@ -209,3 +209,152 @@ pub fn get_global_stats_range(app_data_dir: String, days: i32) -> Result<Vec<Dai
 
     Ok(result)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn setup_test_project() -> (tempfile::TempDir, String) {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let path = temp_dir.path().to_string_lossy().to_string();
+        // Initialize database
+        let db_path = temp_dir.path().join("database.sqlite");
+        init_database(&db_path).unwrap();
+        (temp_dir, path)
+    }
+
+    #[test]
+    fn test_today_format() {
+        let date = today();
+        // Should be in YYYY-MM-DD format
+        assert_eq!(date.len(), 10);
+        assert_eq!(&date[4..5], "-");
+        assert_eq!(&date[7..8], "-");
+
+        // Year should be reasonable
+        let year: i32 = date[0..4].parse().unwrap();
+        assert!(year >= 2024);
+        assert!(year <= 2100);
+    }
+
+    #[test]
+    fn test_get_today_stats_default() {
+        let (_temp, path) = setup_test_project();
+
+        let stats = get_today_stats(path).unwrap();
+
+        assert_eq!(stats.words_written, 0);
+        assert_eq!(stats.goal, 500); // Default goal
+        assert!(!stats.date.is_empty());
+    }
+
+    #[test]
+    fn test_add_words_today() {
+        let (_temp, path) = setup_test_project();
+
+        // Add some words
+        let stats = add_words_today(path.clone(), 100).unwrap();
+        assert_eq!(stats.words_written, 100);
+
+        // Add more words
+        let stats = add_words_today(path.clone(), 50).unwrap();
+        assert_eq!(stats.words_written, 150);
+
+        // Verify with get
+        let stats = get_today_stats(path).unwrap();
+        assert_eq!(stats.words_written, 150);
+    }
+
+    #[test]
+    fn test_set_words_today() {
+        let (_temp, path) = setup_test_project();
+
+        // Set initial count
+        let stats = set_words_today(path.clone(), 500).unwrap();
+        assert_eq!(stats.words_written, 500);
+
+        // Override with new count
+        let stats = set_words_today(path.clone(), 200).unwrap();
+        assert_eq!(stats.words_written, 200);
+    }
+
+    #[test]
+    fn test_set_daily_goal() {
+        let (_temp, path) = setup_test_project();
+
+        set_daily_goal(path.clone(), 1000).unwrap();
+
+        let stats = get_today_stats(path).unwrap();
+        assert_eq!(stats.goal, 1000);
+    }
+
+    #[test]
+    fn test_get_stats_range() {
+        let (_temp, path) = setup_test_project();
+
+        // Add some words to create a record for today
+        add_words_today(path.clone(), 250).unwrap();
+
+        // Get last 7 days
+        let stats = get_stats_range(path, 7).unwrap();
+
+        // Should have at least today's entry
+        assert!(!stats.is_empty());
+        assert!(stats.iter().any(|s| s.words_written == 250));
+    }
+
+    #[test]
+    fn test_stats_range_empty() {
+        let (_temp, path) = setup_test_project();
+
+        // No stats recorded yet
+        let stats = get_stats_range(path, 7).unwrap();
+        assert!(stats.is_empty());
+    }
+
+    #[test]
+    fn test_add_and_set_words_interaction() {
+        let (_temp, path) = setup_test_project();
+
+        // Add words first
+        add_words_today(path.clone(), 100).unwrap();
+
+        // Set overwrites
+        set_words_today(path.clone(), 50).unwrap();
+
+        let stats = get_today_stats(path.clone()).unwrap();
+        assert_eq!(stats.words_written, 50);
+
+        // Add on top of set
+        add_words_today(path.clone(), 25).unwrap();
+
+        let stats = get_today_stats(path).unwrap();
+        assert_eq!(stats.words_written, 75);
+    }
+
+    #[test]
+    fn test_goal_persists_across_word_updates() {
+        let (_temp, path) = setup_test_project();
+
+        // Set goal first
+        set_daily_goal(path.clone(), 1500).unwrap();
+
+        // Add words
+        add_words_today(path.clone(), 100).unwrap();
+
+        // Goal should still be 1500
+        let stats = get_today_stats(path).unwrap();
+        assert_eq!(stats.goal, 1500);
+        assert_eq!(stats.words_written, 100);
+    }
+
+    #[test]
+    fn test_stats_date_is_today() {
+        let (_temp, path) = setup_test_project();
+
+        add_words_today(path.clone(), 50).unwrap();
+
+        let stats = get_today_stats(path).unwrap();
+        assert_eq!(stats.date, today());
+    }
+}

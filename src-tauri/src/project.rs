@@ -1068,3 +1068,397 @@ pub fn update_version_label(
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_extract_title_from_folder_name_basic() {
+        assert_eq!(
+            extract_title_from_folder_name("001-chapter-one"),
+            "Chapter One"
+        );
+        assert_eq!(
+            extract_title_from_folder_name("002-the-beginning"),
+            "The Beginning"
+        );
+        assert_eq!(
+            extract_title_from_folder_name("042-the-final-battle"),
+            "The Final Battle"
+        );
+    }
+
+    #[test]
+    fn test_extract_title_from_folder_name_single_word() {
+        assert_eq!(extract_title_from_folder_name("001-prologue"), "Prologue");
+        assert_eq!(extract_title_from_folder_name("999-epilogue"), "Epilogue");
+    }
+
+    #[test]
+    fn test_extract_title_from_folder_name_no_prefix() {
+        // Edge case: no numeric prefix
+        assert_eq!(extract_title_from_folder_name("chapter-one"), "One");
+    }
+
+    #[test]
+    fn test_extract_title_from_markdown_heading() {
+        let content = "# My Chapter Title\n\nSome content here.";
+        assert_eq!(
+            extract_title(content, "001-fallback.md"),
+            "My Chapter Title"
+        );
+    }
+
+    #[test]
+    fn test_extract_title_from_markdown_with_extra_content() {
+        let content = "# The Beginning\n\n## Section One\n\nContent here.";
+        assert_eq!(extract_title(content, "001-fallback.md"), "The Beginning");
+    }
+
+    #[test]
+    fn test_extract_title_fallback_to_filename() {
+        let content = "No heading in this content.";
+        assert_eq!(
+            extract_title(content, "001-the-beginning.md"),
+            "The Beginning"
+        );
+    }
+
+    #[test]
+    fn test_extract_title_empty_content() {
+        assert_eq!(extract_title("", "001-chapter-one.md"), "Chapter One");
+    }
+
+    #[test]
+    fn test_extract_title_h2_not_used() {
+        let content = "## This is h2\n\nSome text";
+        assert_eq!(extract_title(content, "001-fallback.md"), "Fallback");
+    }
+
+    #[test]
+    fn test_chrono_lite_now_returns_number() {
+        let result = chrono_lite_now();
+        // Should be a string of digits
+        assert!(!result.is_empty());
+        assert!(result.chars().all(|c| c.is_ascii_digit()));
+    }
+
+    #[test]
+    fn test_chrono_lite_now_reasonable_value() {
+        let result = chrono_lite_now();
+        let ts: u64 = result.parse().unwrap();
+        // Should be after 2020 and before 2050
+        assert!(ts > 1577836800);
+        assert!(ts < 2524608000);
+    }
+
+    #[test]
+    fn test_get_versions_dir_flat_chapter() {
+        let path = get_versions_dir("/project", "001-chapter.md", None);
+        assert!(path.to_string_lossy().contains(".versions"));
+        assert!(path.to_string_lossy().contains("001-chapter"));
+    }
+
+    #[test]
+    fn test_get_versions_dir_scene_in_chapter() {
+        let path = get_versions_dir("/project", "001-chapter", Some("001-scene.md"));
+        assert!(path.to_string_lossy().contains(".versions"));
+        assert!(path.to_string_lossy().contains("001-scene"));
+    }
+
+    #[test]
+    fn test_get_content_path_flat_chapter() {
+        let path = get_content_path("/project", "001-chapter.md", None);
+        assert!(path.to_string_lossy().ends_with("001-chapter.md"));
+    }
+
+    #[test]
+    fn test_get_content_path_scene() {
+        let path = get_content_path("/project", "001-chapter", Some("002-scene.md"));
+        assert!(path.to_string_lossy().contains("001-chapter"));
+        assert!(path.to_string_lossy().ends_with("002-scene.md"));
+    }
+
+    // ============ Integration Tests ============
+
+    #[test]
+    fn test_create_project_creates_structure() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+
+        let result = create_project(
+            path_str.clone(),
+            "Test Novel".to_string(),
+            "Author".to_string(),
+        );
+        assert!(result.is_ok());
+
+        // Verify structure
+        assert!(project_path.join("project.json").exists());
+        assert!(project_path.join("chapters").exists());
+        assert!(project_path.join("chapters/001-chapter-one.md").exists());
+    }
+
+    #[test]
+    fn test_open_project_reads_config() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+
+        create_project(
+            path_str.clone(),
+            "My Novel".to_string(),
+            "Jane Doe".to_string(),
+        )
+        .unwrap();
+        let config = open_project(path_str).unwrap();
+
+        assert_eq!(config.name, "My Novel");
+        assert_eq!(config.author, "Jane Doe");
+    }
+
+    #[test]
+    fn test_list_chapters_returns_initial_chapter() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+        let chapters = list_chapters(path_str).unwrap();
+
+        assert_eq!(chapters.len(), 1);
+        assert_eq!(chapters[0].filename, "001-chapter-one.md");
+        assert_eq!(chapters[0].title, "Chapter One");
+    }
+
+    #[test]
+    fn test_save_and_read_chapter() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+
+        // Save new chapter
+        save_chapter(
+            path_str.clone(),
+            "002-second-chapter.md".to_string(),
+            "# The Second Chapter\n\nContent here.".to_string(),
+        )
+        .unwrap();
+
+        // Read it back
+        let content = read_chapter(path_str.clone(), "002-second-chapter.md".to_string()).unwrap();
+        assert!(content.contains("The Second Chapter"));
+        assert!(content.contains("Content here"));
+
+        // Verify it appears in list
+        let chapters = list_chapters(path_str).unwrap();
+        assert_eq!(chapters.len(), 2);
+    }
+
+    #[test]
+    fn test_rename_chapter() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+
+        let new_filename = rename_chapter(
+            path_str.clone(),
+            "001-chapter-one.md".to_string(),
+            "The Beginning".to_string(),
+        )
+        .unwrap();
+
+        assert!(new_filename.contains("the-beginning"));
+
+        let chapters = list_chapters(path_str).unwrap();
+        assert_eq!(chapters[0].title, "The Beginning");
+    }
+
+    #[test]
+    fn test_delete_chapter() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+
+        // Add a second chapter first
+        save_chapter(
+            path_str.clone(),
+            "002-second.md".to_string(),
+            "# Second".to_string(),
+        )
+        .unwrap();
+
+        let chapters = list_chapters(path_str.clone()).unwrap();
+        assert_eq!(chapters.len(), 2);
+
+        // Delete first chapter
+        delete_chapter(path_str.clone(), "001-chapter-one.md".to_string()).unwrap();
+
+        let chapters = list_chapters(path_str).unwrap();
+        assert_eq!(chapters.len(), 1);
+        assert_eq!(chapters[0].filename, "002-second.md");
+    }
+
+    #[test]
+    fn test_create_scene_converts_chapter_to_folder() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+
+        // Create a scene in chapter 1
+        let scene_filename = create_scene(
+            path_str.clone(),
+            "001-chapter-one.md".to_string(),
+            "Opening Scene".to_string(),
+        )
+        .unwrap();
+
+        assert!(scene_filename.contains("opening-scene"));
+
+        // Verify chapter is now a folder
+        let chapters = list_chapters(path_str).unwrap();
+        assert!(chapters[0].has_scenes);
+        assert!(!chapters[0].scenes.is_empty());
+    }
+
+    #[test]
+    fn test_load_and_save_scene() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+
+        // Create scene
+        let scene_filename = create_scene(
+            path_str.clone(),
+            "001-chapter-one.md".to_string(),
+            "First Scene".to_string(),
+        )
+        .unwrap();
+
+        // Save content
+        save_scene(
+            path_str.clone(),
+            "001-chapter-one".to_string(),
+            scene_filename.clone(),
+            "# First Scene\n\nScene content here.".to_string(),
+        )
+        .unwrap();
+
+        // Load and verify
+        let content = load_scene(path_str, "001-chapter-one".to_string(), scene_filename).unwrap();
+
+        assert!(content.contains("Scene content here"));
+    }
+
+    #[test]
+    fn test_reorder_chapters() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+
+        // Create more chapters
+        save_chapter(
+            path_str.clone(),
+            "002-second.md".to_string(),
+            "# Second Chapter".to_string(),
+        )
+        .unwrap();
+        save_chapter(
+            path_str.clone(),
+            "003-third.md".to_string(),
+            "# Third Chapter".to_string(),
+        )
+        .unwrap();
+
+        // Reorder: third, first, second
+        let new_order = reorder_chapters(
+            path_str.clone(),
+            vec![
+                "003-third.md".to_string(),
+                "001-chapter-one.md".to_string(),
+                "002-second.md".to_string(),
+            ],
+        )
+        .unwrap();
+
+        // Verify new filenames have correct prefixes
+        assert!(new_order[0].starts_with("001-"));
+        assert!(new_order[1].starts_with("002-"));
+        assert!(new_order[2].starts_with("003-"));
+
+        // Verify order in list
+        let chapters = list_chapters(path_str).unwrap();
+        assert_eq!(chapters[0].title, "Third Chapter");
+    }
+
+    #[test]
+    fn test_create_and_list_versions() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+
+        // Create a version
+        let version = create_version(
+            path_str.clone(),
+            "001-chapter-one.md".to_string(),
+            None,
+            Some("Draft 1".to_string()),
+        )
+        .unwrap();
+
+        assert_eq!(version.version_number, 1);
+        assert_eq!(version.label, Some("Draft 1".to_string()));
+
+        // List versions
+        let versions =
+            list_versions(path_str.clone(), "001-chapter-one.md".to_string(), None).unwrap();
+
+        assert_eq!(versions.len(), 1);
+        assert_eq!(versions[0].id, version.id);
+    }
+
+    #[test]
+    fn test_update_project_config() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+
+        // Update config
+        let updated = ProjectConfig {
+            name: "Updated Name".to_string(),
+            author: "New Author".to_string(),
+            created_at: "123456".to_string(),
+            daily_goal: 1000,
+            manuscript_label: Some("My Book".to_string()),
+            is_cloud_project: None,
+            remote_user_id: None,
+        };
+
+        update_project_config(path_str.clone(), updated).unwrap();
+
+        // Verify
+        let config = open_project(path_str).unwrap();
+        assert_eq!(config.name, "Updated Name");
+        assert_eq!(config.author, "New Author");
+        assert_eq!(config.daily_goal, 1000);
+        assert_eq!(config.manuscript_label, Some("My Book".to_string()));
+    }
+}

@@ -204,6 +204,7 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
     try {
       const webview = getCurrentWebviewWindow();
       // @ts-expect-error - print() exists at runtime but not in types
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-call
       await webview.print();
     } catch (err: unknown) {
       console.error("Tauri print failed:", err);
@@ -318,6 +319,7 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
                     <p className="text-sm text-neutral-200 truncate">{title}</p>
                     <p className="text-xs text-neutral-500">
                       {currentSceneFilename ? "Scene" : "Chapter"}
+                      {/* eslint-disable-next-line @typescript-eslint/no-unnecessary-condition */}
                       {project?.config?.name && ` from ${project.config.name}`}
                     </p>
                   </div>

@@ -73,7 +73,7 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
       if (note) {
         // For rich text: if content is plain text, wrap in paragraph
         // Otherwise use as-is (HTML content)
-        let noteContent = note.content ?? "";
+        let noteContent = note.content;
 
         // If old plain text format (has title separate), convert to HTML
         if (!noteContent.includes("<") && note.title) {

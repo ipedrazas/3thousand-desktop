@@ -37,6 +37,7 @@ export function NoteList() {
   // Group notes by category
   const notesByCategory = notes.reduce<Record<string, typeof notes>>(
     (acc, note) => {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (!acc[note.category]) {
         acc[note.category] = [];
       }

@@ -30,6 +30,7 @@ export function SyncStatusBadge({ status, size = "sm" }: SyncStatusBadgeProps) {
   };
 
   const config = statusConfig[status];
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (!config) return null;
 
   return (
@@ -74,6 +75,7 @@ export function SyncStatusLabel({ status }: SyncStatusLabelProps) {
   };
 
   const config = statusConfig[status];
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (!config) return null;
 
   return (

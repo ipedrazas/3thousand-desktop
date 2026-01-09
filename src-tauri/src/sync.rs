@@ -759,3 +759,122 @@ pub fn get_notes_sync_status(project_path: String) -> Result<Vec<NoteSyncMetadat
 
     Ok(results)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_calculate_content_hash_consistency() {
+        let hash1 = calculate_content_hash("test content");
+        let hash2 = calculate_content_hash("test content");
+        assert_eq!(hash1, hash2, "Same content should produce same hash");
+    }
+
+    #[test]
+    fn test_calculate_content_hash_different_content() {
+        let hash1 = calculate_content_hash("content a");
+        let hash2 = calculate_content_hash("content b");
+        assert_ne!(
+            hash1, hash2,
+            "Different content should produce different hash"
+        );
+    }
+
+    #[test]
+    fn test_calculate_content_hash_empty_string() {
+        let hash = calculate_content_hash("");
+        assert!(
+            !hash.is_empty(),
+            "Empty content should still produce a hash"
+        );
+    }
+
+    #[test]
+    fn test_calculate_content_hash_whitespace_matters() {
+        let hash1 = calculate_content_hash("hello world");
+        let hash2 = calculate_content_hash("hello  world");
+        assert_ne!(hash1, hash2, "Whitespace differences should affect hash");
+    }
+
+    #[test]
+    fn test_slugify_basic() {
+        assert_eq!(slugify("My Great Chapter"), "my-great-chapter");
+        assert_eq!(slugify("Hello World"), "hello-world");
+    }
+
+    #[test]
+    fn test_slugify_special_characters() {
+        assert_eq!(slugify("Chapter #1!"), "chapter-1");
+        assert_eq!(slugify("What's Next?"), "what-s-next");
+        assert_eq!(slugify("Hello, World!"), "hello-world");
+    }
+
+    #[test]
+    fn test_slugify_extra_spaces() {
+        assert_eq!(slugify("  spaces  everywhere  "), "spaces-everywhere");
+        assert_eq!(slugify("multiple   spaces"), "multiple-spaces");
+    }
+
+    #[test]
+    fn test_slugify_numbers() {
+        assert_eq!(slugify("Chapter 1"), "chapter-1");
+        assert_eq!(slugify("2024 Year Review"), "2024-year-review");
+    }
+
+    #[test]
+    fn test_slugify_already_lowercase() {
+        assert_eq!(slugify("already lowercase"), "already-lowercase");
+    }
+
+    #[test]
+    fn test_slugify_single_word() {
+        assert_eq!(slugify("Prologue"), "prologue");
+        assert_eq!(slugify("EPILOGUE"), "epilogue");
+    }
+
+    #[test]
+    fn test_get_next_chapter_number_empty_dir() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let chapters_dir = temp_dir.path().to_path_buf();
+
+        // Empty directory should return 1
+        assert_eq!(get_next_chapter_number(&chapters_dir), 1);
+    }
+
+    #[test]
+    fn test_get_next_chapter_number_with_chapters() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let chapters_dir = temp_dir.path().to_path_buf();
+
+        // Create some chapter files
+        fs::write(chapters_dir.join("001-first.md"), "content").unwrap();
+        fs::write(chapters_dir.join("002-second.md"), "content").unwrap();
+        fs::write(chapters_dir.join("005-fifth.md"), "content").unwrap();
+
+        // Should return max + 1 = 6
+        assert_eq!(get_next_chapter_number(&chapters_dir), 6);
+    }
+
+    #[test]
+    fn test_get_next_chapter_number_ignores_non_numeric() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let chapters_dir = temp_dir.path().to_path_buf();
+
+        // Create files with and without numeric prefixes
+        fs::write(chapters_dir.join("003-chapter.md"), "content").unwrap();
+        fs::write(chapters_dir.join("readme.txt"), "content").unwrap();
+        fs::write(chapters_dir.join("notes"), "content").unwrap();
+
+        // Should only consider numeric prefixes
+        assert_eq!(get_next_chapter_number(&chapters_dir), 4);
+    }
+
+    #[test]
+    fn test_get_next_chapter_number_nonexistent_dir() {
+        let nonexistent = PathBuf::from("/nonexistent/path/that/does/not/exist");
+
+        // Non-existent directory should return 1 (graceful handling)
+        assert_eq!(get_next_chapter_number(&nonexistent), 1);
+    }
+}

@@ -61,10 +61,10 @@ export function PlotGrid() {
         const scene = chapter.scenes.find(
           (s) => s.filename === row.scene_filename,
         );
-        const sceneTitle =
-          scene?.title ?? row.scene_filename ?? "Unknown Scene";
-        const chapterTitle =
-          chapter.title ?? row.chapter_filename ?? "Unknown Chapter";
+        const sceneTitle = scene
+          ? scene.title
+          : row.scene_filename || "Unknown Scene";
+        const chapterTitle = chapter.title;
         return `${chapterTitle} › ${sceneTitle}`;
       }
       // Find chapter by filename
@@ -282,7 +282,7 @@ export function PlotGrid() {
                           setDragOverRowId(row.id);
                         }
                       }}
-                      onDrop={async (e) => {
+                      onDrop={(e) => {
                         e.preventDefault();
                         const draggedId = e.dataTransfer.getData("text/plain");
                         if (draggedId && draggedId !== row.id && project) {
@@ -296,7 +296,7 @@ export function PlotGrid() {
                             const newOrder = [...sortedRowIds];
                             newOrder.splice(draggedIndex, 1);
                             newOrder.splice(targetIndex, 0, draggedId);
-                            await reorderRows(project.path, newOrder);
+                            void reorderRows(project.path, newOrder);
                           }
                         }
                         setDraggedRowId(null);

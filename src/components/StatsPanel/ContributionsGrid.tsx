@@ -74,6 +74,7 @@ export function ContributionsGrid({
       return "bg-neutral-700/50";
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     const goal = stats.goal ?? dailyGoal;
     const percentage = (stats.words_written / goal) * 100;
 

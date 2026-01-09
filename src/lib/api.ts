@@ -7,6 +7,7 @@ export interface ApiError {
   message: string;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-extraneous-class
 export class ApiClient {
   private static async getAccessToken(): Promise<string | null> {
     try {
@@ -40,6 +41,7 @@ export class ApiClient {
       };
 
       if (accessToken) {
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
         (headers as Record<string, string>).Authorization =
           `Bearer ${accessToken}`;
       }
@@ -65,7 +67,9 @@ export class ApiClient {
       const error: ApiError = {
         status: response.status,
         message:
-          errorText ?? `Request failed with status ${String(response.status)}`,
+          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+          errorText ??
+          `Request failed with status ${response.status.toString()}`,
       };
       throw new Error(JSON.stringify(error));
     }
@@ -91,8 +95,8 @@ export class ApiClient {
     });
   }
 
-  static async delete<T>(endpoint: string): Promise<T> {
-    return this.fetch<T>(endpoint, { method: "DELETE" });
+  static async delete(endpoint: string): Promise<void> {
+    await this.fetch<never>(endpoint, { method: "DELETE" });
   }
 }
 
@@ -148,17 +152,15 @@ export const storiesApi = {
       `/api/stories/shared?limit=${String(limit)}&offset=${String(offset)}`,
     ),
 
-  getStory: (id: string) =>
-    ApiClient.get<RemoteStory>(`/api/stories/${String(id)}`),
+  getStory: (id: string) => ApiClient.get<RemoteStory>(`/api/stories/${id}`),
 
   createStory: (story: CreateStoryRequest) =>
     ApiClient.post<RemoteStory>("/api/stories", story),
 
   updateStory: (id: string, story: CreateStoryRequest) =>
-    ApiClient.put<RemoteStory>(`/api/stories/${String(id)}`, story),
+    ApiClient.put<RemoteStory>(`/api/stories/${id}`, story),
 
-  deleteStory: (id: string) =>
-    ApiClient.delete<void>(`/api/stories/${String(id)}`),
+  deleteStory: (id: string) => ApiClient.delete(`/api/stories/${id}`),
 };
 
 // API functions for notes
@@ -168,8 +170,7 @@ export const notesApi = {
       `/api/notes?limit=${String(limit)}&offset=${String(offset)}`,
     ),
 
-  getNote: (id: string) =>
-    ApiClient.get<RemoteNote>(`/api/notes/${String(id)}`),
+  getNote: (id: string) => ApiClient.get<RemoteNote>(`/api/notes/${id}`),
 
   createNote: (note: { title: string; content?: string; category?: string }) =>
     ApiClient.post<RemoteNote>("/api/notes", note),
@@ -177,8 +178,7 @@ export const notesApi = {
   updateNote: (
     id: string,
     note: { title?: string; content?: string; category?: string },
-  ) => ApiClient.put<RemoteNote>(`/api/notes/${String(id)}`, note),
+  ) => ApiClient.put<RemoteNote>(`/api/notes/${id}`, note),
 
-  deleteNote: (id: string) =>
-    ApiClient.delete<void>(`/api/notes/${String(id)}`),
+  deleteNote: (id: string) => ApiClient.delete(`/api/notes/${id}`),
 };

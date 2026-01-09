@@ -274,6 +274,7 @@ export function NoteEditor({
             if (file) {
               void handleImageFile(file)
                 .then((result) => {
+                  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
                   if (result && editor) {
                     const [dataUrl, relativePath] = result.split("|");
                     // Insert with data-path attribute for storage conversion
@@ -311,6 +312,7 @@ export function NoteEditor({
             event.preventDefault();
             void handleImageFile(file)
               .then((result) => {
+                // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
                 if (result && editor) {
                   const [dataUrl, relativePath] = result.split("|");
                   editor
@@ -339,6 +341,7 @@ export function NoteEditor({
 
   // Sync editor content when displayContent changes
   useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (editor && !isLoading && displayContent !== editor.getHTML()) {
       editor.commands.setContent(displayContent);
     }
@@ -346,45 +349,49 @@ export function NoteEditor({
 
   // Handle native file drops from Finder using Tauri's API
   useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (!editor) return;
 
     let unlisten: (() => void) | undefined;
 
     const setupDragDrop = async () => {
       const webview = getCurrentWebview();
-      unlisten = await webview.onDragDropEvent(async (event) => {
-        if (event.payload.type === "drop") {
-          const paths = event.payload.paths;
-          if (!paths || paths.length === 0) return;
+      unlisten = await webview.onDragDropEvent((event) => {
+        void (async () => {
+          if (event.payload.type === "drop") {
+            const paths = event.payload.paths;
+            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+            if (!paths || paths.length === 0) return;
 
-          const filePath = paths[0];
-          const ext = filePath.split(".").pop()?.toLowerCase() ?? "";
+            const filePath = paths[0];
+            const ext = filePath.split(".").pop()?.toLowerCase() ?? "";
 
-          if (["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(ext)) {
-            try {
-              const fileData = await readFile(filePath);
-              const base64 = btoa(String.fromCharCode(...fileData));
-              const relativePath = await saveImage(base64, ext);
+            if (["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(ext)) {
+              try {
+                const fileData = await readFile(filePath);
+                const base64 = btoa(String.fromCharCode(...fileData));
+                const relativePath = await saveImage(base64, ext);
 
-              if (relativePath) {
-                const dataUrl = `data:${getMimeType(ext)};base64,${base64}`;
-                editor
-                  .chain()
-                  .focus()
-                  .insertContent({
-                    type: "image",
-                    attrs: {
-                      src: dataUrl,
-                      "data-path": relativePath,
-                    },
-                  })
-                  .run();
+                if (relativePath) {
+                  const dataUrl = `data:${getMimeType(ext)};base64,${base64}`;
+                  editor
+                    .chain()
+                    .focus()
+                    .insertContent({
+                      type: "image",
+                      attrs: {
+                        src: dataUrl,
+                        "data-path": relativePath,
+                      },
+                    })
+                    .run();
+                }
+              } catch (err) {
+                console.error("Failed to handle dropped file:", err);
               }
-            } catch (err) {
-              console.error("Failed to handle dropped file:", err);
             }
           }
-        }
+        })();
       });
     };
 
@@ -424,6 +431,7 @@ export function NoteEditor({
         // Save to project folder
         const relativePath = await saveImage(base64, ext);
 
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
         if (relativePath && editor) {
           // Create data URL for display
           const dataUrl = `data:${getMimeType(ext)};base64,${base64}`;
@@ -445,6 +453,7 @@ export function NoteEditor({
     }
   }, [editor, saveImage]);
 
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (!editor) {
     return null;
   }

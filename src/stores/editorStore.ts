@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import { useProjectStore } from "./projectStore";
 import { toMarkdown, toHTML, isHTML } from "../lib/markdown";
+import { computeTextStats } from "../lib/textStats";
 
 interface EditorState {
   // Content
@@ -35,20 +36,6 @@ interface EditorState {
   // Settings
   toggleTypewriterMode: () => void;
   toggleFocusMode: () => void;
-}
-
-// Helper to compute text stats from content
-function computeTextStats(content: string): {
-  wordCount: number;
-  charCount: number;
-  charCountNoSpaces: number;
-} {
-  // Strip HTML tags for accurate count
-  const textContent = content.replace(/<[^>]*>/g, " ");
-  const wordCount = textContent.split(/\s+/).filter((w) => w.length > 0).length;
-  const charCount = textContent.length;
-  const charCountNoSpaces = textContent.replace(/\s/g, "").length;
-  return { wordCount, charCount, charCountNoSpaces };
 }
 
 export const useEditorStore = create<EditorState>((set, get) => ({

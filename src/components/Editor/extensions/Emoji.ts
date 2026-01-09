@@ -68,7 +68,7 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
 
     command: ({ editor, range, props }) => {
       // Replace the :shortcode with the actual emoji
-      const emoji = props.emoji as string;
+      const emoji = (props as EmojiItem).emoji;
       editor.chain().focus().deleteRange(range).insertContent(emoji).run();
     },
 
@@ -268,7 +268,7 @@ export function createEmojiInputRegex(): RegExp {
 
 // Function to replace emoji shortcodes in text
 export function replaceEmojiShortcodes(text: string): string {
-  return text.replace(/:([a-z0-9_]+):/gi, (match, shortcode) => {
+  return text.replace(/:([a-z0-9_]+):/gi, (match, shortcode: string) => {
     const emoji = emojiMap.get(shortcode.toLowerCase());
     return emoji ?? match;
   });

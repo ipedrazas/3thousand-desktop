@@ -38,8 +38,8 @@ describe("Test Infrastructure", () => {
     });
 
     it("handles async handlers", async () => {
-      setMockHandler("async_command", async () => {
-        return { success: true };
+      setMockHandler("async_command", () => {
+        return Promise.resolve({ success: true });
       });
 
       const result = await invoke("async_command");

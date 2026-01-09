@@ -278,7 +278,9 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
                       className="group relative flex items-center bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors"
                     >
                       <button
-                        onClick={() => openProject(project.path)}
+                        onClick={() => {
+                          void openProject(project.path);
+                        }}
                         className="flex-1 text-left px-4 py-3"
                       >
                         <div className="text-neutral-200">{project.name}</div>

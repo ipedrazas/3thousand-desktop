@@ -236,7 +236,9 @@ export function Sidebar() {
             isEditing={isEditingManuscriptLabel}
             editValue={manuscriptLabelValue}
             onEditChange={setManuscriptLabelValue}
-            onEditSave={handleManuscriptLabelSave}
+            onEditSave={() => {
+              void handleManuscriptLabelSave();
+            }}
             onEditCancel={handleManuscriptLabelCancel}
           />
           {expandedSections.manuscript && <ChapterList />}
@@ -298,7 +300,9 @@ export function Sidebar() {
         onClose={() => {
           setIsAddChapterOpen(false);
         }}
-        onSubmit={createChapter}
+        onSubmit={(title) => {
+          void createChapter(title);
+        }}
       />
 
       <ProjectSettingsModal

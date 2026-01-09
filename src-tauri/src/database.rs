@@ -297,3 +297,100 @@ pub fn now_timestamp() -> i64 {
         .unwrap_or_default()
         .as_secs() as i64
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_generate_id_returns_hex_string() {
+        let id = generate_id();
+        // Should be a non-empty hex string
+        assert!(!id.is_empty());
+        assert!(id.chars().all(|c| c.is_ascii_hexdigit()));
+    }
+
+    #[test]
+    fn test_generate_id_uniqueness() {
+        let id1 = generate_id();
+        // Small delay to ensure different timestamps
+        std::thread::sleep(std::time::Duration::from_nanos(1));
+        let id2 = generate_id();
+        assert_ne!(id1, id2, "Generated IDs should be unique");
+    }
+
+    #[test]
+    fn test_generate_id_length() {
+        let id = generate_id();
+        // Nanosecond timestamp as hex should be reasonable length
+        assert!(id.len() >= 10, "ID should be at least 10 chars");
+        assert!(id.len() <= 20, "ID should be at most 20 chars");
+    }
+
+    #[test]
+    fn test_now_timestamp_reasonable_value() {
+        let ts = now_timestamp();
+        // Should be after 2020 (1577836800) and before 2050 (2524608000)
+        assert!(ts > 1577836800, "Timestamp should be after 2020");
+        assert!(ts < 2524608000, "Timestamp should be before 2050");
+    }
+
+    #[test]
+    fn test_now_timestamp_increases() {
+        let ts1 = now_timestamp();
+        // Timestamps should not decrease
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        let ts2 = now_timestamp();
+        assert!(ts2 >= ts1, "Timestamps should not decrease");
+    }
+
+    #[test]
+    fn test_init_database_creates_tables() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let db_path = temp_dir.path().join("test.sqlite");
+
+        let result = init_database(&db_path);
+        assert!(result.is_ok(), "init_database should succeed");
+
+        // Verify database file was created
+        assert!(db_path.exists(), "Database file should exist");
+
+        // Verify tables were created
+        let conn = rusqlite::Connection::open(&db_path).unwrap();
+        let tables: Vec<String> = conn
+            .prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .filter_map(|r| r.ok())
+            .collect();
+
+        assert!(tables.contains(&"characters".to_string()));
+        assert!(tables.contains(&"notes".to_string()));
+        assert!(tables.contains(&"plot_threads".to_string()));
+        assert!(tables.contains(&"daily_stats".to_string()));
+    }
+
+    #[test]
+    fn test_init_database_idempotent() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let db_path = temp_dir.path().join("test.sqlite");
+
+        // Initialize twice should work
+        let result1 = init_database(&db_path);
+        let result2 = init_database(&db_path);
+
+        assert!(result1.is_ok());
+        assert!(result2.is_ok());
+    }
+
+    #[test]
+    fn test_init_database_creates_parent_dirs() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let db_path = temp_dir.path().join("nested/dir/test.sqlite");
+
+        let result = init_database(&db_path);
+        assert!(result.is_ok());
+        assert!(db_path.exists());
+    }
+}

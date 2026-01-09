@@ -38,6 +38,7 @@ export const SyntaxReveal = Extension.create({
 
               node.marks.forEach((mark) => {
                 const syntax = markSyntax[mark.type.name];
+                // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
                 if (!syntax) return;
 
                 const markStart = pos;

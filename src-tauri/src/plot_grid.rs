@@ -568,3 +568,503 @@ pub fn load_plot_grid(project_path: String) -> Result<PlotGridData, String> {
         cells,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn setup_test_project() -> (tempfile::TempDir, String) {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let path = temp_dir.path().to_string_lossy().to_string();
+        // Initialize database
+        let db_path = temp_dir.path().join("database.sqlite");
+        init_database(&db_path).unwrap();
+        (temp_dir, path)
+    }
+
+    // ============ Column Tests ============
+
+    #[test]
+    fn test_create_plot_grid_column() {
+        let (_temp, path) = setup_test_project();
+
+        let input = CreateColumnInput {
+            name: "Theme".to_string(),
+            column_type: Some("text".to_string()),
+            color: Some("#ff0000".to_string()),
+        };
+
+        let column = create_plot_grid_column(path, input).unwrap();
+
+        assert_eq!(column.name, "Theme");
+        assert_eq!(column.column_type, "text");
+        assert_eq!(column.color, "#ff0000");
+        assert_eq!(column.sort_order, 0);
+    }
+
+    #[test]
+    fn test_create_column_with_defaults() {
+        let (_temp, path) = setup_test_project();
+
+        let input = CreateColumnInput {
+            name: "POV".to_string(),
+            column_type: None,
+            color: None,
+        };
+
+        let column = create_plot_grid_column(path, input).unwrap();
+
+        assert_eq!(column.column_type, "text");
+        assert_eq!(column.color, "#6366f1");
+    }
+
+    #[test]
+    fn test_list_plot_grid_columns_ordered() {
+        let (_temp, path) = setup_test_project();
+
+        for name in ["Column A", "Column B", "Column C"] {
+            create_plot_grid_column(
+                path.clone(),
+                CreateColumnInput {
+                    name: name.to_string(),
+                    column_type: None,
+                    color: None,
+                },
+            )
+            .unwrap();
+        }
+
+        let columns = list_plot_grid_columns(path).unwrap();
+
+        assert_eq!(columns.len(), 3);
+        assert_eq!(columns[0].sort_order, 0);
+        assert_eq!(columns[1].sort_order, 1);
+        assert_eq!(columns[2].sort_order, 2);
+    }
+
+    #[test]
+    fn test_update_plot_grid_column() {
+        let (_temp, path) = setup_test_project();
+
+        let column = create_plot_grid_column(
+            path.clone(),
+            CreateColumnInput {
+                name: "Original".to_string(),
+                column_type: None,
+                color: None,
+            },
+        )
+        .unwrap();
+
+        update_plot_grid_column(
+            path.clone(),
+            column.id.clone(),
+            Some("Updated".to_string()),
+            None,
+            Some("#00ff00".to_string()),
+        )
+        .unwrap();
+
+        let columns = list_plot_grid_columns(path).unwrap();
+        let updated = columns.iter().find(|c| c.id == column.id).unwrap();
+
+        assert_eq!(updated.name, "Updated");
+        assert_eq!(updated.color, "#00ff00");
+    }
+
+    #[test]
+    fn test_delete_plot_grid_column() {
+        let (_temp, path) = setup_test_project();
+
+        let column = create_plot_grid_column(
+            path.clone(),
+            CreateColumnInput {
+                name: "To Delete".to_string(),
+                column_type: None,
+                color: None,
+            },
+        )
+        .unwrap();
+
+        assert_eq!(list_plot_grid_columns(path.clone()).unwrap().len(), 1);
+
+        delete_plot_grid_column(path.clone(), column.id).unwrap();
+
+        assert_eq!(list_plot_grid_columns(path).unwrap().len(), 0);
+    }
+
+    #[test]
+    fn test_reorder_plot_grid_columns() {
+        let (_temp, path) = setup_test_project();
+
+        let col1 = create_plot_grid_column(
+            path.clone(),
+            CreateColumnInput {
+                name: "First".to_string(),
+                column_type: None,
+                color: None,
+            },
+        )
+        .unwrap();
+
+        let col2 = create_plot_grid_column(
+            path.clone(),
+            CreateColumnInput {
+                name: "Second".to_string(),
+                column_type: None,
+                color: None,
+            },
+        )
+        .unwrap();
+
+        // Reorder: second, first
+        reorder_plot_grid_columns(path.clone(), vec![col2.id.clone(), col1.id.clone()]).unwrap();
+
+        let columns = list_plot_grid_columns(path).unwrap();
+        assert_eq!(columns[0].name, "Second");
+        assert_eq!(columns[1].name, "First");
+    }
+
+    // ============ Row Tests ============
+
+    #[test]
+    fn test_create_manual_row() {
+        let (_temp, path) = setup_test_project();
+
+        let input = CreateManualRowInput {
+            label: "Act 1 - Setup".to_string(),
+        };
+
+        let row = create_manual_row(path, input).unwrap();
+
+        assert_eq!(row.row_type, "manual");
+        assert_eq!(row.label, Some("Act 1 - Setup".to_string()));
+        assert!(row.chapter_filename.is_none());
+    }
+
+    #[test]
+    fn test_create_chapter_row() {
+        let (_temp, path) = setup_test_project();
+
+        let input = CreateChapterRowInput {
+            chapter_filename: "001-chapter.md".to_string(),
+        };
+
+        let row = create_chapter_row(path, input).unwrap();
+
+        assert_eq!(row.row_type, "chapter");
+        assert_eq!(row.chapter_filename, Some("001-chapter.md".to_string()));
+        assert!(row.scene_filename.is_none());
+    }
+
+    #[test]
+    fn test_create_scene_row() {
+        let (_temp, path) = setup_test_project();
+
+        let input = CreateSceneRowInput {
+            chapter_filename: "001-chapter".to_string(),
+            scene_filename: "001-scene.md".to_string(),
+        };
+
+        let row = create_scene_row(path, input).unwrap();
+
+        assert_eq!(row.row_type, "scene");
+        assert_eq!(row.chapter_filename, Some("001-chapter".to_string()));
+        assert_eq!(row.scene_filename, Some("001-scene.md".to_string()));
+    }
+
+    #[test]
+    fn test_list_plot_grid_rows() {
+        let (_temp, path) = setup_test_project();
+
+        create_manual_row(
+            path.clone(),
+            CreateManualRowInput {
+                label: "Row 1".to_string(),
+            },
+        )
+        .unwrap();
+
+        create_chapter_row(
+            path.clone(),
+            CreateChapterRowInput {
+                chapter_filename: "001-chapter.md".to_string(),
+            },
+        )
+        .unwrap();
+
+        let rows = list_plot_grid_rows(path).unwrap();
+
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].sort_order, 0);
+        assert_eq!(rows[1].sort_order, 1);
+    }
+
+    #[test]
+    fn test_update_plot_grid_row() {
+        let (_temp, path) = setup_test_project();
+
+        let row = create_manual_row(
+            path.clone(),
+            CreateManualRowInput {
+                label: "Original Label".to_string(),
+            },
+        )
+        .unwrap();
+
+        update_plot_grid_row(path.clone(), row.id.clone(), Some("New Label".to_string())).unwrap();
+
+        let rows = list_plot_grid_rows(path).unwrap();
+        let updated = rows.iter().find(|r| r.id == row.id).unwrap();
+
+        assert_eq!(updated.label, Some("New Label".to_string()));
+    }
+
+    #[test]
+    fn test_delete_plot_grid_row() {
+        let (_temp, path) = setup_test_project();
+
+        let row = create_manual_row(
+            path.clone(),
+            CreateManualRowInput {
+                label: "To Delete".to_string(),
+            },
+        )
+        .unwrap();
+
+        assert_eq!(list_plot_grid_rows(path.clone()).unwrap().len(), 1);
+
+        delete_plot_grid_row(path.clone(), row.id).unwrap();
+
+        assert_eq!(list_plot_grid_rows(path).unwrap().len(), 0);
+    }
+
+    #[test]
+    fn test_reorder_plot_grid_rows() {
+        let (_temp, path) = setup_test_project();
+
+        let row1 = create_manual_row(
+            path.clone(),
+            CreateManualRowInput {
+                label: "First".to_string(),
+            },
+        )
+        .unwrap();
+
+        let row2 = create_manual_row(
+            path.clone(),
+            CreateManualRowInput {
+                label: "Second".to_string(),
+            },
+        )
+        .unwrap();
+
+        // Reorder
+        reorder_plot_grid_rows(path.clone(), vec![row2.id.clone(), row1.id.clone()]).unwrap();
+
+        let rows = list_plot_grid_rows(path).unwrap();
+        assert_eq!(rows[0].label, Some("Second".to_string()));
+        assert_eq!(rows[1].label, Some("First".to_string()));
+    }
+
+    // ============ Cell Tests ============
+
+    #[test]
+    fn test_update_plot_grid_cell_create() {
+        let (_temp, path) = setup_test_project();
+
+        let column = create_plot_grid_column(
+            path.clone(),
+            CreateColumnInput {
+                name: "Theme".to_string(),
+                column_type: None,
+                color: None,
+            },
+        )
+        .unwrap();
+
+        let row = create_manual_row(
+            path.clone(),
+            CreateManualRowInput {
+                label: "Row".to_string(),
+            },
+        )
+        .unwrap();
+
+        let cell = update_plot_grid_cell(
+            path,
+            row.id.clone(),
+            column.id.clone(),
+            "Love conquers all".to_string(),
+        )
+        .unwrap();
+
+        assert_eq!(cell.row_id, row.id);
+        assert_eq!(cell.column_id, column.id);
+        assert_eq!(cell.content, "Love conquers all");
+    }
+
+    #[test]
+    fn test_update_plot_grid_cell_update() {
+        let (_temp, path) = setup_test_project();
+
+        let column = create_plot_grid_column(
+            path.clone(),
+            CreateColumnInput {
+                name: "Theme".to_string(),
+                column_type: None,
+                color: None,
+            },
+        )
+        .unwrap();
+
+        let row = create_manual_row(
+            path.clone(),
+            CreateManualRowInput {
+                label: "Row".to_string(),
+            },
+        )
+        .unwrap();
+
+        // Create cell
+        update_plot_grid_cell(
+            path.clone(),
+            row.id.clone(),
+            column.id.clone(),
+            "Original".to_string(),
+        )
+        .unwrap();
+
+        // Update cell
+        let updated = update_plot_grid_cell(
+            path,
+            row.id.clone(),
+            column.id.clone(),
+            "Updated content".to_string(),
+        )
+        .unwrap();
+
+        assert_eq!(updated.content, "Updated content");
+    }
+
+    #[test]
+    fn test_get_plot_grid_cell() {
+        let (_temp, path) = setup_test_project();
+
+        let column = create_plot_grid_column(
+            path.clone(),
+            CreateColumnInput {
+                name: "Test".to_string(),
+                column_type: None,
+                color: None,
+            },
+        )
+        .unwrap();
+
+        let row = create_manual_row(
+            path.clone(),
+            CreateManualRowInput {
+                label: "Row".to_string(),
+            },
+        )
+        .unwrap();
+
+        // No cell yet
+        let cell = get_plot_grid_cell(path.clone(), row.id.clone(), column.id.clone()).unwrap();
+        assert!(cell.is_none());
+
+        // Create cell
+        update_plot_grid_cell(
+            path.clone(),
+            row.id.clone(),
+            column.id.clone(),
+            "Content".to_string(),
+        )
+        .unwrap();
+
+        // Now cell exists
+        let cell = get_plot_grid_cell(path, row.id, column.id).unwrap();
+        assert!(cell.is_some());
+        assert_eq!(cell.unwrap().content, "Content");
+    }
+
+    // ============ Full Grid Tests ============
+
+    #[test]
+    fn test_load_plot_grid() {
+        let (_temp, path) = setup_test_project();
+
+        // Create columns
+        let col1 = create_plot_grid_column(
+            path.clone(),
+            CreateColumnInput {
+                name: "POV".to_string(),
+                column_type: None,
+                color: None,
+            },
+        )
+        .unwrap();
+
+        let col2 = create_plot_grid_column(
+            path.clone(),
+            CreateColumnInput {
+                name: "Theme".to_string(),
+                column_type: None,
+                color: None,
+            },
+        )
+        .unwrap();
+
+        // Create rows
+        let row1 = create_manual_row(
+            path.clone(),
+            CreateManualRowInput {
+                label: "Act 1".to_string(),
+            },
+        )
+        .unwrap();
+
+        let row2 = create_chapter_row(
+            path.clone(),
+            CreateChapterRowInput {
+                chapter_filename: "001-chapter.md".to_string(),
+            },
+        )
+        .unwrap();
+
+        // Create some cells
+        update_plot_grid_cell(
+            path.clone(),
+            row1.id.clone(),
+            col1.id.clone(),
+            "Sarah".to_string(),
+        )
+        .unwrap();
+
+        update_plot_grid_cell(
+            path.clone(),
+            row2.id.clone(),
+            col2.id.clone(),
+            "Redemption".to_string(),
+        )
+        .unwrap();
+
+        // Load full grid
+        let grid = load_plot_grid(path).unwrap();
+
+        assert_eq!(grid.columns.len(), 2);
+        assert_eq!(grid.rows.len(), 2);
+        assert_eq!(grid.cells.len(), 2);
+    }
+
+    #[test]
+    fn test_load_empty_plot_grid() {
+        let (_temp, path) = setup_test_project();
+
+        let grid = load_plot_grid(path).unwrap();
+
+        assert!(grid.columns.is_empty());
+        assert!(grid.rows.is_empty());
+        assert!(grid.cells.is_empty());
+    }
+}

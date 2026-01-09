@@ -705,3 +705,537 @@ pub fn get_default_scenario_descriptions() -> Result<Vec<(String, String, String
         .map(|(key, title, desc)| (key.to_string(), title.to_string(), desc.to_string()))
         .collect())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn setup_test_project() -> (tempfile::TempDir, String) {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let path = temp_dir.path().to_string_lossy().to_string();
+        // Initialize database
+        let db_path = temp_dir.path().join("database.sqlite");
+        init_database(&db_path).unwrap();
+        (temp_dir, path)
+    }
+
+    // ============ Character CRUD Tests ============
+
+    #[test]
+    fn test_create_character() {
+        let (_temp, path) = setup_test_project();
+
+        let input = CreateCharacterInput {
+            name: "Elizabeth Bennet".to_string(),
+            description: Some("Protagonist of Pride and Prejudice".to_string()),
+            color: Some("#ff5500".to_string()),
+            group_id: None,
+        };
+
+        let character = create_character(path, input).unwrap();
+
+        assert_eq!(character.name, "Elizabeth Bennet");
+        assert_eq!(character.description, "Protagonist of Pride and Prejudice");
+        assert_eq!(character.color, "#ff5500");
+        assert!(!character.id.is_empty());
+    }
+
+    #[test]
+    fn test_create_character_with_defaults() {
+        let (_temp, path) = setup_test_project();
+
+        let input = CreateCharacterInput {
+            name: "Jane".to_string(),
+            description: None,
+            color: None,
+            group_id: None,
+        };
+
+        let character = create_character(path, input).unwrap();
+
+        assert_eq!(character.name, "Jane");
+        assert_eq!(character.description, "");
+        assert_eq!(character.color, "#6366f1"); // default color
+    }
+
+    #[test]
+    fn test_list_characters() {
+        let (_temp, path) = setup_test_project();
+
+        // Create multiple characters
+        for name in ["Alice", "Bob", "Charlie"] {
+            create_character(
+                path.clone(),
+                CreateCharacterInput {
+                    name: name.to_string(),
+                    description: None,
+                    color: None,
+                    group_id: None,
+                },
+            )
+            .unwrap();
+        }
+
+        let characters = list_characters(path).unwrap();
+        assert_eq!(characters.len(), 3);
+
+        // Should be sorted by name
+        assert_eq!(characters[0].name, "Alice");
+        assert_eq!(characters[1].name, "Bob");
+        assert_eq!(characters[2].name, "Charlie");
+    }
+
+    #[test]
+    fn test_update_character() {
+        let (_temp, path) = setup_test_project();
+
+        let character = create_character(
+            path.clone(),
+            CreateCharacterInput {
+                name: "Original".to_string(),
+                description: Some("Old description".to_string()),
+                color: None,
+                group_id: None,
+            },
+        )
+        .unwrap();
+
+        update_character(
+            path.clone(),
+            character.id.clone(),
+            Some("Updated Name".to_string()),
+            Some("New description".to_string()),
+            Some("#00ff00".to_string()),
+            None,
+        )
+        .unwrap();
+
+        let characters = list_characters(path).unwrap();
+        let updated = characters.iter().find(|c| c.id == character.id).unwrap();
+
+        assert_eq!(updated.name, "Updated Name");
+        assert_eq!(updated.description, "New description");
+        assert_eq!(updated.color, "#00ff00");
+    }
+
+    #[test]
+    fn test_delete_character() {
+        let (_temp, path) = setup_test_project();
+
+        let character = create_character(
+            path.clone(),
+            CreateCharacterInput {
+                name: "To Delete".to_string(),
+                description: None,
+                color: None,
+                group_id: None,
+            },
+        )
+        .unwrap();
+
+        assert_eq!(list_characters(path.clone()).unwrap().len(), 1);
+
+        delete_character(path.clone(), character.id).unwrap();
+
+        assert_eq!(list_characters(path).unwrap().len(), 0);
+    }
+
+    // ============ Character Group Tests ============
+
+    #[test]
+    fn test_create_and_list_character_groups() {
+        let (_temp, path) = setup_test_project();
+
+        let group1 = create_character_group(path.clone(), "Protagonists".to_string()).unwrap();
+        let group2 = create_character_group(path.clone(), "Antagonists".to_string()).unwrap();
+
+        let groups = list_character_groups(path).unwrap();
+
+        assert_eq!(groups.len(), 2);
+        // Sorted by name
+        assert_eq!(groups[0].name, "Antagonists");
+        assert_eq!(groups[1].name, "Protagonists");
+        assert!(!group1.id.is_empty());
+        assert!(!group2.id.is_empty());
+    }
+
+    #[test]
+    fn test_delete_character_group() {
+        let (_temp, path) = setup_test_project();
+
+        let group = create_character_group(path.clone(), "Test Group".to_string()).unwrap();
+        assert_eq!(list_character_groups(path.clone()).unwrap().len(), 1);
+
+        delete_character_group(path.clone(), group.id).unwrap();
+        assert_eq!(list_character_groups(path).unwrap().len(), 0);
+    }
+
+    #[test]
+    fn test_character_with_group() {
+        let (_temp, path) = setup_test_project();
+
+        let group = create_character_group(path.clone(), "Heroes".to_string()).unwrap();
+
+        let character = create_character(
+            path.clone(),
+            CreateCharacterInput {
+                name: "Hero".to_string(),
+                description: None,
+                color: None,
+                group_id: Some(group.id.clone()),
+            },
+        )
+        .unwrap();
+
+        assert_eq!(character.group_id, Some(group.id));
+    }
+
+    // ============ Chapter-Character Association Tests ============
+
+    #[test]
+    fn test_add_and_get_chapter_characters() {
+        let (_temp, path) = setup_test_project();
+
+        let char1 = create_character(
+            path.clone(),
+            CreateCharacterInput {
+                name: "Char1".to_string(),
+                description: None,
+                color: None,
+                group_id: None,
+            },
+        )
+        .unwrap();
+
+        let char2 = create_character(
+            path.clone(),
+            CreateCharacterInput {
+                name: "Char2".to_string(),
+                description: None,
+                color: None,
+                group_id: None,
+            },
+        )
+        .unwrap();
+
+        add_character_to_chapter(path.clone(), "001-chapter.md".to_string(), char1.id.clone())
+            .unwrap();
+        add_character_to_chapter(path.clone(), "001-chapter.md".to_string(), char2.id.clone())
+            .unwrap();
+
+        let chapter_chars = get_chapter_characters(path, "001-chapter.md".to_string()).unwrap();
+
+        assert_eq!(chapter_chars.len(), 2);
+        assert!(chapter_chars.contains(&char1.id));
+        assert!(chapter_chars.contains(&char2.id));
+    }
+
+    #[test]
+    fn test_remove_character_from_chapter() {
+        let (_temp, path) = setup_test_project();
+
+        let character = create_character(
+            path.clone(),
+            CreateCharacterInput {
+                name: "Test".to_string(),
+                description: None,
+                color: None,
+                group_id: None,
+            },
+        )
+        .unwrap();
+
+        add_character_to_chapter(
+            path.clone(),
+            "001-chapter.md".to_string(),
+            character.id.clone(),
+        )
+        .unwrap();
+        assert_eq!(
+            get_chapter_characters(path.clone(), "001-chapter.md".to_string())
+                .unwrap()
+                .len(),
+            1
+        );
+
+        remove_character_from_chapter(path.clone(), "001-chapter.md".to_string(), character.id)
+            .unwrap();
+        assert_eq!(
+            get_chapter_characters(path, "001-chapter.md".to_string())
+                .unwrap()
+                .len(),
+            0
+        );
+    }
+
+    #[test]
+    fn test_get_character_chapters() {
+        let (_temp, path) = setup_test_project();
+
+        let character = create_character(
+            path.clone(),
+            CreateCharacterInput {
+                name: "Multi-chapter".to_string(),
+                description: None,
+                color: None,
+                group_id: None,
+            },
+        )
+        .unwrap();
+
+        add_character_to_chapter(
+            path.clone(),
+            "001-chapter.md".to_string(),
+            character.id.clone(),
+        )
+        .unwrap();
+        add_character_to_chapter(
+            path.clone(),
+            "002-chapter.md".to_string(),
+            character.id.clone(),
+        )
+        .unwrap();
+
+        let chapters = get_character_chapters(path, character.id).unwrap();
+
+        assert_eq!(chapters.len(), 2);
+        assert!(chapters.contains(&"001-chapter.md".to_string()));
+        assert!(chapters.contains(&"002-chapter.md".to_string()));
+    }
+
+    // ============ Character Profile Tests ============
+
+    #[test]
+    fn test_get_empty_character_profile() {
+        let (_temp, path) = setup_test_project();
+
+        let character = create_character(
+            path.clone(),
+            CreateCharacterInput {
+                name: "Test".to_string(),
+                description: None,
+                color: None,
+                group_id: None,
+            },
+        )
+        .unwrap();
+
+        let profile = get_character_profile(path, character.id.clone()).unwrap();
+
+        assert_eq!(profile.character_id, character.id);
+        assert_eq!(profile.external_goal, "");
+        assert_eq!(profile.internal_need, "");
+        assert_eq!(profile.fear, "");
+    }
+
+    #[test]
+    fn test_update_character_profile() {
+        let (_temp, path) = setup_test_project();
+
+        let character = create_character(
+            path.clone(),
+            CreateCharacterInput {
+                name: "Test".to_string(),
+                description: None,
+                color: None,
+                group_id: None,
+            },
+        )
+        .unwrap();
+
+        let profile_update = CharacterProfileUpdate {
+            external_goal: Some("Find the treasure".to_string()),
+            internal_need: Some("Acceptance".to_string()),
+            fear: Some("Being alone".to_string()),
+            limiting_belief: Some("I'm not worthy".to_string()),
+            challenge_response: None,
+            under_pressure: None,
+        };
+
+        update_character_profile(path.clone(), character.id.clone(), profile_update).unwrap();
+
+        let profile = get_character_profile(path, character.id).unwrap();
+
+        assert_eq!(profile.external_goal, "Find the treasure");
+        assert_eq!(profile.internal_need, "Acceptance");
+        assert_eq!(profile.fear, "Being alone");
+        assert_eq!(profile.limiting_belief, "I'm not worthy");
+    }
+
+    // ============ Voice Sample Tests ============
+
+    #[test]
+    fn test_update_and_list_voice_samples() {
+        let (_temp, path) = setup_test_project();
+
+        let character = create_character(
+            path.clone(),
+            CreateCharacterInput {
+                name: "Test".to_string(),
+                description: None,
+                color: None,
+                group_id: None,
+            },
+        )
+        .unwrap();
+
+        // Create voice samples
+        update_voice_sample(
+            path.clone(),
+            character.id.clone(),
+            "happy".to_string(),
+            "Oh, what a wonderful day!".to_string(),
+        )
+        .unwrap();
+
+        update_voice_sample(
+            path.clone(),
+            character.id.clone(),
+            "angry".to_string(),
+            "This is unacceptable!".to_string(),
+        )
+        .unwrap();
+
+        let samples = list_voice_samples(path, character.id).unwrap();
+
+        assert_eq!(samples.len(), 2);
+    }
+
+    // ============ Verbal Pattern Tests ============
+
+    #[test]
+    fn test_create_and_delete_verbal_patterns() {
+        let (_temp, path) = setup_test_project();
+
+        let character = create_character(
+            path.clone(),
+            CreateCharacterInput {
+                name: "Test".to_string(),
+                description: None,
+                color: None,
+                group_id: None,
+            },
+        )
+        .unwrap();
+
+        let pattern = create_verbal_pattern(
+            path.clone(),
+            character.id.clone(),
+            "Says 'indeed' frequently".to_string(),
+        )
+        .unwrap();
+
+        let patterns = list_verbal_patterns(path.clone(), character.id.clone()).unwrap();
+        assert_eq!(patterns.len(), 1);
+        assert_eq!(patterns[0].pattern, "Says 'indeed' frequently");
+
+        delete_verbal_pattern(path.clone(), pattern.id).unwrap();
+
+        let patterns = list_verbal_patterns(path, character.id).unwrap();
+        assert_eq!(patterns.len(), 0);
+    }
+
+    // ============ Scenario Tests ============
+
+    #[test]
+    fn test_seed_default_scenarios() {
+        let (_temp, path) = setup_test_project();
+
+        let character = create_character(
+            path.clone(),
+            CreateCharacterInput {
+                name: "Test".to_string(),
+                description: None,
+                color: None,
+                group_id: None,
+            },
+        )
+        .unwrap();
+
+        seed_default_scenarios(path.clone(), character.id.clone()).unwrap();
+
+        let scenarios = list_scenarios(path, character.id).unwrap();
+
+        // Should have 6 default scenarios
+        assert_eq!(scenarios.len(), 6);
+        assert!(scenarios.iter().all(|s| s.scenario_type == "default"));
+    }
+
+    #[test]
+    fn test_create_custom_scenario() {
+        let (_temp, path) = setup_test_project();
+
+        let character = create_character(
+            path.clone(),
+            CreateCharacterInput {
+                name: "Test".to_string(),
+                description: None,
+                color: None,
+                group_id: None,
+            },
+        )
+        .unwrap();
+
+        let scenario = create_custom_scenario(
+            path.clone(),
+            character.id.clone(),
+            "First day at new job".to_string(),
+        )
+        .unwrap();
+
+        assert_eq!(scenario.scenario_type, "custom");
+        assert_eq!(scenario.scenario_title, "First day at new job");
+
+        let scenarios = list_scenarios(path, character.id).unwrap();
+        assert_eq!(scenarios.len(), 1);
+    }
+
+    #[test]
+    fn test_update_and_delete_scenario() {
+        let (_temp, path) = setup_test_project();
+
+        let character = create_character(
+            path.clone(),
+            CreateCharacterInput {
+                name: "Test".to_string(),
+                description: None,
+                color: None,
+                group_id: None,
+            },
+        )
+        .unwrap();
+
+        let scenario = create_custom_scenario(
+            path.clone(),
+            character.id.clone(),
+            "Test Scenario".to_string(),
+        )
+        .unwrap();
+
+        // Update response
+        update_scenario(
+            path.clone(),
+            scenario.id.clone(),
+            "They would react calmly.".to_string(),
+        )
+        .unwrap();
+
+        let scenarios = list_scenarios(path.clone(), character.id.clone()).unwrap();
+        assert_eq!(scenarios[0].response, "They would react calmly.");
+
+        // Delete custom scenario
+        delete_scenario(path.clone(), scenario.id).unwrap();
+
+        let scenarios = list_scenarios(path, character.id).unwrap();
+        assert_eq!(scenarios.len(), 0);
+    }
+
+    #[test]
+    fn test_get_default_scenario_descriptions() {
+        let descriptions = get_default_scenario_descriptions().unwrap();
+
+        assert_eq!(descriptions.len(), 6);
+        assert!(descriptions.iter().any(|(key, _, _)| key == "criticism"));
+        assert!(descriptions.iter().any(|(key, _, _)| key == "betrayal"));
+    }
+}

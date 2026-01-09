@@ -7,6 +7,7 @@ export default [
     ignores: [
       "eslint.config.js",
       "postcss.config.js",
+      ".lintstagedrc.mjs",
       "src-tauri",
       "dist",
       "build",

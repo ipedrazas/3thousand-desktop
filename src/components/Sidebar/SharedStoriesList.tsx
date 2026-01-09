@@ -24,7 +24,9 @@ export function SharedStoriesList() {
       <div className="px-3 py-2">
         <div className="text-sm text-red-400 mb-2">Load failed</div>
         <button
-          onClick={() => loadSharedStories()}
+          onClick={() => {
+            void loadSharedStories();
+          }}
           className="text-xs text-blue-400 hover:text-blue-300"
         >
           Try again
