@@ -246,7 +246,9 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
         id="print-modal"
         tabIndex={-1}
         className="bg-neutral-800 rounded-lg shadow-xl border border-neutral-700 w-[420px] flex flex-col focus:outline-none"
-        onClick={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+        }}
       >
         {/* Header */}
         <div className="px-4 py-3 border-b border-neutral-700 flex items-center justify-between">
@@ -327,7 +329,9 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
                   <input
                     type="checkbox"
                     checked={includeTitle}
-                    onChange={(e) => setIncludeTitle(e.target.checked)}
+                    onChange={(e) => {
+                      setIncludeTitle(e.target.checked);
+                    }}
                     className="rounded bg-neutral-700 border-neutral-600 text-blue-500 focus:ring-blue-500"
                   />
                   <span className="text-sm text-neutral-300">
@@ -343,7 +347,9 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
                 </label>
                 <div className="flex gap-2">
                   <button
-                    onClick={() => setFontFamily("serif")}
+                    onClick={() => {
+                      setFontFamily("serif");
+                    }}
                     className={`flex-1 px-3 py-2 text-sm rounded-lg border transition-colors ${
                       fontFamily === "serif"
                         ? "border-blue-500 bg-blue-500/10 text-blue-400"
@@ -354,7 +360,9 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
                     Serif
                   </button>
                   <button
-                    onClick={() => setFontFamily("sans")}
+                    onClick={() => {
+                      setFontFamily("sans");
+                    }}
                     className={`flex-1 px-3 py-2 text-sm rounded-lg border transition-colors ${
                       fontFamily === "sans"
                         ? "border-blue-500 bg-blue-500/10 text-blue-400"
@@ -380,7 +388,9 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
                     max="16"
                     step="1"
                     value={fontSize}
-                    onChange={(e) => setFontSize(parseInt(e.target.value, 10))}
+                    onChange={(e) => {
+                      setFontSize(parseInt(e.target.value, 10));
+                    }}
                     className="flex-1 h-2 bg-neutral-700 rounded-lg appearance-none cursor-pointer accent-blue-500"
                   />
                   <span className="text-xs text-neutral-400">16</span>

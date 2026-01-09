@@ -35,7 +35,7 @@ export function NoteList() {
   };
 
   // Group notes by category
-  const notesByCategory = notes.reduce(
+  const notesByCategory = notes.reduce<Record<string, typeof notes>>(
     (acc, note) => {
       if (!acc[note.category]) {
         acc[note.category] = [];
@@ -43,7 +43,7 @@ export function NoteList() {
       acc[note.category].push(note);
       return acc;
     },
-    {} as Record<string, typeof notes>,
+    {},
   );
 
   const categoryOrder = Object.keys(notesByCategory).sort();
@@ -78,7 +78,9 @@ export function NoteList() {
                   ? "bg-blue-600 text-white"
                   : "text-neutral-300 hover:bg-neutral-700/50"
               }`}
-              onClick={() => handleSelect(note.id)}
+              onClick={() => {
+                handleSelect(note.id);
+              }}
             >
               <svg
                 className="w-3.5 h-3.5 flex-shrink-0 opacity-50"

@@ -244,7 +244,9 @@ export function StatsPanel() {
       }, 1000);
     }
 
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+    };
   }, [isTimerRunning]);
 
   // Sync timer when default duration setting changes (only if timer is not running)
@@ -508,7 +510,9 @@ export function StatsPanel() {
               <input
                 type="number"
                 value={goalInput}
-                onChange={(e) => setGoalInput(e.target.value)}
+                onChange={(e) => {
+                  setGoalInput(e.target.value);
+                }}
                 onBlur={handleGoalSave}
                 onKeyDown={handleGoalKeyDown}
                 className="w-20 bg-neutral-700 text-neutral-200 text-right px-1 rounded outline-none focus:ring-1 focus:ring-blue-500"
@@ -588,7 +592,9 @@ export function StatsPanel() {
               <input
                 type="number"
                 value={timerInput}
-                onChange={(e) => setTimerInput(e.target.value)}
+                onChange={(e) => {
+                  setTimerInput(e.target.value);
+                }}
                 onBlur={handleTimerSave}
                 onKeyDown={handleTimerKeyDown}
                 className="w-12 bg-neutral-700 text-neutral-200 text-right px-1 rounded outline-none focus:ring-1 focus:ring-blue-500 text-xs"
@@ -613,7 +619,9 @@ export function StatsPanel() {
               <input
                 type="number"
                 value={currentTimerInput}
-                onChange={(e) => setCurrentTimerInput(e.target.value)}
+                onChange={(e) => {
+                  setCurrentTimerInput(e.target.value);
+                }}
                 onBlur={handleCurrentTimerSave}
                 onKeyDown={handleCurrentTimerKeyDown}
                 className="w-16 bg-neutral-700 text-neutral-100 text-center px-2 py-1 rounded outline-none focus:ring-1 focus:ring-blue-500 text-2xl font-mono"
@@ -632,7 +640,9 @@ export function StatsPanel() {
             </span>
           )}
           <button
-            onClick={() => setIsTimerRunning(!isTimerRunning)}
+            onClick={() => {
+              setIsTimerRunning(!isTimerRunning);
+            }}
             className="p-2 bg-neutral-700 hover:bg-neutral-600 rounded-full transition-colors"
           >
             {isTimerRunning ? (
@@ -742,11 +752,11 @@ export function StatsPanel() {
               {versions.map((version) => (
                 <div key={version.id}>
                   <button
-                    onClick={() =>
+                    onClick={() => {
                       setExpandedVersionId(
                         expandedVersionId === version.id ? null : version.id,
-                      )
-                    }
+                      );
+                    }}
                     className={`w-full text-left px-2 py-1.5 rounded text-xs transition-colors ${
                       expandedVersionId === version.id
                         ? "bg-neutral-700 text-neutral-100"
@@ -784,7 +794,9 @@ export function StatsPanel() {
                             Confirm
                           </button>
                           <button
-                            onClick={() => setDeleteConfirmId(null)}
+                            onClick={() => {
+                              setDeleteConfirmId(null);
+                            }}
                             className="text-xs text-neutral-400 hover:text-neutral-300"
                           >
                             Cancel
@@ -800,7 +812,9 @@ export function StatsPanel() {
                             Restore
                           </button>
                           <button
-                            onClick={() => setDeleteConfirmId(version.id)}
+                            onClick={() => {
+                              setDeleteConfirmId(version.id);
+                            }}
                             className="text-xs text-neutral-500 hover:text-red-400"
                             title="Delete this version"
                           >
@@ -827,7 +841,9 @@ export function StatsPanel() {
             {linkedNotes.map((link) => (
               <button
                 key={`${link.noteId}-${link.displayText}`}
-                onClick={() => showNote(link.noteId)}
+                onClick={() => {
+                  showNote(link.noteId);
+                }}
                 className="flex items-center gap-2 text-xs text-neutral-400 hover:text-blue-400 transition-colors w-full text-left"
                 title={`Open note: ${link.noteTitle}`}
               >

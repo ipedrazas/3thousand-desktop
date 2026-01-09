@@ -61,8 +61,12 @@ function App() {
 
   // Splash screen timer
   useEffect(() => {
-    const fadeTimer = setTimeout(() => setSplashFading(true), 2500);
-    const hideTimer = setTimeout(() => setShowSplash(false), 3000);
+    const fadeTimer = setTimeout(() => {
+      setSplashFading(true);
+    }, 2500);
+    const hideTimer = setTimeout(() => {
+      setShowSplash(false);
+    }, 3000);
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(hideTimer);
@@ -73,8 +77,12 @@ function App() {
   useEffect(() => {
     if (focusMode && showFocusModeHint) {
       setShowHint(true);
-      const timer = setTimeout(() => setShowHint(false), 3000);
-      return () => clearTimeout(timer);
+      const timer = setTimeout(() => {
+        setShowHint(false);
+      }, 3000);
+      return () => {
+        clearTimeout(timer);
+      };
     }
   }, [focusMode, showFocusModeHint]);
 
@@ -98,7 +106,9 @@ function App() {
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [focusMode, toggleFocusMode, project]);
 
   // Show splash screen on app load
@@ -120,10 +130,16 @@ function App() {
   if (!project) {
     return (
       <div className="h-screen flex flex-col">
-        <HomeScreen onOpenSettings={() => setIsSettingsOpen(true)} />
+        <HomeScreen
+          onOpenSettings={() => {
+            setIsSettingsOpen(true);
+          }}
+        />
         <AppSettingsModal
           isOpen={isSettingsOpen}
-          onClose={() => setIsSettingsOpen(false)}
+          onClose={() => {
+            setIsSettingsOpen(false);
+          }}
         />
       </div>
     );
@@ -137,7 +153,9 @@ function App() {
         <header className="h-10 bg-neutral-800 border-b border-neutral-700 flex items-center px-4 justify-between">
           <div className="flex items-center gap-4">
             <button
-              onClick={() => useProjectStore.getState().closeProject()}
+              onClick={() => {
+                useProjectStore.getState().closeProject();
+              }}
               className="text-neutral-400 hover:text-neutral-200 transition-colors"
               title="Close project"
             >
@@ -161,7 +179,9 @@ function App() {
           </div>
           <div className="flex items-center gap-3">
             <button
-              onClick={() => setIsSettingsOpen(true)}
+              onClick={() => {
+                setIsSettingsOpen(true);
+              }}
               className="text-neutral-400 hover:text-neutral-200 transition-colors"
               title="Settings"
             >
@@ -210,9 +230,16 @@ function App() {
 
       <AppSettingsModal
         isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
+        onClose={() => {
+          setIsSettingsOpen(false);
+        }}
       />
-      <PrintModal isOpen={isPrintOpen} onClose={() => setIsPrintOpen(false)} />
+      <PrintModal
+        isOpen={isPrintOpen}
+        onClose={() => {
+          setIsPrintOpen(false);
+        }}
+      />
     </div>
   );
 }

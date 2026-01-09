@@ -98,7 +98,9 @@ export function PlotThreadForm({
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [handleSave]);
 
   const handleDelete = async () => {
@@ -184,7 +186,9 @@ export function PlotThreadForm({
           {COLORS.map((c) => (
             <button
               key={c.value}
-              onClick={() => setColor(c.value)}
+              onClick={() => {
+                setColor(c.value);
+              }}
               className={`w-6 h-6 rounded-full transition-all ${
                 color === c.value
                   ? "ring-2 ring-white ring-offset-1 ring-offset-neutral-900"
@@ -200,7 +204,9 @@ export function PlotThreadForm({
         <input
           type="text"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+          }}
           placeholder="Plot thread name"
           className="w-full bg-transparent text-lg text-neutral-100 placeholder-neutral-600 focus:outline-none mb-4"
           autoFocus
@@ -209,7 +215,9 @@ export function PlotThreadForm({
         {/* Description */}
         <textarea
           value={description}
-          onChange={(e) => setDescription(e.target.value)}
+          onChange={(e) => {
+            setDescription(e.target.value);
+          }}
           placeholder="What is this plot thread about? Key events, tensions, resolution..."
           className="w-full h-[calc(100vh-220px)] bg-transparent text-neutral-100 placeholder-neutral-600 focus:outline-none resize-none text-sm leading-relaxed"
         />

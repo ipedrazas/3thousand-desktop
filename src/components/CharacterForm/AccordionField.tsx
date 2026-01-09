@@ -69,7 +69,9 @@ export function AccordionField({
       {/* Header - clickable to toggle */}
       <button
         type="button"
-        onClick={() => onToggle(id)}
+        onClick={() => {
+          onToggle(id);
+        }}
         className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
           isOpen ? "bg-neutral-800/50" : "hover:bg-neutral-800/30"
         }`}

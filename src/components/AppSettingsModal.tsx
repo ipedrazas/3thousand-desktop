@@ -73,7 +73,9 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
     >
       <div
         className="bg-neutral-800 dark:bg-neutral-800 light:bg-white rounded-lg shadow-xl border border-neutral-700 w-[680px] max-h-[80vh] flex flex-col"
-        onClick={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+        }}
       >
         {/* Header */}
         <div className="px-4 py-3 border-b border-neutral-700 flex items-center justify-between">
@@ -101,7 +103,9 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
         {/* Tabs */}
         <div className="flex border-b border-neutral-700">
           <button
-            onClick={() => setActiveTab("general")}
+            onClick={() => {
+              setActiveTab("general");
+            }}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
               activeTab === "general"
                 ? "text-blue-400 border-b-2 border-blue-400"
@@ -111,7 +115,9 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
             General
           </button>
           <button
-            onClick={() => setActiveTab("defaults")}
+            onClick={() => {
+              setActiveTab("defaults");
+            }}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
               activeTab === "defaults"
                 ? "text-blue-400 border-b-2 border-blue-400"
@@ -121,7 +127,9 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
             Defaults
           </button>
           <button
-            onClick={() => setActiveTab("appearance")}
+            onClick={() => {
+              setActiveTab("appearance");
+            }}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
               activeTab === "appearance"
                 ? "text-blue-400 border-b-2 border-blue-400"
@@ -131,7 +139,9 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
             Appearance
           </button>
           <button
-            onClick={() => setActiveTab("shortcuts")}
+            onClick={() => {
+              setActiveTab("shortcuts");
+            }}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
               activeTab === "shortcuts"
                 ? "text-blue-400 border-b-2 border-blue-400"
@@ -141,7 +151,9 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
             Shortcuts
           </button>
           <button
-            onClick={() => setActiveTab("account")}
+            onClick={() => {
+              setActiveTab("account");
+            }}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
               activeTab === "account"
                 ? "text-blue-400 border-b-2 border-blue-400"
@@ -151,7 +163,9 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
             Account
           </button>
           <button
-            onClick={() => setActiveTab("about")}
+            onClick={() => {
+              setActiveTab("about");
+            }}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
               activeTab === "about"
                 ? "text-blue-400 border-b-2 border-blue-400"
@@ -270,7 +284,9 @@ function GeneralSettings({
         <input
           type="text"
           value={author}
-          onChange={(e) => setAuthor(e.target.value)}
+          onChange={(e) => {
+            setAuthor(e.target.value);
+          }}
           onBlur={handleBlur}
           placeholder="Your name"
           className="w-full px-3 py-2 bg-neutral-900 border border-neutral-600 rounded text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500"
@@ -299,7 +315,9 @@ function GeneralSettings({
                 name="editorMode"
                 value={mode.value}
                 checked={editorMode === mode.value}
-                onChange={() => onEditorModeChange(mode.value)}
+                onChange={() => {
+                  onEditorModeChange(mode.value);
+                }}
                 className="mt-0.5 text-blue-500 focus:ring-blue-500 bg-neutral-700 border-neutral-600"
               />
               <div>
@@ -325,7 +343,9 @@ function GeneralSettings({
           <input
             type="checkbox"
             checked={showFocusModeHint}
-            onChange={(e) => onShowFocusModeHintChange(e.target.checked)}
+            onChange={(e) => {
+              onShowFocusModeHintChange(e.target.checked);
+            }}
             className="rounded bg-neutral-700 border-neutral-600 text-blue-500 focus:ring-blue-500"
           />
           <span className="text-sm text-neutral-300">
@@ -441,7 +461,9 @@ function DefaultsSettings({
           <input
             type="number"
             value={timer}
-            onChange={(e) => setTimer(e.target.value)}
+            onChange={(e) => {
+              setTimer(e.target.value);
+            }}
             onBlur={handleTimerBlur}
             min="1"
             max="120"
@@ -462,7 +484,9 @@ function DefaultsSettings({
           <input
             type="number"
             value={wordGoal}
-            onChange={(e) => setWordGoal(e.target.value)}
+            onChange={(e) => {
+              setWordGoal(e.target.value);
+            }}
             onBlur={handleWordGoalBlur}
             min="1"
             className="w-24 px-3 py-2 bg-neutral-900 border border-neutral-600 rounded text-sm text-neutral-100 focus:outline-none focus:border-blue-500"
@@ -494,7 +518,9 @@ function DefaultsSettings({
                 name="gridMode"
                 value={mode.value}
                 checked={contributionsGridMode === mode.value}
-                onChange={() => onContributionsGridModeChange(mode.value)}
+                onChange={() => {
+                  onContributionsGridModeChange(mode.value);
+                }}
                 className="mt-0.5 text-blue-500 focus:ring-blue-500 bg-neutral-700 border-neutral-600"
               />
               <div>
@@ -536,7 +562,9 @@ function DefaultsSettings({
                 name="statsScope"
                 value={scope.value}
                 checked={statsScope === scope.value}
-                onChange={() => onStatsScopeChange(scope.value)}
+                onChange={() => {
+                  onStatsScopeChange(scope.value);
+                }}
                 className="mt-0.5 text-blue-500 focus:ring-blue-500 bg-neutral-700 border-neutral-600"
               />
               <div>
@@ -562,7 +590,7 @@ function DefaultsSettings({
 }
 
 function ShortcutsSettings() {
-  const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
+  const isMac = navigator.platform.toUpperCase().includes("MAC");
   const modKey = isMac ? "⌘" : "Ctrl";
 
   const shortcuts = [
@@ -630,7 +658,9 @@ function AppearanceSettings({
             label="Light"
             value="light"
             currentTheme={theme}
-            onClick={() => onThemeChange("light")}
+            onClick={() => {
+              onThemeChange("light");
+            }}
             icon={
               <svg
                 className="w-5 h-5"
@@ -651,7 +681,9 @@ function AppearanceSettings({
             label="Dark"
             value="dark"
             currentTheme={theme}
-            onClick={() => onThemeChange("dark")}
+            onClick={() => {
+              onThemeChange("dark");
+            }}
             icon={
               <svg
                 className="w-5 h-5"
@@ -681,19 +713,25 @@ function AppearanceSettings({
             label="Serif"
             value="serif"
             currentFamily={fontFamily}
-            onClick={() => onFontFamilyChange("serif")}
+            onClick={() => {
+              onFontFamilyChange("serif");
+            }}
           />
           <FontFamilyButton
             label="Sans"
             value="sans"
             currentFamily={fontFamily}
-            onClick={() => onFontFamilyChange("sans")}
+            onClick={() => {
+              onFontFamilyChange("sans");
+            }}
           />
           <FontFamilyButton
             label="Mono"
             value="mono"
             currentFamily={fontFamily}
-            onClick={() => onFontFamilyChange("mono")}
+            onClick={() => {
+              onFontFamilyChange("mono");
+            }}
           />
         </div>
       </div>
@@ -711,7 +749,9 @@ function AppearanceSettings({
             max="24"
             step="2"
             value={fontSize}
-            onChange={(e) => onFontSizeChange(parseInt(e.target.value, 10))}
+            onChange={(e) => {
+              onFontSizeChange(parseInt(e.target.value, 10));
+            }}
             className="flex-1 h-2 bg-neutral-700 rounded-lg appearance-none cursor-pointer accent-blue-500"
           />
           <span className="text-lg text-neutral-400">A</span>
@@ -720,7 +760,9 @@ function AppearanceSettings({
           {fontSizes.map((size) => (
             <button
               key={size}
-              onClick={() => onFontSizeChange(size)}
+              onClick={() => {
+                onFontSizeChange(size);
+              }}
               className={`px-1 ${fontSize === size ? "text-blue-400" : "hover:text-neutral-300"}`}
             >
               {size}
@@ -948,7 +990,9 @@ function AccountSettings({ isLoggedIn, user, onLogout }: AccountSettingsProps) {
           <input
             type="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+            }}
             placeholder="you@example.com"
             className="w-full px-3 py-2 bg-neutral-900 border border-neutral-600 rounded text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500"
             required
@@ -962,7 +1006,9 @@ function AccountSettings({ isLoggedIn, user, onLogout }: AccountSettingsProps) {
           <input
             type="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+            }}
             placeholder="••••••••"
             className="w-full px-3 py-2 bg-neutral-900 border border-neutral-600 rounded text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500"
             required

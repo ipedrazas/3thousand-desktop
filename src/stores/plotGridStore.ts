@@ -262,6 +262,10 @@ export const usePlotGridStore = create<PlotGridState>((set, get) => ({
     return cell?.content || "";
   },
 
-  setExpandedCell: (cellKey) => set({ expandedCellKey: cellKey }),
-  setEditingCell: (cellKey) => set({ editingCellKey: cellKey }),
+  setExpandedCell: (cellKey) => {
+    set({ expandedCellKey: cellKey });
+  },
+  setEditingCell: (cellKey) => {
+    set({ editingCellKey: cellKey });
+  },
 }));

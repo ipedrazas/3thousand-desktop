@@ -8,12 +8,12 @@ interface VoiceLabTabProps {
   characterId: string;
 }
 
-const EMOTIONS: Array<{
+const EMOTIONS: {
   key: EmotionType;
   label: string;
   emoji: string;
   placeholder: string;
-}> = [
+}[] = [
   {
     key: "angry",
     label: "Angry",
@@ -231,7 +231,9 @@ export function VoiceLabTab({ characterId }: VoiceLabTabProps) {
               icon={emotion.emoji}
               placeholder={emotion.placeholder}
               value={sampleData[emotion.key]}
-              onChange={(value) => handleSampleChange(emotion.key, value)}
+              onChange={(value) => {
+                handleSampleChange(emotion.key, value);
+              }}
               onBlur={() => handleSaveVoiceSample(emotion.key)}
               isOpen={openAccordion === emotion.key}
               onToggle={handleToggle}
@@ -266,7 +268,9 @@ export function VoiceLabTab({ characterId }: VoiceLabTabProps) {
           <input
             type="text"
             value={newPattern}
-            onChange={(e) => setNewPattern(e.target.value)}
+            onChange={(e) => {
+              setNewPattern(e.target.value);
+            }}
             onKeyDown={handlePatternKeyDown}
             placeholder='e.g., "Never uses contractions when nervous"'
             className="flex-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500"

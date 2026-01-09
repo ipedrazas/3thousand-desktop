@@ -127,7 +127,9 @@ export function AddColumnModal({ onClose }: AddColumnModalProps) {
               ref={inputRef}
               type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+              }}
               placeholder="e.g., Main Plot, Character Arc, Theme..."
               className="w-full bg-neutral-900 border border-neutral-700 rounded px-3 py-2 text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500"
             />
@@ -142,7 +144,9 @@ export function AddColumnModal({ onClose }: AddColumnModalProps) {
               {COLUMN_TYPES.map((type) => (
                 <button
                   key={type.value}
-                  onClick={() => setColumnType(type.value)}
+                  onClick={() => {
+                    setColumnType(type.value);
+                  }}
                   className={`text-left p-2 rounded border transition-colors ${
                     columnType === type.value
                       ? "border-blue-500 bg-blue-500/10"
@@ -169,7 +173,9 @@ export function AddColumnModal({ onClose }: AddColumnModalProps) {
               {COLORS.map((c) => (
                 <button
                   key={c.value}
-                  onClick={() => setColor(c.value)}
+                  onClick={() => {
+                    setColor(c.value);
+                  }}
                   className={`w-8 h-8 rounded-full transition-all ${
                     color === c.value
                       ? "ring-2 ring-white ring-offset-2 ring-offset-neutral-800"

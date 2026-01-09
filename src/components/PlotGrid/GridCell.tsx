@@ -63,7 +63,9 @@ export function GridCell({ rowId, columnId }: GridCellProps) {
         <textarea
           ref={textareaRef}
           value={localContent}
-          onChange={(e) => setLocalContent(e.target.value)}
+          onChange={(e) => {
+            setLocalContent(e.target.value);
+          }}
           onBlur={handleSave}
           onKeyDown={handleKeyDown}
           className="w-full min-h-[80px] p-2 bg-neutral-800 text-neutral-100 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -76,7 +78,9 @@ export function GridCell({ rowId, columnId }: GridCellProps) {
   return (
     <td
       className="border border-neutral-700 p-2 text-sm text-neutral-300 cursor-pointer hover:bg-neutral-800/50 transition-colors group relative min-w-[180px] max-w-[250px] align-top"
-      onClick={() => setIsEditing(true)}
+      onClick={() => {
+        setIsEditing(true);
+      }}
     >
       {content ? (
         <>

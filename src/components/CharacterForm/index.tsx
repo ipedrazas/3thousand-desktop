@@ -138,7 +138,9 @@ export function CharacterForm({
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [handleSave]);
 
   const handleDelete = async () => {
@@ -225,7 +227,9 @@ export function CharacterForm({
         {/* Tabs */}
         <div className="flex border-b border-neutral-700 -mb-px">
           <button
-            onClick={() => setActiveTab("overview")}
+            onClick={() => {
+              setActiveTab("overview");
+            }}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
               activeTab === "overview"
                 ? "text-blue-400 border-b-2 border-blue-400"
@@ -235,7 +239,9 @@ export function CharacterForm({
             Overview
           </button>
           <button
-            onClick={() => setActiveTab("voice")}
+            onClick={() => {
+              setActiveTab("voice");
+            }}
             disabled={!showAllTabs}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
               activeTab === "voice"
@@ -248,7 +254,9 @@ export function CharacterForm({
             Voice Lab
           </button>
           <button
-            onClick={() => setActiveTab("scenarios")}
+            onClick={() => {
+              setActiveTab("scenarios");
+            }}
             disabled={!showAllTabs}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
               activeTab === "scenarios"

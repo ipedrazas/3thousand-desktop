@@ -42,14 +42,14 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
     // If it's HTML content, extract text from first element or h1
     if (text.includes("<")) {
       // Try to find h1 first
-      const h1Match = text.match(/<h1[^>]*>(.*?)<\/h1>/i);
+      const h1Match = /<h1[^>]*>(.*?)<\/h1>/i.exec(text);
       if (h1Match) {
         const title = h1Match[1].replace(/<[^>]*>/g, "").trim();
         return title || "Untitled";
       }
 
       // Otherwise get first paragraph or any text
-      const firstPMatch = text.match(/<p[^>]*>(.*?)<\/p>/i);
+      const firstPMatch = /<p[^>]*>(.*?)<\/p>/i.exec(text);
       if (firstPMatch) {
         const title = firstPMatch[1].replace(/<[^>]*>/g, "").trim();
         return title || "Untitled";
@@ -172,7 +172,9 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [handleSave]);
 
   // Auto-save with debounce (for existing notes only)
@@ -183,7 +185,9 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
       handleSave();
     }, 2000);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [content, isDirty, isNew, noteId, handleSave]);
 
   const handleDelete = async () => {
@@ -280,7 +284,9 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
             </button>
           ))}
           <button
-            onClick={() => setIsCustomCategory(true)}
+            onClick={() => {
+              setIsCustomCategory(true);
+            }}
             className={`px-2 py-0.5 rounded text-xs transition-all ${
               isCustomCategory
                 ? "bg-blue-600 text-white"
@@ -293,7 +299,9 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
             <input
               type="text"
               value={customCategory}
-              onChange={(e) => setCustomCategory(e.target.value)}
+              onChange={(e) => {
+                setCustomCategory(e.target.value);
+              }}
               placeholder="Category name"
               className="px-2 py-0.5 bg-neutral-800 border border-neutral-600 rounded text-xs text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500 w-24"
               autoFocus

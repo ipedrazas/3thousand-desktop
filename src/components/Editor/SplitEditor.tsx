@@ -42,7 +42,9 @@ export function SplitEditor() {
       }
     }, 150);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [markdown, content, setContent]);
 
   // Auto-save with debounce
@@ -53,7 +55,9 @@ export function SplitEditor() {
       saveChapter();
     }, 2000);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [content, isDirty, saveChapter]);
 
   // Keyboard shortcut for manual save
@@ -66,7 +70,9 @@ export function SplitEditor() {
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [saveChapter]);
 
   const handleMarkdownChange = useCallback(

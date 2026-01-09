@@ -113,7 +113,9 @@ export function CellExpandModal({ cellKey, onClose }: CellExpandModalProps) {
           <textarea
             ref={textareaRef}
             value={localContent}
-            onChange={(e) => setLocalContent(e.target.value)}
+            onChange={(e) => {
+              setLocalContent(e.target.value);
+            }}
             className="w-full h-full min-h-[300px] bg-neutral-900 border border-neutral-700 rounded p-3 text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500 resize-none"
             placeholder="Enter content..."
           />

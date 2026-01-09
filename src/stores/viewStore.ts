@@ -34,25 +34,39 @@ export const useViewStore = create<ViewState>((set) => ({
   currentView: "editor",
   selectedItemId: null,
 
-  showEditor: () => set({ currentView: "editor", selectedItemId: null }),
+  showEditor: () => {
+    set({ currentView: "editor", selectedItemId: null });
+  },
 
-  showCharacter: (id) => set({ currentView: "character", selectedItemId: id }),
+  showCharacter: (id) => {
+    set({ currentView: "character", selectedItemId: id });
+  },
 
-  showNewCharacter: () =>
-    set({ currentView: "new-character", selectedItemId: null }),
+  showNewCharacter: () => {
+    set({ currentView: "new-character", selectedItemId: null });
+  },
 
-  showPlotThread: (id) =>
-    set({ currentView: "plot-thread", selectedItemId: id }),
+  showPlotThread: (id) => {
+    set({ currentView: "plot-thread", selectedItemId: id });
+  },
 
-  showNewPlotThread: () =>
-    set({ currentView: "new-plot-thread", selectedItemId: null }),
+  showNewPlotThread: () => {
+    set({ currentView: "new-plot-thread", selectedItemId: null });
+  },
 
-  showPlotGrid: () => set({ currentView: "plot-grid", selectedItemId: null }),
+  showPlotGrid: () => {
+    set({ currentView: "plot-grid", selectedItemId: null });
+  },
 
-  showNote: (id) => set({ currentView: "note", selectedItemId: id }),
+  showNote: (id) => {
+    set({ currentView: "note", selectedItemId: id });
+  },
 
-  showNewNote: () => set({ currentView: "new-note", selectedItemId: null }),
+  showNewNote: () => {
+    set({ currentView: "new-note", selectedItemId: null });
+  },
 
-  showSharedStory: (id) =>
-    set({ currentView: "shared-story", selectedItemId: id }),
+  showSharedStory: (id) => {
+    set({ currentView: "shared-story", selectedItemId: id });
+  },
 }));

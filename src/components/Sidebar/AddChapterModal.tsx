@@ -45,7 +45,9 @@ export function AddChapterModal({
     >
       <div
         className="bg-neutral-800 rounded-lg shadow-xl border border-neutral-700 w-80"
-        onClick={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+        }}
       >
         <form onSubmit={handleSubmit}>
           <div className="p-4">
@@ -56,7 +58,9 @@ export function AddChapterModal({
               ref={inputRef}
               type="text"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => {
+                setTitle(e.target.value);
+              }}
               placeholder="Chapter title"
               className="w-full px-3 py-2 bg-neutral-900 border border-neutral-600 rounded text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500"
             />

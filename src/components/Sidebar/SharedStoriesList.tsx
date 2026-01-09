@@ -50,7 +50,9 @@ export function SharedStoriesList() {
         return (
           <button
             key={story.id}
-            onClick={() => handleSelectStory(story.id)}
+            onClick={() => {
+              handleSelectStory(story.id);
+            }}
             className={`group w-full text-left px-3 py-1.5 text-sm transition-colors flex items-center gap-2 ${
               isSelected
                 ? "bg-blue-600 text-white"

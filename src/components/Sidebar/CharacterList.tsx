@@ -62,7 +62,9 @@ export function CharacterList() {
               ? "bg-blue-600 text-white"
               : "text-neutral-300 hover:bg-neutral-700/50"
           }`}
-          onClick={() => handleSelect(character.id)}
+          onClick={() => {
+            handleSelect(character.id);
+          }}
         >
           <span
             className="w-2 h-2 rounded-full flex-shrink-0"

@@ -177,7 +177,9 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
               <input
                 type="text"
                 value={projectName}
-                onChange={(e) => setProjectName(e.target.value)}
+                onChange={(e) => {
+                  setProjectName(e.target.value);
+                }}
                 placeholder="My Novel"
                 className="w-full px-4 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500"
                 autoFocus
@@ -190,7 +192,9 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
               <input
                 type="text"
                 value={authorName}
-                onChange={(e) => setAuthorName(e.target.value)}
+                onChange={(e) => {
+                  setAuthorName(e.target.value);
+                }}
                 placeholder="Your name"
                 className="w-full px-4 py-2 bg-neutral-800 border border-neutral-700 rounded-lg text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500"
               />
@@ -198,7 +202,9 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
             <div className="flex gap-3 pt-4">
               <button
                 type="button"
-                onClick={() => setShowNewProject(false)}
+                onClick={() => {
+                  setShowNewProject(false);
+                }}
                 className="flex-1 px-4 py-2 text-neutral-400 hover:text-neutral-200 transition-colors"
               >
                 Cancel
@@ -216,7 +222,9 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
           /* Main buttons */
           <div className="space-y-4">
             <button
-              onClick={() => setShowNewProject(true)}
+              onClick={() => {
+                setShowNewProject(true);
+              }}
               className="w-full px-6 py-4 bg-blue-600 hover:bg-blue-500 rounded-lg text-lg transition-colors flex items-center justify-center gap-3"
             >
               <svg
@@ -310,11 +318,15 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
         {deleteConfirm && (
           <div
             className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
-            onClick={() => setDeleteConfirm(null)}
+            onClick={() => {
+              setDeleteConfirm(null);
+            }}
           >
             <div
               className="bg-neutral-800 rounded-lg shadow-xl border border-neutral-700 w-96 p-4"
-              onClick={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+              }}
             >
               <h3 className="text-lg font-medium text-neutral-200 mb-2">
                 Remove Project?
@@ -343,7 +355,9 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
                 </button>
               </div>
               <button
-                onClick={() => setDeleteConfirm(null)}
+                onClick={() => {
+                  setDeleteConfirm(null);
+                }}
                 className="w-full mt-3 px-4 py-2 text-neutral-400 hover:text-neutral-200 transition-colors"
               >
                 Cancel

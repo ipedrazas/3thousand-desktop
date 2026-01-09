@@ -79,7 +79,7 @@ export function resetTauriMocks(): void {
 /**
  * Get the list of all invoke calls made during the test.
  */
-export function getInvokeCalls(): Array<{ cmd: string; args?: unknown }> {
+export function getInvokeCalls(): { cmd: string; args?: unknown }[] {
   return mockInvoke.mock.calls.map(([cmd, args]) => ({ cmd, args }));
 }
 

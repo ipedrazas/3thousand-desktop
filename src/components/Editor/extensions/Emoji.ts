@@ -137,7 +137,7 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
         onStart: (props) => {
           // Clean up any existing popup first
           removePopup();
-          items = props.items as EmojiItem[];
+          items = props.items;
           selectedIndex = 0;
           commandFn = props.command;
 
@@ -183,7 +183,7 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
         },
 
         onUpdate: (props) => {
-          items = props.items as EmojiItem[];
+          items = props.items;
           selectedIndex = 0;
           commandFn = props.command;
 

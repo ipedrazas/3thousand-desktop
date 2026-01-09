@@ -40,7 +40,7 @@ export class ApiClient {
       };
 
       if (accessToken) {
-        (headers as Record<string, string>)["Authorization"] =
+        (headers as Record<string, string>).Authorization =
           `Bearer ${accessToken}`;
       }
 

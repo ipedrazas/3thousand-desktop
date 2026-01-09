@@ -171,7 +171,9 @@ export function ScenariosTab({ characterId }: ScenariosTabProps) {
                     "Describe how they would react in this situation..."
                   }
                   value={responseData[scenario.id] || ""}
-                  onChange={(value) => handleResponseChange(scenario.id, value)}
+                  onChange={(value) => {
+                    handleResponseChange(scenario.id, value);
+                  }}
                   onBlur={() => handleSaveScenario(scenario.id)}
                   isOpen={openAccordion === scenario.id}
                   onToggle={handleToggle}
@@ -206,7 +208,9 @@ export function ScenariosTab({ characterId }: ScenariosTabProps) {
                   label={scenario.scenarioTitle}
                   placeholder="Describe how they would react in this situation..."
                   value={responseData[scenario.id] || ""}
-                  onChange={(value) => handleResponseChange(scenario.id, value)}
+                  onChange={(value) => {
+                    handleResponseChange(scenario.id, value);
+                  }}
                   onBlur={() => handleSaveScenario(scenario.id)}
                   isOpen={openAccordion === scenario.id}
                   onToggle={handleToggle}
@@ -241,7 +245,9 @@ export function ScenariosTab({ characterId }: ScenariosTabProps) {
           <input
             type="text"
             value={newScenarioTitle}
-            onChange={(e) => setNewScenarioTitle(e.target.value)}
+            onChange={(e) => {
+              setNewScenarioTitle(e.target.value);
+            }}
             onKeyDown={handleScenarioKeyDown}
             placeholder='e.g., "Meeting their ex unexpectedly"'
             className="flex-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500"

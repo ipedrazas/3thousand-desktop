@@ -93,7 +93,9 @@ function SortableScene({
         {...attributes}
         {...listeners}
         className="p-0.5 opacity-0 group-hover/scene:opacity-100 hover:bg-neutral-600 rounded cursor-grab active:cursor-grabbing"
-        onClick={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+        }}
       >
         <DragHandle className="w-3 h-3" />
       </button>
@@ -117,10 +119,14 @@ function SortableScene({
           ref={inputRef}
           type="text"
           value={editValue}
-          onChange={(e) => onEditChange(e.target.value)}
+          onChange={(e) => {
+            onEditChange(e.target.value);
+          }}
           onBlur={onEditSave}
           onKeyDown={onEditKeyDown}
-          onClick={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+          }}
           className="flex-1 bg-neutral-900 border border-neutral-600 rounded px-1 py-0.5 text-sm text-neutral-100 focus:outline-none focus:border-blue-500"
         />
       ) : (
@@ -227,7 +233,9 @@ function SortableChapter({
           {...attributes}
           {...listeners}
           className="p-0.5 opacity-0 group-hover:opacity-100 hover:bg-neutral-600 rounded cursor-grab active:cursor-grabbing"
-          onClick={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+          }}
         >
           <DragHandle className="w-3 h-3" />
         </button>
@@ -287,10 +295,14 @@ function SortableChapter({
             ref={inputRef}
             type="text"
             value={editValue}
-            onChange={(e) => onEditChange(e.target.value)}
+            onChange={(e) => {
+              onEditChange(e.target.value);
+            }}
             onBlur={onEditSave}
             onKeyDown={onEditKeyDown}
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+            }}
             className="flex-1 bg-neutral-900 border border-neutral-600 rounded px-1 py-0.5 text-sm text-neutral-100 focus:outline-none focus:border-blue-500"
           />
         ) : (
@@ -743,10 +755,18 @@ export function ChapterList() {
                 editValue={editValue}
                 inputRef={inputRef}
                 onSelect={() => handleSelectChapter(chapter)}
-                onDoubleClick={() => handleDoubleClickChapter(chapter)}
-                onToggleExpand={() => toggleChapterExpand(chapter.filename)}
-                onAddScene={() => handleAddScene(chapter.filename)}
-                onDelete={() => handleDeleteChapter(chapter)}
+                onDoubleClick={() => {
+                  handleDoubleClickChapter(chapter);
+                }}
+                onToggleExpand={() => {
+                  toggleChapterExpand(chapter.filename);
+                }}
+                onAddScene={() => {
+                  handleAddScene(chapter.filename);
+                }}
+                onDelete={() => {
+                  handleDeleteChapter(chapter);
+                }}
                 onEditChange={setEditValue}
                 onEditSave={handleSaveRename}
                 onEditKeyDown={handleKeyDown}
@@ -795,10 +815,12 @@ export function ChapterList() {
                               editValue={editValue}
                               inputRef={inputRef}
                               onSelect={() => handleSelectScene(chapter, scene)}
-                              onDoubleClick={() =>
-                                handleDoubleClickScene(chapter, scene)
-                              }
-                              onDelete={() => handleDeleteScene(chapter, scene)}
+                              onDoubleClick={() => {
+                                handleDoubleClickScene(chapter, scene);
+                              }}
+                              onDelete={() => {
+                                handleDeleteScene(chapter, scene);
+                              }}
                               onEditChange={setEditValue}
                               onEditSave={handleSaveRename}
                               onEditKeyDown={handleKeyDown}
@@ -828,7 +850,9 @@ export function ChapterList() {
                             ref={inputRef}
                             type="text"
                             value={newSceneTitle}
-                            onChange={(e) => setNewSceneTitle(e.target.value)}
+                            onChange={(e) => {
+                              setNewSceneTitle(e.target.value);
+                            }}
                             onBlur={handleSaveNewScene}
                             onKeyDown={handleNewSceneKeyDown}
                             placeholder="Scene title..."
@@ -860,7 +884,9 @@ export function ChapterList() {
                         ref={inputRef}
                         type="text"
                         value={newSceneTitle}
-                        onChange={(e) => setNewSceneTitle(e.target.value)}
+                        onChange={(e) => {
+                          setNewSceneTitle(e.target.value);
+                        }}
                         onBlur={handleSaveNewScene}
                         onKeyDown={handleNewSceneKeyDown}
                         placeholder="New scene title..."
@@ -878,11 +904,15 @@ export function ChapterList() {
       {deleteConfirm && (
         <div
           className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
-          onClick={() => setDeleteConfirm(null)}
+          onClick={() => {
+            setDeleteConfirm(null);
+          }}
         >
           <div
             className="bg-neutral-800 rounded-lg shadow-xl border border-neutral-700 w-80 p-4"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+            }}
           >
             <h3 className="text-sm font-medium text-neutral-200 mb-2">
               Delete {deleteConfirm.type === "chapter" ? "Chapter" : "Scene"}?
@@ -893,7 +923,9 @@ export function ChapterList() {
             </p>
             <div className="flex justify-end gap-2">
               <button
-                onClick={() => setDeleteConfirm(null)}
+                onClick={() => {
+                  setDeleteConfirm(null);
+                }}
                 className="px-3 py-1.5 text-sm text-neutral-400 hover:text-neutral-200 transition-colors"
               >
                 Cancel

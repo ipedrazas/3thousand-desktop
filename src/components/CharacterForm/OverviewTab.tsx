@@ -12,7 +12,7 @@ interface OverviewTabProps {
   setDescription: (description: string) => void;
   color: string;
   setColor: (color: string) => void;
-  colors: Array<{ value: string; name: string }>;
+  colors: { value: string; name: string }[];
   characterId: string | null;
   isNew: boolean;
 }
@@ -163,7 +163,9 @@ export function OverviewTab({
           {colors.map((c) => (
             <button
               key={c.value}
-              onClick={() => setColor(c.value)}
+              onClick={() => {
+                setColor(c.value);
+              }}
               className={`w-6 h-6 rounded-full transition-all ${
                 color === c.value
                   ? "ring-2 ring-white ring-offset-1 ring-offset-neutral-900"
@@ -181,7 +183,9 @@ export function OverviewTab({
           <input
             type="text"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+            }}
             placeholder="Character name"
             className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500"
             autoFocus
@@ -195,7 +199,9 @@ export function OverviewTab({
           </label>
           <textarea
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => {
+              setDescription(e.target.value);
+            }}
             placeholder="Physical appearance, age, background details..."
             className="w-full min-h-[100px] px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500 resize-none leading-relaxed"
           />
@@ -222,7 +228,9 @@ export function OverviewTab({
                 subtitle={field.subtitle}
                 placeholder={field.placeholder}
                 value={profileData[field.id] || ""}
-                onChange={(value) => handleFieldChange(field.id, value)}
+                onChange={(value) => {
+                  handleFieldChange(field.id, value);
+                }}
                 onBlur={handleProfileSave}
                 isOpen={openAccordion === field.id}
                 onToggle={handleToggle}
@@ -242,7 +250,9 @@ export function OverviewTab({
             {backlinks.map((link) => (
               <button
                 key={`${link.noteId}-${link.displayText}`}
-                onClick={() => showNote(link.noteId)}
+                onClick={() => {
+                  showNote(link.noteId);
+                }}
                 className="flex items-center gap-2 text-sm text-neutral-400 hover:text-blue-400 transition-colors w-full text-left"
               >
                 <svg

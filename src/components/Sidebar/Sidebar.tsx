@@ -191,7 +191,9 @@ export function Sidebar() {
           </p>
         </div>
         <button
-          onClick={() => setIsSettingsOpen(true)}
+          onClick={() => {
+            setIsSettingsOpen(true);
+          }}
           className="p-1.5 hover:bg-neutral-700 rounded transition-colors text-neutral-400 hover:text-neutral-200"
           title="Project settings"
         >
@@ -224,8 +226,12 @@ export function Sidebar() {
           <SectionHeader
             title={manuscriptLabel}
             isExpanded={expandedSections.manuscript}
-            onToggle={() => toggleSection("manuscript")}
-            onAdd={() => setIsAddChapterOpen(true)}
+            onToggle={() => {
+              toggleSection("manuscript");
+            }}
+            onAdd={() => {
+              setIsAddChapterOpen(true);
+            }}
             onDoubleClick={handleManuscriptLabelDoubleClick}
             isEditing={isEditingManuscriptLabel}
             editValue={manuscriptLabelValue}
@@ -241,7 +247,9 @@ export function Sidebar() {
           <SectionHeader
             title="Characters"
             isExpanded={expandedSections.characters}
-            onToggle={() => toggleSection("characters")}
+            onToggle={() => {
+              toggleSection("characters");
+            }}
           />
           {expandedSections.characters && <CharacterList />}
         </div>
@@ -251,7 +259,9 @@ export function Sidebar() {
           <SectionHeader
             title="Plot"
             isExpanded={expandedSections.plot}
-            onToggle={() => toggleSection("plot")}
+            onToggle={() => {
+              toggleSection("plot");
+            }}
           />
           {expandedSections.plot && <PlotThreadList />}
         </div>
@@ -261,7 +271,9 @@ export function Sidebar() {
           <SectionHeader
             title="Notes"
             isExpanded={expandedSections.notes}
-            onToggle={() => toggleSection("notes")}
+            onToggle={() => {
+              toggleSection("notes");
+            }}
           />
           {expandedSections.notes && <NoteList />}
         </div>
@@ -272,7 +284,9 @@ export function Sidebar() {
             <SectionHeader
               title="Shared with me"
               isExpanded={expandedSections.shared}
-              onToggle={() => toggleSection("shared")}
+              onToggle={() => {
+                toggleSection("shared");
+              }}
             />
             {expandedSections.shared && <SharedStoriesList />}
           </div>
@@ -281,13 +295,17 @@ export function Sidebar() {
 
       <AddChapterModal
         isOpen={isAddChapterOpen}
-        onClose={() => setIsAddChapterOpen(false)}
+        onClose={() => {
+          setIsAddChapterOpen(false);
+        }}
         onSubmit={createChapter}
       />
 
       <ProjectSettingsModal
         isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
+        onClose={() => {
+          setIsSettingsOpen(false);
+        }}
         config={project.config}
         onSave={updateProjectConfig}
       />

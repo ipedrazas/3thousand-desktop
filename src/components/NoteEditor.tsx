@@ -41,7 +41,7 @@ async function convertToDisplayContent(
   content: string,
   projectPath: string,
 ): Promise<string> {
-  if (!content || !content.includes('src="images/')) return content;
+  if (!content?.includes('src="images/')) return content;
 
   // Find all image paths
   const imgRegex = /src="(images\/[^"]+)"/g;
@@ -187,7 +187,7 @@ export function NoteEditor({
           }
 
           // Extract base64 data and extension
-          const base64Match = dataUrl.match(/^data:image\/(\w+);base64,(.+)$/);
+          const base64Match = /^data:image\/(\w+);base64,(.+)$/.exec(dataUrl);
           if (!base64Match) {
             resolve(null);
             return;
@@ -205,7 +205,9 @@ export function NoteEditor({
             resolve(null);
           }
         };
-        reader.onerror = () => resolve(null);
+        reader.onerror = () => {
+          resolve(null);
+        };
         reader.readAsDataURL(file);
       });
     },

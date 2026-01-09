@@ -62,7 +62,9 @@ export function ProjectSettingsModal({
     >
       <div
         className="bg-neutral-800 rounded-lg shadow-xl border border-neutral-700 w-96"
-        onClick={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+        }}
       >
         <form onSubmit={handleSubmit}>
           <div className="p-4 space-y-4">
@@ -78,7 +80,9 @@ export function ProjectSettingsModal({
                 ref={inputRef}
                 type="text"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                }}
                 placeholder="My Novel"
                 className="w-full px-3 py-2 bg-neutral-900 border border-neutral-600 rounded text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500"
               />
@@ -91,7 +95,9 @@ export function ProjectSettingsModal({
               <input
                 type="text"
                 value={author}
-                onChange={(e) => setAuthor(e.target.value)}
+                onChange={(e) => {
+                  setAuthor(e.target.value);
+                }}
                 placeholder="Your name"
                 className="w-full px-3 py-2 bg-neutral-900 border border-neutral-600 rounded text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500"
               />
@@ -104,7 +110,9 @@ export function ProjectSettingsModal({
               <input
                 type="number"
                 value={dailyGoal}
-                onChange={(e) => setDailyGoal(e.target.value)}
+                onChange={(e) => {
+                  setDailyGoal(e.target.value);
+                }}
                 placeholder="1000"
                 min="0"
                 className="w-full px-3 py-2 bg-neutral-900 border border-neutral-600 rounded text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500"

@@ -126,13 +126,17 @@ export function PlotGrid() {
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setShowAddRow(true)}
+            onClick={() => {
+              setShowAddRow(true);
+            }}
             className="px-3 py-1.5 text-sm bg-neutral-800 hover:bg-neutral-700 text-neutral-300 rounded transition-colors"
           >
             + Row
           </button>
           <button
-            onClick={() => setShowAddColumn(true)}
+            onClick={() => {
+              setShowAddColumn(true);
+            }}
             className="px-3 py-1.5 text-sm bg-blue-600 hover:bg-blue-500 text-white rounded transition-colors"
           >
             + Column
@@ -165,7 +169,9 @@ export function PlotGrid() {
               </p>
             </div>
             <button
-              onClick={() => setShowAddColumn(true)}
+              onClick={() => {
+                setShowAddColumn(true);
+              }}
               className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded transition-colors"
             >
               Add your first column
@@ -196,14 +202,16 @@ export function PlotGrid() {
                           {editingColumnId === column.id ? (
                             <ColumnNameEditor
                               column={column}
-                              onClose={() => setEditingColumnId(null)}
+                              onClose={() => {
+                                setEditingColumnId(null);
+                              }}
                             />
                           ) : (
                             <span
                               className="text-sm font-medium text-neutral-200 truncate cursor-pointer hover:text-white"
-                              onDoubleClick={() =>
-                                setEditingColumnId(column.id)
-                              }
+                              onDoubleClick={() => {
+                                setEditingColumnId(column.id);
+                              }}
                               title={column.name}
                             >
                               {column.name}
@@ -372,13 +380,25 @@ export function PlotGrid() {
 
       {/* Modals */}
       {showAddColumn && (
-        <AddColumnModal onClose={() => setShowAddColumn(false)} />
+        <AddColumnModal
+          onClose={() => {
+            setShowAddColumn(false);
+          }}
+        />
       )}
-      {showAddRow && <AddRowModal onClose={() => setShowAddRow(false)} />}
+      {showAddRow && (
+        <AddRowModal
+          onClose={() => {
+            setShowAddRow(false);
+          }}
+        />
+      )}
       {expandedCellKey && (
         <CellExpandModal
           cellKey={expandedCellKey}
-          onClose={() => setExpandedCell(null)}
+          onClose={() => {
+            setExpandedCell(null);
+          }}
         />
       )}
     </div>
@@ -410,7 +430,9 @@ function ColumnNameEditor({
     <input
       type="text"
       value={name}
-      onChange={(e) => setName(e.target.value)}
+      onChange={(e) => {
+        setName(e.target.value);
+      }}
       onBlur={handleSave}
       onKeyDown={(e) => {
         if (e.key === "Enter") handleSave();

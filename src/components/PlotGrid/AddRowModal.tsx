@@ -132,7 +132,9 @@ export function AddRowModal({ onClose }: AddRowModalProps) {
           {/* Mode selector */}
           <div className="flex gap-2">
             <button
-              onClick={() => setMode("chapter")}
+              onClick={() => {
+                setMode("chapter");
+              }}
               className={`flex-1 px-3 py-2 text-sm rounded transition-colors ${
                 mode === "chapter"
                   ? "bg-blue-600 text-white"
@@ -142,7 +144,9 @@ export function AddRowModal({ onClose }: AddRowModalProps) {
               Chapter
             </button>
             <button
-              onClick={() => setMode("scene")}
+              onClick={() => {
+                setMode("scene");
+              }}
               className={`flex-1 px-3 py-2 text-sm rounded transition-colors ${
                 mode === "scene"
                   ? "bg-green-600 text-white"
@@ -152,7 +156,9 @@ export function AddRowModal({ onClose }: AddRowModalProps) {
               Scene
             </button>
             <button
-              onClick={() => setMode("manual")}
+              onClick={() => {
+                setMode("manual");
+              }}
               className={`flex-1 px-3 py-2 text-sm rounded transition-colors ${
                 mode === "manual"
                   ? "bg-purple-600 text-white"
@@ -183,7 +189,9 @@ export function AddRowModal({ onClose }: AddRowModalProps) {
                   ref={inputRef}
                   type="text"
                   value={label}
-                  onChange={(e) => setLabel(e.target.value)}
+                  onChange={(e) => {
+                    setLabel(e.target.value);
+                  }}
                   placeholder="e.g., Act 1, Midpoint, Climax..."
                   className="w-full bg-neutral-900 border border-neutral-700 rounded px-3 py-2 text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500"
                 />
@@ -205,7 +213,9 @@ export function AddRowModal({ onClose }: AddRowModalProps) {
                   </label>
                   <select
                     value={selectedChapter}
-                    onChange={(e) => setSelectedChapter(e.target.value)}
+                    onChange={(e) => {
+                      setSelectedChapter(e.target.value);
+                    }}
                     className="w-full bg-neutral-900 border border-neutral-700 rounded px-3 py-2 text-neutral-100 focus:outline-none focus:border-blue-500"
                   >
                     <option value="">Select a chapter...</option>
@@ -237,7 +247,9 @@ export function AddRowModal({ onClose }: AddRowModalProps) {
                     </label>
                     <select
                       value={selectedChapter}
-                      onChange={(e) => setSelectedChapter(e.target.value)}
+                      onChange={(e) => {
+                        setSelectedChapter(e.target.value);
+                      }}
                       className="w-full bg-neutral-900 border border-neutral-700 rounded px-3 py-2 text-neutral-100 focus:outline-none focus:border-blue-500"
                     >
                       <option value="">Select a chapter...</option>
@@ -261,7 +273,9 @@ export function AddRowModal({ onClose }: AddRowModalProps) {
                       ) : (
                         <select
                           value={selectedScene}
-                          onChange={(e) => setSelectedScene(e.target.value)}
+                          onChange={(e) => {
+                            setSelectedScene(e.target.value);
+                          }}
                           className="w-full bg-neutral-900 border border-neutral-700 rounded px-3 py-2 text-neutral-100 focus:outline-none focus:border-blue-500"
                         >
                           <option value="">Select a scene...</option>

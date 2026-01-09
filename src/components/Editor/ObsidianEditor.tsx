@@ -63,7 +63,9 @@ export function ObsidianEditor() {
       saveChapter();
     }, 2000);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [content, isDirty, saveChapter]);
 
   // Keyboard shortcut for manual save
@@ -76,7 +78,9 @@ export function ObsidianEditor() {
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [saveChapter]);
 
   // Typewriter mode: scroll to keep cursor centered

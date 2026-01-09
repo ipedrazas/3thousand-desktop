@@ -87,13 +87,13 @@ export const useWikilinksStore = create<WikilinksState>((set) => ({
     set({ isLoadingTargets: true });
     try {
       const rawTargets = await invoke<
-        Array<{
+        {
           target_type: string;
           target_id: string;
           target_scene_id?: string;
           display_name: string;
           color?: string;
-        }>
+        }[]
       >("get_link_targets", { projectPath });
 
       const targets = rawTargets.map(convertLinkTarget);
@@ -119,11 +119,11 @@ export const useWikilinksStore = create<WikilinksState>((set) => ({
   getCharacterBacklinks: async (projectPath: string, characterId: string) => {
     try {
       const rawBacklinks = await invoke<
-        Array<{
+        {
           note_id: string;
           note_title: string;
           display_text: string;
-        }>
+        }[]
       >("get_character_backlinks", { projectPath, characterId });
 
       return rawBacklinks.map(convertBacklink);
@@ -136,11 +136,11 @@ export const useWikilinksStore = create<WikilinksState>((set) => ({
   getChapterBacklinks: async (projectPath: string, chapterFilename: string) => {
     try {
       const rawBacklinks = await invoke<
-        Array<{
+        {
           note_id: string;
           note_title: string;
           display_text: string;
-        }>
+        }[]
       >("get_chapter_backlinks", { projectPath, chapterFilename });
 
       return rawBacklinks.map(convertBacklink);
@@ -157,11 +157,11 @@ export const useWikilinksStore = create<WikilinksState>((set) => ({
   ) => {
     try {
       const rawBacklinks = await invoke<
-        Array<{
+        {
           note_id: string;
           note_title: string;
           display_text: string;
-        }>
+        }[]
       >("get_scene_backlinks", { projectPath, chapterFilename, sceneFilename });
 
       return rawBacklinks.map(convertBacklink);
@@ -174,11 +174,11 @@ export const useWikilinksStore = create<WikilinksState>((set) => ({
   getNoteBacklinks: async (projectPath: string, noteId: string) => {
     try {
       const rawBacklinks = await invoke<
-        Array<{
+        {
           note_id: string;
           note_title: string;
           display_text: string;
-        }>
+        }[]
       >("get_note_backlinks", { projectPath, noteId });
 
       return rawBacklinks.map(convertBacklink);

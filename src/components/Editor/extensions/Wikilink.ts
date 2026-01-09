@@ -270,7 +270,7 @@ export function createWikilinkSuggestion(
         onStart: (props) => {
           // Clean up any existing popup first
           removePopup();
-          items = props.items as LinkTarget[];
+          items = props.items;
           selectedIndex = 0;
           commandFn = props.command;
 
@@ -315,7 +315,7 @@ export function createWikilinkSuggestion(
         },
 
         onUpdate: (props) => {
-          items = props.items as LinkTarget[];
+          items = props.items;
           selectedIndex = 0;
           commandFn = props.command;
 

@@ -119,8 +119,12 @@ export function ContributionsGrid({
                 <div
                   key={day.date}
                   className={`w-[10px] h-[10px] rounded-sm ${getCellColor(day.stats)} cursor-default transition-colors`}
-                  onMouseEnter={(e) => handleMouseEnter(e, day)}
-                  onMouseLeave={() => setTooltip(null)}
+                  onMouseEnter={(e) => {
+                    handleMouseEnter(e, day);
+                  }}
+                  onMouseLeave={() => {
+                    setTooltip(null);
+                  }}
                 />
               ))}
             </div>
