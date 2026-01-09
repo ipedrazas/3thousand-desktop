@@ -140,7 +140,7 @@ export function ScenariosTab({ characterId }: ScenariosTabProps) {
   const handleScenarioKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      handleAddScenario();
+      void handleAddScenario();
     }
   };
 
@@ -174,7 +174,9 @@ export function ScenariosTab({ characterId }: ScenariosTabProps) {
                   onChange={(value) => {
                     handleResponseChange(scenario.id, value);
                   }}
-                  onBlur={() => handleSaveScenario(scenario.id)}
+                  onBlur={() => {
+                    void handleSaveScenario(scenario.id);
+                  }}
                   isOpen={openAccordion === scenario.id}
                   onToggle={handleToggle}
                 />
@@ -211,13 +213,17 @@ export function ScenariosTab({ characterId }: ScenariosTabProps) {
                   onChange={(value) => {
                     handleResponseChange(scenario.id, value);
                   }}
-                  onBlur={() => handleSaveScenario(scenario.id)}
+                  onBlur={() => {
+                    void handleSaveScenario(scenario.id);
+                  }}
                   isOpen={openAccordion === scenario.id}
                   onToggle={handleToggle}
                 />
                 {/* Delete button for custom scenarios */}
                 <button
-                  onClick={() => handleDeleteScenario(scenario.id)}
+                  onClick={() => {
+                    void handleDeleteScenario(scenario.id);
+                  }}
                   className="absolute top-3 right-10 p-1 text-neutral-500 hover:text-red-400 transition-colors z-10"
                   title="Delete scenario"
                 >
@@ -253,7 +259,9 @@ export function ScenariosTab({ characterId }: ScenariosTabProps) {
             className="flex-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500"
           />
           <button
-            onClick={handleAddScenario}
+            onClick={() => {
+              void handleAddScenario();
+            }}
             disabled={!newScenarioTitle.trim() || isAddingScenario}
             className="px-4 py-2 text-sm bg-neutral-700 hover:bg-neutral-600 disabled:bg-neutral-800 disabled:text-neutral-500 rounded transition-colors"
           >

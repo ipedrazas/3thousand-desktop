@@ -303,7 +303,9 @@ export function AddRowModal({ onClose }: AddRowModalProps) {
             Cancel
           </button>
           <button
-            onClick={handleSave}
+            onClick={() => {
+              void handleSave();
+            }}
             disabled={!canSave || isSaving}
             className="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-500 disabled:bg-neutral-700 disabled:text-neutral-500 text-white rounded transition-colors"
           >

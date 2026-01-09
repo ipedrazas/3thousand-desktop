@@ -66,7 +66,11 @@ export function ProjectSettingsModal({
           e.stopPropagation();
         }}
       >
-        <form onSubmit={handleSubmit}>
+        <form
+          onSubmit={(e) => {
+            void handleSubmit(e);
+          }}
+        >
           <div className="p-4 space-y-4">
             <h3 className="text-sm font-medium text-neutral-200">
               Project Settings

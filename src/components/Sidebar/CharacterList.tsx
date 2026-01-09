@@ -72,7 +72,9 @@ export function CharacterList() {
           />
           <span className="truncate flex-1">{character.name}</span>
           <button
-            onClick={(e) => handleDelete(e, character.id)}
+            onClick={(e) => {
+              void handleDelete(e, character.id);
+            }}
             className={`p-1 transition-all ${
               currentView === "character" && selectedItemId === character.id
                 ? "opacity-70 hover:opacity-100"

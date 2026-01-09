@@ -231,7 +231,9 @@ export function OverviewTab({
                 onChange={(value) => {
                   handleFieldChange(field.id, value);
                 }}
-                onBlur={handleProfileSave}
+                onBlur={() => {
+                  void handleProfileSave();
+                }}
                 isOpen={openAccordion === field.id}
                 onToggle={handleToggle}
               />

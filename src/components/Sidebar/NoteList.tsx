@@ -97,7 +97,9 @@ export function NoteList() {
               </svg>
               <span className="truncate flex-1">{note.title}</span>
               <button
-                onClick={(e) => handleDelete(e, note.id)}
+                onClick={(e) => {
+                  void handleDelete(e, note.id);
+                }}
                 className={`p-1 transition-all ${
                   currentView === "note" && selectedItemId === note.id
                     ? "opacity-70 hover:opacity-100"

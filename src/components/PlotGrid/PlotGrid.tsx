@@ -219,7 +219,9 @@ export function PlotGrid() {
                           )}
                         </div>
                         <button
-                          onClick={() => handleDeleteColumn(column.id)}
+                          onClick={() => {
+                            void handleDeleteColumn(column.id);
+                          }}
                           className="p-1 opacity-0 group-hover:opacity-100 text-neutral-500 hover:text-red-400 transition-all"
                           title="Delete column"
                         >
@@ -341,7 +343,9 @@ export function PlotGrid() {
                             </span>
                           </div>
                           <button
-                            onClick={() => handleDeleteRow(row.id)}
+                            onClick={() => {
+                              void handleDeleteRow(row.id);
+                            }}
                             className="p-1 opacity-0 group-hover/row:opacity-100 text-neutral-500 hover:text-red-400 transition-all"
                             title="Delete row"
                           >
@@ -433,9 +437,13 @@ function ColumnNameEditor({
       onChange={(e) => {
         setName(e.target.value);
       }}
-      onBlur={handleSave}
+      onBlur={() => {
+        void handleSave();
+      }}
       onKeyDown={(e) => {
-        if (e.key === "Enter") handleSave();
+        if (e.key === "Enter") {
+          void handleSave();
+        }
         if (e.key === "Escape") onClose();
       }}
       className="bg-neutral-800 border border-neutral-600 rounded px-1 py-0.5 text-sm text-neutral-200 w-full focus:outline-none focus:border-blue-500"

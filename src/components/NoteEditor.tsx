@@ -454,7 +454,9 @@ export function NoteEditor({
       {/* Minimal toolbar */}
       <div className="flex items-center gap-1 pb-2 mb-2 border-b border-neutral-800">
         <button
-          onClick={handleInsertImage}
+          onClick={() => {
+            void handleInsertImage();
+          }}
           className="p-1.5 text-neutral-400 hover:text-neutral-200 hover:bg-neutral-800 rounded transition-colors"
           title="Insert image"
         >

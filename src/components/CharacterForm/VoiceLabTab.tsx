@@ -80,7 +80,9 @@ function VerbalPatternItem({ pattern, onDelete }: VerbalPatternItemProps) {
       <span className="text-neutral-400">•</span>
       <span className="flex-1 text-neutral-200">{pattern.pattern}</span>
       <button
-        onClick={handleDelete}
+        onClick={() => {
+          void handleDelete();
+        }}
         disabled={isDeleting}
         className="p-1 text-neutral-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all"
         title="Delete pattern"
@@ -206,7 +208,7 @@ export function VoiceLabTab({ characterId }: VoiceLabTabProps) {
   const handlePatternKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      handleAddPattern();
+      void handleAddPattern();
     }
   };
 
@@ -234,7 +236,9 @@ export function VoiceLabTab({ characterId }: VoiceLabTabProps) {
               onChange={(value) => {
                 handleSampleChange(emotion.key, value);
               }}
-              onBlur={() => handleSaveVoiceSample(emotion.key)}
+              onBlur={() => {
+                void handleSaveVoiceSample(emotion.key);
+              }}
               isOpen={openAccordion === emotion.key}
               onToggle={handleToggle}
             />
@@ -276,7 +280,9 @@ export function VoiceLabTab({ characterId }: VoiceLabTabProps) {
             className="flex-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500"
           />
           <button
-            onClick={handleAddPattern}
+            onClick={() => {
+              void handleAddPattern();
+            }}
             disabled={!newPattern.trim() || isAddingPattern}
             className="px-4 py-2 text-sm bg-neutral-700 hover:bg-neutral-600 disabled:bg-neutral-800 disabled:text-neutral-500 rounded transition-colors"
           >

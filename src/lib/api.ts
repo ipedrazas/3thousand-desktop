@@ -64,7 +64,8 @@ export class ApiClient {
       const errorText = await response.text();
       throw {
         status: response.status,
-        message: errorText || `Request failed with status ${response.status}`,
+        message:
+          errorText ?? `Request failed with status ${String(response.status)}`,
       } as ApiError;
     }
 
@@ -138,31 +139,36 @@ export interface CreateStoryRequest {
 export const storiesApi = {
   getMyStories: (limit = 100, offset = 0) =>
     ApiClient.get<RemoteStory[]>(
-      `/api/stories/my?limit=${limit}&offset=${offset}`,
+      `/api/stories/my?limit=${String(limit)}&offset=${String(offset)}`,
     ),
 
   getSharedStories: (limit = 100, offset = 0) =>
     ApiClient.get<RemoteStory[]>(
-      `/api/stories/shared?limit=${limit}&offset=${offset}`,
+      `/api/stories/shared?limit=${String(limit)}&offset=${String(offset)}`,
     ),
 
-  getStory: (id: string) => ApiClient.get<RemoteStory>(`/api/stories/${id}`),
+  getStory: (id: string) =>
+    ApiClient.get<RemoteStory>(`/api/stories/${String(id)}`),
 
   createStory: (story: CreateStoryRequest) =>
     ApiClient.post<RemoteStory>("/api/stories", story),
 
   updateStory: (id: string, story: CreateStoryRequest) =>
-    ApiClient.put<RemoteStory>(`/api/stories/${id}`, story),
+    ApiClient.put<RemoteStory>(`/api/stories/${String(id)}`, story),
 
-  deleteStory: (id: string) => ApiClient.delete<void>(`/api/stories/${id}`),
+  deleteStory: (id: string) =>
+    ApiClient.delete<void>(`/api/stories/${String(id)}`),
 };
 
 // API functions for notes
 export const notesApi = {
   getNotes: (limit = 100, offset = 0) =>
-    ApiClient.get<RemoteNote[]>(`/api/notes?limit=${limit}&offset=${offset}`),
+    ApiClient.get<RemoteNote[]>(
+      `/api/notes?limit=${String(limit)}&offset=${String(offset)}`,
+    ),
 
-  getNote: (id: string) => ApiClient.get<RemoteNote>(`/api/notes/${id}`),
+  getNote: (id: string) =>
+    ApiClient.get<RemoteNote>(`/api/notes/${String(id)}`),
 
   createNote: (note: { title: string; content?: string; category?: string }) =>
     ApiClient.post<RemoteNote>("/api/notes", note),
@@ -170,7 +176,8 @@ export const notesApi = {
   updateNote: (
     id: string,
     note: { title?: string; content?: string; category?: string },
-  ) => ApiClient.put<RemoteNote>(`/api/notes/${id}`, note),
+  ) => ApiClient.put<RemoteNote>(`/api/notes/${String(id)}`, note),
 
-  deleteNote: (id: string) => ApiClient.delete<void>(`/api/notes/${id}`),
+  deleteNote: (id: string) =>
+    ApiClient.delete<void>(`/api/notes/${String(id)}`),
 };

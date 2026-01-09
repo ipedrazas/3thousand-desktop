@@ -152,7 +152,10 @@ function applyTheme(theme: Theme) {
 
 // Apply font size to editor
 function applyFontSize(size: number) {
-  document.documentElement.style.setProperty("--editor-font-size", `${size}px`);
+  document.documentElement.style.setProperty(
+    "--editor-font-size",
+    `${String(size)}px`,
+  );
 }
 
 // Apply font family to editor

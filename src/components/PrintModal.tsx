@@ -45,7 +45,7 @@ function injectPrintStyles(fontSize: number, fontFamily: "serif" | "sans") {
 
       #print-container {
         font-family: ${fontFamilyStyle};
-        font-size: ${fontSize}pt;
+        font-size: ${String(fontSize)}pt;
         line-height: 1.6;
         color: #000;
         background: #fff;
@@ -54,7 +54,7 @@ function injectPrintStyles(fontSize: number, fontFamily: "serif" | "sans") {
       }
 
       #print-container h1 {
-        font-size: ${fontSize * 2}pt;
+        font-size: ${String(fontSize * 2)}pt;
         margin-bottom: 1.5em;
         font-weight: normal;
         text-align: center;
@@ -62,7 +62,7 @@ function injectPrintStyles(fontSize: number, fontFamily: "serif" | "sans") {
       }
 
       #print-container h2 {
-        font-size: ${fontSize * 1.5}pt;
+        font-size: ${String(fontSize * 1.5)}pt;
         margin-top: 1.5em;
         margin-bottom: 0.75em;
         font-weight: bold;
@@ -70,7 +70,7 @@ function injectPrintStyles(fontSize: number, fontFamily: "serif" | "sans") {
       }
 
       #print-container h3 {
-        font-size: ${fontSize * 1.25}pt;
+        font-size: ${String(fontSize * 1.25)}pt;
         margin-top: 1.25em;
         margin-bottom: 0.5em;
         font-weight: bold;
@@ -410,7 +410,9 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
               Cancel
             </button>
             <button
-              onClick={handlePrint}
+              onClick={() => {
+                void handlePrint();
+              }}
               className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-500 transition-colors flex items-center gap-2"
             >
               <svg

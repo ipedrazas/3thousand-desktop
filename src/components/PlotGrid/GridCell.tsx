@@ -66,7 +66,9 @@ export function GridCell({ rowId, columnId }: GridCellProps) {
           onChange={(e) => {
             setLocalContent(e.target.value);
           }}
-          onBlur={handleSave}
+          onBlur={() => {
+            void handleSave();
+          }}
           onKeyDown={handleKeyDown}
           className="w-full min-h-[80px] p-2 bg-neutral-800 text-neutral-100 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-blue-500"
           placeholder="Enter content..."

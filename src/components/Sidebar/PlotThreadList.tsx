@@ -129,7 +129,9 @@ export function PlotThreadList() {
           />
           <span className="truncate flex-1">{thread.name}</span>
           <button
-            onClick={(e) => handleDelete(e, thread.id)}
+            onClick={(e) => {
+              void handleDelete(e, thread.id);
+            }}
             className={`p-1 transition-all ${
               currentView === "plot-thread" && selectedItemId === thread.id
                 ? "opacity-70 hover:opacity-100"

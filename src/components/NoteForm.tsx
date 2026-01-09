@@ -236,7 +236,9 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
           <div className="flex items-center gap-2">
             {!isNew && (
               <button
-                onClick={handleDelete}
+                onClick={() => {
+                  void handleDelete();
+                }}
                 className="p-1.5 text-neutral-500 hover:text-red-400 transition-colors"
                 title="Delete note"
               >
@@ -256,7 +258,9 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
               </button>
             )}
             <button
-              onClick={handleSave}
+              onClick={() => {
+                void handleSave();
+              }}
               disabled={!hasValidTitle || isSaving}
               className="px-3 py-1 text-sm bg-blue-600 hover:bg-blue-500 disabled:bg-neutral-700 disabled:text-neutral-500 rounded transition-colors"
             >

@@ -144,7 +144,7 @@ export function formatLastSynced(timestamp: number | null): string {
   const diff = now - timestamp;
 
   if (diff < 60000) return "Just now";
-  if (diff < 3600000) return `${Math.floor(diff / 60000)} min ago`;
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)} hours ago`;
+  if (diff < 3600000) return `${String(Math.floor(diff / 60000))} min ago`;
+  if (diff < 86400000) return `${String(Math.floor(diff / 3600000))} hours ago`;
   return new Date(timestamp).toLocaleDateString();
 }

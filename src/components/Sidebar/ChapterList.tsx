@@ -599,7 +599,7 @@ export function ChapterList() {
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
-      handleSaveRename();
+      void handleSaveRename();
     } else if (e.key === "Escape") {
       setEditingItem(null);
       setEditValue("");
@@ -625,7 +625,7 @@ export function ChapterList() {
 
   const handleNewSceneKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
-      handleSaveNewScene();
+      void handleSaveNewScene();
     } else if (e.key === "Escape") {
       setAddingSceneToChapter(null);
       setNewSceneTitle("");
@@ -853,7 +853,9 @@ export function ChapterList() {
                             onChange={(e) => {
                               setNewSceneTitle(e.target.value);
                             }}
-                            onBlur={handleSaveNewScene}
+                            onBlur={() => {
+                              void handleSaveNewScene();
+                            }}
                             onKeyDown={handleNewSceneKeyDown}
                             placeholder="Scene title..."
                             className="flex-1 bg-neutral-900 border border-neutral-600 rounded px-1 py-0.5 text-sm text-neutral-100 focus:outline-none focus:border-blue-500"

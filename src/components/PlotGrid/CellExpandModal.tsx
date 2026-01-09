@@ -81,9 +81,9 @@ export function CellExpandModal({ cellKey, onClose }: CellExpandModalProps) {
             {row && (
               <span className="text-sm text-neutral-400">
                 {row.row_type === "chapter"
-                  ? `Chapter: ${row.chapter_filename}`
+                  ? `Chapter: ${row.chapter_filename ?? ""}`
                   : row.row_type === "scene"
-                    ? `Scene: ${row.chapter_filename} › ${row.scene_filename}`
+                    ? `Scene: ${row.chapter_filename ?? ""} › ${row.scene_filename ?? ""}`
                     : row.label}
               </span>
             )}
@@ -138,7 +138,9 @@ export function CellExpandModal({ cellKey, onClose }: CellExpandModalProps) {
               Cancel
             </button>
             <button
-              onClick={handleSave}
+              onClick={() => {
+                void handleSave();
+              }}
               disabled={isSaving}
               className="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-500 disabled:bg-neutral-700 text-white rounded transition-colors"
             >

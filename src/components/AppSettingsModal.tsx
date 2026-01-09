@@ -785,7 +785,7 @@ function AppearanceSettings({
                 : fontFamily === "sans"
                   ? "'Inter', system-ui, sans-serif"
                   : "'JetBrains Mono', 'Fira Code', monospace",
-            fontSize: `${fontSize}px`,
+            fontSize: `${String(fontSize)}px`,
             lineHeight: 1.8,
           }}
         >
@@ -949,7 +949,9 @@ function AccountSettings({ isLoggedIn, user, onLogout }: AccountSettingsProps) {
         </div>
 
         <button
-          onClick={handleLogout}
+          onClick={() => {
+            void handleLogout();
+          }}
           className="w-full px-4 py-2 text-sm text-red-400 border border-red-400/50 rounded-lg hover:bg-red-400/10 transition-colors"
         >
           Sign Out
@@ -984,7 +986,12 @@ function AccountSettings({ isLoggedIn, user, onLogout }: AccountSettingsProps) {
         </p>
       </div>
 
-      <form onSubmit={handleLogin} className="space-y-4">
+      <form
+        onSubmit={(e) => {
+          void handleLogin(e);
+        }}
+        className="space-y-4"
+      >
         <div>
           <label className="block text-xs text-neutral-400 mb-1">Email</label>
           <input
@@ -1125,7 +1132,9 @@ function AboutSettings() {
       {/* Feedback Button */}
       <div>
         <button
-          onClick={handleFeedback}
+          onClick={() => {
+            void handleFeedback();
+          }}
           className="w-full px-4 py-3 text-sm bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors flex items-center justify-center gap-2"
         >
           <svg

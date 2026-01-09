@@ -244,7 +244,9 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
             </button>
 
             <button
-              onClick={handleOpenProject}
+              onClick={() => {
+                void handleOpenProject();
+              }}
               className="w-full px-6 py-4 bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 rounded-lg text-lg transition-colors flex items-center justify-center gap-3"
             >
               <svg
@@ -336,7 +338,9 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
               </p>
               <div className="space-y-2">
                 <button
-                  onClick={() => handleRemoveFromRecent(deleteConfirm)}
+                  onClick={() => {
+                    void handleRemoveFromRecent(deleteConfirm);
+                  }}
                   className="w-full px-4 py-2 text-left bg-neutral-700 hover:bg-neutral-600 rounded-lg transition-colors"
                 >
                   <div className="text-neutral-200">Remove from list</div>
@@ -345,7 +349,9 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
                   </div>
                 </button>
                 <button
-                  onClick={() => handleDeleteProject(deleteConfirm)}
+                  onClick={() => {
+                    void handleDeleteProject(deleteConfirm);
+                  }}
                   className="w-full px-4 py-2 text-left bg-red-900/50 hover:bg-red-800/50 border border-red-700/50 rounded-lg transition-colors"
                 >
                   <div className="text-red-200">Delete project</div>

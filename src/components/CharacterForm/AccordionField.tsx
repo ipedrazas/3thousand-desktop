@@ -39,7 +39,7 @@ export function AccordionField({
       textareaRef.current.focus();
       // Auto-resize
       textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height = `${Math.max(200, textareaRef.current.scrollHeight)}px`;
+      textareaRef.current.style.height = `${String(Math.max(200, textareaRef.current.scrollHeight))}px`;
     }
   }, [isOpen]);
 
@@ -47,7 +47,7 @@ export function AccordionField({
   useEffect(() => {
     if (isOpen && textareaRef.current) {
       textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height = `${Math.max(200, textareaRef.current.scrollHeight)}px`;
+      textareaRef.current.style.height = `${String(Math.max(200, textareaRef.current.scrollHeight))}px`;
     }
   }, [localValue, isOpen]);
 

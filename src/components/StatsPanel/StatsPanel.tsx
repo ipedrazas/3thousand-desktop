@@ -392,13 +392,13 @@ export function StatsPanel() {
     const seconds = Math.floor(Date.now() / 1000) - timestamp;
     if (seconds < 60) return "just now";
     const minutes = Math.floor(seconds / 60);
-    if (minutes < 60) return `${minutes}m ago`;
+    if (minutes < 60) return `${String(minutes)}m ago`;
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h ago`;
+    if (hours < 24) return `${String(hours)}h ago`;
     const days = Math.floor(hours / 24);
-    if (days < 7) return `${days}d ago`;
+    if (days < 7) return `${String(days)}d ago`;
     const weeks = Math.floor(days / 7);
-    return `${weeks}w ago`;
+    return `${String(weeks)}w ago`;
   };
 
   // Sync handler
@@ -441,17 +441,17 @@ export function StatsPanel() {
         <div className="mt-4 flex flex-col items-center gap-3">
           <div
             className="text-xs text-neutral-500 writing-mode-vertical"
-            title={`Daily: ${todayWords}/${dailyGoal}`}
+            title={`Daily: ${String(todayWords)}/${String(dailyGoal)}`}
           >
             <div
               className="w-1.5 h-16 bg-neutral-700 rounded-full overflow-hidden"
-              title={`${Math.round(progressPercent)}% of daily goal`}
+              title={`${String(Math.round(progressPercent))}% of daily goal`}
             >
               <div
                 className={`w-full transition-all duration-300 ${
                   progressPercent >= 100 ? "bg-green-500" : "bg-blue-500"
                 }`}
-                style={{ height: `${progressPercent}%` }}
+                style={{ height: `${String(progressPercent)}%` }}
               />
             </div>
           </div>
@@ -517,14 +517,18 @@ export function StatsPanel() {
                 onChange={(e) => {
                   setGoalInput(e.target.value);
                 }}
-                onBlur={handleGoalSave}
+                onBlur={() => {
+                  void handleGoalSave();
+                }}
                 onKeyDown={handleGoalKeyDown}
                 className="w-20 bg-neutral-700 text-neutral-200 text-right px-1 rounded outline-none focus:ring-1 focus:ring-blue-500"
                 autoFocus
               />
             ) : (
               <button
-                onClick={handleGoalEdit}
+                onClick={() => {
+                  handleGoalEdit();
+                }}
                 className="text-neutral-200 hover:text-white transition-colors"
                 title="Click to edit goal"
               >
@@ -537,7 +541,7 @@ export function StatsPanel() {
               className={`h-full transition-all duration-300 ${
                 progressPercent >= 100 ? "bg-green-500" : "bg-blue-500"
               }`}
-              style={{ width: `${progressPercent}%` }}
+              style={{ width: `${String(progressPercent)}%` }}
             />
           </div>
           {progressPercent >= 100 && (
@@ -609,7 +613,9 @@ export function StatsPanel() {
             </div>
           ) : (
             <button
-              onClick={handleTimerEdit}
+              onClick={() => {
+                handleTimerEdit();
+              }}
               className="text-xs text-neutral-500 hover:text-neutral-300 transition-colors"
               title="Click to change timer duration"
             >
@@ -738,7 +744,9 @@ export function StatsPanel() {
               Versions
             </h3>
             <button
-              onClick={handleSaveVersion}
+              onClick={() => {
+                void handleSaveVersion();
+              }}
               disabled={isSavingVersion}
               className="text-xs text-blue-400 hover:text-blue-300 disabled:text-neutral-500 transition-colors"
               title="Save current state as a version"
@@ -792,7 +800,9 @@ export function StatsPanel() {
                       {deleteConfirmId === version.id ? (
                         <>
                           <button
-                            onClick={() => handleDeleteVersion(version.id)}
+                            onClick={() => {
+                              void handleDeleteVersion(version.id);
+                            }}
                             className="text-xs text-red-400 hover:text-red-300"
                           >
                             Confirm
@@ -809,7 +819,9 @@ export function StatsPanel() {
                       ) : (
                         <>
                           <button
-                            onClick={() => handleRestoreVersion(version.id)}
+                            onClick={() => {
+                              void handleRestoreVersion(version.id);
+                            }}
                             className="text-xs text-blue-400 hover:text-blue-300"
                             title="Restore this version (current will be auto-saved)"
                           >
@@ -946,7 +958,9 @@ export function StatsPanel() {
 
           {/* Sync button */}
           <button
-            onClick={handleSyncNow}
+            onClick={() => {
+              void handleSyncNow();
+            }}
             disabled={isSyncing}
             className="w-full px-3 py-2 text-sm bg-blue-600 hover:bg-blue-500 disabled:bg-blue-600/50 disabled:cursor-not-allowed text-white rounded-lg transition-colors flex items-center justify-center gap-2"
           >

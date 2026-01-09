@@ -162,8 +162,8 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
           if (clientRect) {
             const rect = clientRect();
             if (rect) {
-              popup.style.left = `${rect.left}px`;
-              popup.style.top = `${rect.bottom + 4}px`;
+              popup.style.left = `${String(rect.left)}px`;
+              popup.style.top = `${String(rect.bottom + 4)}px`;
             }
           }
 
@@ -220,8 +220,8 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
           if (clientRect) {
             const rect = clientRect();
             if (rect) {
-              popup.style.left = `${rect.left}px`;
-              popup.style.top = `${rect.bottom + 4}px`;
+              popup.style.left = `${String(rect.left)}px`;
+              popup.style.top = `${String(rect.bottom + 4)}px`;
             }
           }
         },
