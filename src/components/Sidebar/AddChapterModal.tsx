@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from "react";
 
 interface AddChapterModalProps {
   isOpen: boolean;
@@ -6,13 +6,17 @@ interface AddChapterModalProps {
   onSubmit: (title: string) => void;
 }
 
-export function AddChapterModal({ isOpen, onClose, onSubmit }: AddChapterModalProps) {
-  const [title, setTitle] = useState('');
+export function AddChapterModal({
+  isOpen,
+  onClose,
+  onSubmit,
+}: AddChapterModalProps) {
+  const [title, setTitle] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (isOpen) {
-      setTitle('');
+      setTitle("");
       setTimeout(() => inputRef.current?.focus(), 0);
     }
   }, [isOpen]);
@@ -26,7 +30,7 @@ export function AddChapterModal({ isOpen, onClose, onSubmit }: AddChapterModalPr
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
+    if (e.key === "Escape") {
       onClose();
     }
   };
@@ -45,7 +49,9 @@ export function AddChapterModal({ isOpen, onClose, onSubmit }: AddChapterModalPr
       >
         <form onSubmit={handleSubmit}>
           <div className="p-4">
-            <h3 className="text-sm font-medium text-neutral-200 mb-3">New Chapter</h3>
+            <h3 className="text-sm font-medium text-neutral-200 mb-3">
+              New Chapter
+            </h3>
             <input
               ref={inputRef}
               type="text"

@@ -1,7 +1,7 @@
+use crate::database::{generate_id, init_database, now_timestamp};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
-use crate::database::{generate_id, now_timestamp, init_database};
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct ProjectConfig {
@@ -55,11 +55,7 @@ pub struct VersionInfo {
 
 /// Create a new project in the specified directory
 #[tauri::command]
-pub fn create_project(
-    path: String,
-    name: String,
-    author: String,
-) -> Result<String, String> {
+pub fn create_project(path: String, name: String, author: String) -> Result<String, String> {
     let project_path = PathBuf::from(&path);
 
     // Create project directory structure
@@ -91,13 +87,10 @@ pub fn create_project(
 /// Create or get the cloud project for 3thousand.org sync
 /// Returns the project path. Creates the project if it doesn't exist.
 #[tauri::command]
-pub fn create_cloud_project(
-    user_id: String,
-    user_name: String,
-) -> Result<String, String> {
+pub fn create_cloud_project(user_id: String, user_name: String) -> Result<String, String> {
     // Get Documents directory
-    let documents_dir = dirs::document_dir()
-        .ok_or_else(|| "Could not find Documents directory".to_string())?;
+    let documents_dir =
+        dirs::document_dir().ok_or_else(|| "Could not find Documents directory".to_string())?;
 
     let projects_dir = documents_dir.join("3thousand-projects");
     let project_path = projects_dir.join("3thousand.org");
@@ -132,10 +125,12 @@ pub fn create_cloud_project(
 /// Check if the cloud project exists
 #[tauri::command]
 pub fn cloud_project_exists() -> Result<Option<String>, String> {
-    let documents_dir = dirs::document_dir()
-        .ok_or_else(|| "Could not find Documents directory".to_string())?;
+    let documents_dir =
+        dirs::document_dir().ok_or_else(|| "Could not find Documents directory".to_string())?;
 
-    let project_path = documents_dir.join("3thousand-projects").join("3thousand.org");
+    let project_path = documents_dir
+        .join("3thousand-projects")
+        .join("3thousand.org");
 
     if project_path.exists() {
         Ok(Some(project_path.to_string_lossy().to_string()))
@@ -233,7 +228,8 @@ pub fn get_recent_projects(app_data_dir: String) -> Result<Vec<RecentProject>, S
 
     // If any projects were removed, update the file
     if valid_projects.len() != projects.len() {
-        let updated_json = serde_json::to_string_pretty(&valid_projects).map_err(|e| e.to_string())?;
+        let updated_json =
+            serde_json::to_string_pretty(&valid_projects).map_err(|e| e.to_string())?;
         fs::write(&recent_path, updated_json).map_err(|e| e.to_string())?;
     }
 
@@ -242,11 +238,7 @@ pub fn get_recent_projects(app_data_dir: String) -> Result<Vec<RecentProject>, S
 
 /// Add a project to the recent projects list (keeps last 5)
 #[tauri::command]
-pub fn add_recent_project(
-    app_data_dir: String,
-    name: String,
-    path: String,
-) -> Result<(), String> {
+pub fn add_recent_project(app_data_dir: String, name: String, path: String) -> Result<(), String> {
     let recent_path = PathBuf::from(&app_data_dir).join("recent_projects.json");
 
     // Load existing projects
@@ -263,11 +255,14 @@ pub fn add_recent_project(
     projects.retain(|p| p.path != path);
 
     // Add new entry at the beginning
-    projects.insert(0, RecentProject {
-        name,
-        path,
-        last_opened: chrono_lite_now(),
-    });
+    projects.insert(
+        0,
+        RecentProject {
+            name,
+            path,
+            last_opened: chrono_lite_now(),
+        },
+    );
 
     // Keep only last 5
     projects.truncate(5);
@@ -350,10 +345,7 @@ pub fn rename_chapter(
     };
 
     // Generate new filename (keep numeric prefix)
-    let prefix = old_filename
-        .split('-')
-        .next()
-        .unwrap_or("001");
+    let prefix = old_filename.split('-').next().unwrap_or("001");
     let slug = new_title
         .to_lowercase()
         .chars()
@@ -388,7 +380,8 @@ pub fn list_chapters(project_path: String) -> Result<Vec<ChapterInfo>, String> {
         for (index, entry) in entries.enumerate() {
             if let Ok(entry) = entry {
                 let path = entry.path();
-                let filename = path.file_name()
+                let filename = path
+                    .file_name()
                     .unwrap_or_default()
                     .to_string_lossy()
                     .to_string();
@@ -569,10 +562,7 @@ pub fn rename_scene(
     };
 
     // Generate new filename (keep numeric prefix)
-    let prefix = old_scene_filename
-        .split('-')
-        .next()
-        .unwrap_or("001");
+    let prefix = old_scene_filename.split('-').next().unwrap_or("001");
     let slug = new_title
         .to_lowercase()
         .chars()
@@ -737,7 +727,8 @@ fn list_scenes_in_folder(folder_path: &PathBuf) -> Vec<SceneInfo> {
             if let Ok(entry) = entry {
                 let path = entry.path();
                 if path.extension().map_or(false, |ext| ext == "md") {
-                    let filename = path.file_name()
+                    let filename = path
+                        .file_name()
                         .unwrap_or_default()
                         .to_string_lossy()
                         .to_string();
@@ -824,7 +815,11 @@ fn chrono_lite_now() -> String {
 // ============================================================================
 
 /// Helper to get the versions directory path
-fn get_versions_dir(project_path: &str, chapter_filename: &str, scene_filename: Option<&str>) -> PathBuf {
+fn get_versions_dir(
+    project_path: &str,
+    chapter_filename: &str,
+    scene_filename: Option<&str>,
+) -> PathBuf {
     let base = PathBuf::from(project_path).join("chapters");
 
     if let Some(scene) = scene_filename {
@@ -845,7 +840,11 @@ fn get_versions_dir(project_path: &str, chapter_filename: &str, scene_filename: 
 }
 
 /// Helper to get current content path
-fn get_content_path(project_path: &str, chapter_filename: &str, scene_filename: Option<&str>) -> PathBuf {
+fn get_content_path(
+    project_path: &str,
+    chapter_filename: &str,
+    scene_filename: Option<&str>,
+) -> PathBuf {
     let base = PathBuf::from(project_path).join("chapters");
 
     if let Some(scene) = scene_filename {
@@ -870,8 +869,10 @@ pub fn create_version(
     scene_filename: Option<String>,
     label: Option<String>,
 ) -> Result<VersionInfo, String> {
-    let content_path = get_content_path(&project_path, &chapter_filename, scene_filename.as_deref());
-    let versions_dir = get_versions_dir(&project_path, &chapter_filename, scene_filename.as_deref());
+    let content_path =
+        get_content_path(&project_path, &chapter_filename, scene_filename.as_deref());
+    let versions_dir =
+        get_versions_dir(&project_path, &chapter_filename, scene_filename.as_deref());
 
     // Read current content
     let content = fs::read_to_string(&content_path).map_err(|e| e.to_string())?;
@@ -929,22 +930,24 @@ pub fn list_versions(
          ORDER BY version_number DESC"
     ).map_err(|e| e.to_string())?;
 
-    let versions = stmt.query_map(
-        rusqlite::params![&chapter_filename, &scene_filename],
-        |row| {
-            Ok(VersionInfo {
-                id: row.get(0)?,
-                chapter_filename: row.get(1)?,
-                scene_filename: row.get(2)?,
-                version_number: row.get(3)?,
-                created_at: row.get(4)?,
-                word_count: row.get(5)?,
-                label: row.get(6)?,
-            })
-        }
-    ).map_err(|e| e.to_string())?
-    .collect::<Result<Vec<_>, _>>()
-    .map_err(|e| e.to_string())?;
+    let versions = stmt
+        .query_map(
+            rusqlite::params![&chapter_filename, &scene_filename],
+            |row| {
+                Ok(VersionInfo {
+                    id: row.get(0)?,
+                    chapter_filename: row.get(1)?,
+                    scene_filename: row.get(2)?,
+                    version_number: row.get(3)?,
+                    created_at: row.get(4)?,
+                    word_count: row.get(5)?,
+                    label: row.get(6)?,
+                })
+            },
+        )
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
 
     Ok(versions)
 }
@@ -960,14 +963,17 @@ pub fn get_version_content(
     let conn = get_db_connection(&project_path)?;
 
     // Get version info from database
-    let (version_number, created_at): (u32, i64) = conn.query_row(
-        "SELECT version_number, created_at FROM scene_versions WHERE id = ?1",
-        rusqlite::params![&version_id],
-        |row| Ok((row.get(0)?, row.get(1)?)),
-    ).map_err(|e| e.to_string())?;
+    let (version_number, created_at): (u32, i64) = conn
+        .query_row(
+            "SELECT version_number, created_at FROM scene_versions WHERE id = ?1",
+            rusqlite::params![&version_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .map_err(|e| e.to_string())?;
 
     // Construct version file path
-    let versions_dir = get_versions_dir(&project_path, &chapter_filename, scene_filename.as_deref());
+    let versions_dir =
+        get_versions_dir(&project_path, &chapter_filename, scene_filename.as_deref());
     let version_filename = format!("v{}_{}.md", version_number, created_at);
     let version_path = versions_dir.join(&version_filename);
 
@@ -999,7 +1005,8 @@ pub fn restore_version(
     )?;
 
     // Write to current file
-    let content_path = get_content_path(&project_path, &chapter_filename, scene_filename.as_deref());
+    let content_path =
+        get_content_path(&project_path, &chapter_filename, scene_filename.as_deref());
     fs::write(&content_path, &content).map_err(|e| e.to_string())?;
 
     Ok(content)
@@ -1016,14 +1023,17 @@ pub fn delete_version(
     let conn = get_db_connection(&project_path)?;
 
     // Get version info to find the file
-    let (version_number, created_at): (u32, i64) = conn.query_row(
-        "SELECT version_number, created_at FROM scene_versions WHERE id = ?1",
-        rusqlite::params![&version_id],
-        |row| Ok((row.get(0)?, row.get(1)?)),
-    ).map_err(|e| e.to_string())?;
+    let (version_number, created_at): (u32, i64) = conn
+        .query_row(
+            "SELECT version_number, created_at FROM scene_versions WHERE id = ?1",
+            rusqlite::params![&version_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .map_err(|e| e.to_string())?;
 
     // Delete version file
-    let versions_dir = get_versions_dir(&project_path, &chapter_filename, scene_filename.as_deref());
+    let versions_dir =
+        get_versions_dir(&project_path, &chapter_filename, scene_filename.as_deref());
     let version_filename = format!("v{}_{}.md", version_number, created_at);
     let version_path = versions_dir.join(&version_filename);
 
@@ -1035,7 +1045,8 @@ pub fn delete_version(
     conn.execute(
         "DELETE FROM scene_versions WHERE id = ?1",
         rusqlite::params![&version_id],
-    ).map_err(|e| e.to_string())?;
+    )
+    .map_err(|e| e.to_string())?;
 
     Ok(())
 }
@@ -1052,7 +1063,8 @@ pub fn update_version_label(
     conn.execute(
         "UPDATE scene_versions SET label = ?1 WHERE id = ?2",
         rusqlite::params![&label, &version_id],
-    ).map_err(|e| e.to_string())?;
+    )
+    .map_err(|e| e.to_string())?;
 
     Ok(())
 }

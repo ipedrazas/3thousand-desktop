@@ -1,0 +1,58 @@
+language:
+  rust:
+    source_dir: src-tauri
+    coverage_threshold: 50
+
+# Required files to check
+files:
+  required:
+    - README.md
+
+# Disable specific checks
+checks:
+  disabled:
+    - common:health # Skip health check
+    - common:k8s # Skip k8s check
+    - common:api_docs # Skip api docs check
+    - common:integration # Skip integration check
+    - common:metrics # Skip metrics check
+    - common:errors # Skip errors check
+    - common:precommit # Skip precommit check
+    - common:shutdown # Skip shutdown check
+    - common:tracing # Skip tracing check
+    - common:migrations # Skip migrations check
+    - common:e2e # Skip e2e tests check
+    - common:retry # Skip retry check
+    - common:changelog
+    - common:contributing
+    - common:license
+    - common:dockerfile
+    - typescript:logging
+    - node:logging
+    - rust:logging
+
+# Execution options
+execution:
+  parallel: true # Run checks in parallel (default: true). Set to false for CI with limited CPU.
+
+# Custom external checks
+external:
+  - id: secrets
+    name: Secret Detection
+    command: gitleaks
+    args:
+      [
+        "detect",
+        "--no-git",
+        "--redact",
+        "-v",
+        "--config",
+        ".gitleaks.toml",
+        ".",
+      ]
+    severity: fail
+  - id: semgrep
+    name: Semgrep
+    command: semgrep
+    args: ["scan"]
+    severity: warn

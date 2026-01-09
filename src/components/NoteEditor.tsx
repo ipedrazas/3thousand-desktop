@@ -1,16 +1,19 @@
-import { useEffect, useCallback, useState, useMemo } from 'react';
-import { useEditor, EditorContent } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
-import Image from '@tiptap/extension-image';
-import Placeholder from '@tiptap/extension-placeholder';
-import { invoke } from '@tauri-apps/api/core';
-import { readFile } from '@tauri-apps/plugin-fs';
-import { getCurrentWebview } from '@tauri-apps/api/webview';
-import { Wikilink, createWikilinkSuggestion } from './Editor/extensions/Wikilink';
-import { Emoji, createEmojiSuggestion } from './Editor/extensions/Emoji';
-import { useWikilinksStore, LinkTarget } from '../stores/wikilinksStore';
-import { useViewStore } from '../stores/viewStore';
-import { useEditorStore } from '../stores/editorStore';
+import { useEffect, useCallback, useState, useMemo } from "react";
+import { useEditor, EditorContent } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import Image from "@tiptap/extension-image";
+import Placeholder from "@tiptap/extension-placeholder";
+import { invoke } from "@tauri-apps/api/core";
+import { readFile } from "@tauri-apps/plugin-fs";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import {
+  Wikilink,
+  createWikilinkSuggestion,
+} from "./Editor/extensions/Wikilink";
+import { Emoji, createEmojiSuggestion } from "./Editor/extensions/Emoji";
+import { useWikilinksStore, LinkTarget } from "../stores/wikilinksStore";
+import { useViewStore } from "../stores/viewStore";
+import { useEditorStore } from "../stores/editorStore";
 
 interface NoteEditorProps {
   content: string;
@@ -23,20 +26,20 @@ interface NoteEditorProps {
 // Get MIME type from extension
 function getMimeType(ext: string): string {
   const types: Record<string, string> = {
-    png: 'image/png',
-    jpg: 'image/jpeg',
-    jpeg: 'image/jpeg',
-    gif: 'image/gif',
-    webp: 'image/webp',
-    svg: 'image/svg+xml',
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    gif: "image/gif",
+    webp: "image/webp",
+    svg: "image/svg+xml",
   };
-  return types[ext.toLowerCase()] || 'image/png';
+  return types[ext.toLowerCase()] || "image/png";
 }
 
 // Convert relative image paths to data URLs for display
 async function convertToDisplayContent(
   content: string,
-  projectPath: string
+  projectPath: string,
 ): Promise<string> {
   if (!content || !content.includes('src="images/')) return content;
 
@@ -48,15 +51,18 @@ async function convertToDisplayContent(
   for (const match of matches) {
     const relativePath = match[1];
     const fullPath = `${projectPath}/${relativePath}`;
-    const ext = relativePath.split('.').pop() || 'png';
+    const ext = relativePath.split(".").pop() || "png";
 
     try {
       const fileData = await readFile(fullPath);
       const base64 = btoa(String.fromCharCode(...fileData));
       const dataUrl = `data:${getMimeType(ext)};base64,${base64}`;
-      result = result.replace(`src="${relativePath}"`, `src="${dataUrl}" data-path="${relativePath}"`);
+      result = result.replace(
+        `src="${relativePath}"`,
+        `src="${dataUrl}" data-path="${relativePath}"`,
+      );
     } catch (err) {
-      console.error('Failed to load image:', relativePath, err);
+      console.error("Failed to load image:", relativePath, err);
     }
   }
 
@@ -67,20 +73,17 @@ async function convertToDisplayContent(
 function convertToStorageContent(content: string): string {
   if (!content) return content;
   // Replace data URLs with their original paths
-  return content.replace(
-    /src="data:[^"]+" data-path="([^"]+)"/g,
-    'src="$1"'
-  );
+  return content.replace(/src="data:[^"]+" data-path="([^"]+)"/g, 'src="$1"');
 }
 
 export function NoteEditor({
   content,
   onChange,
   projectPath,
-  placeholder = 'Start typing...',
+  placeholder = "Start typing...",
   autoFocus = false,
 }: NoteEditorProps) {
-  const [displayContent, setDisplayContent] = useState<string>('');
+  const [displayContent, setDisplayContent] = useState<string>("");
   const [isLoading, setIsLoading] = useState(true);
 
   // Wikilinks support
@@ -96,36 +99,43 @@ export function NoteEditor({
   }, [projectPath, loadLinkTargets]);
 
   // Handle navigation to wikilink targets
-  const handleNavigate = useCallback((target: LinkTarget) => {
-    switch (target.targetType) {
-      case 'character':
-        showCharacter(target.targetId);
-        break;
-      case 'chapter':
-        loadChapter(projectPath, target.targetId);
-        showEditor();
-        break;
-      case 'scene':
-        if (target.targetSceneId) {
-          loadChapter(projectPath, target.targetId, target.targetSceneId);
+  const handleNavigate = useCallback(
+    (target: LinkTarget) => {
+      switch (target.targetType) {
+        case "character":
+          showCharacter(target.targetId);
+          break;
+        case "chapter":
+          loadChapter(projectPath, target.targetId);
           showEditor();
-        }
-        break;
-      case 'note':
-        showNote(target.targetId);
-        break;
-    }
-  }, [projectPath, showCharacter, showNote, showEditor, loadChapter]);
+          break;
+        case "scene":
+          if (target.targetSceneId) {
+            loadChapter(projectPath, target.targetId, target.targetSceneId);
+            showEditor();
+          }
+          break;
+        case "note":
+          showNote(target.targetId);
+          break;
+      }
+    },
+    [projectPath, showCharacter, showNote, showEditor, loadChapter],
+  );
 
   // Handle wikilink resolution
-  const handleResolve = useCallback(async (displayText: string) => {
-    return resolveWikilink(projectPath, displayText);
-  }, [projectPath, resolveWikilink]);
+  const handleResolve = useCallback(
+    async (displayText: string) => {
+      return resolveWikilink(projectPath, displayText);
+    },
+    [projectPath, resolveWikilink],
+  );
 
   // Memoized suggestion configurations
-  const suggestionConfig = useMemo(() =>
-    createWikilinkSuggestion(() => linkTargets),
-  [linkTargets]);
+  const suggestionConfig = useMemo(
+    () => createWikilinkSuggestion(() => linkTargets),
+    [linkTargets],
+  );
 
   const emojiSuggestionConfig = useMemo(() => createEmojiSuggestion(), []);
 
@@ -150,18 +160,18 @@ export function NoteEditor({
   const saveImage = useCallback(
     async (base64Data: string, extension: string): Promise<string | null> => {
       try {
-        const relativePath = await invoke<string>('save_image', {
+        const relativePath = await invoke<string>("save_image", {
           projectPath,
           imageData: base64Data,
           extension,
         });
         return relativePath;
       } catch (err) {
-        console.error('Failed to save image:', err);
+        console.error("Failed to save image:", err);
         return null;
       }
     },
-    [projectPath]
+    [projectPath],
   );
 
   // Handle pasted or dropped image - returns data URL with path metadata
@@ -184,7 +194,7 @@ export function NoteEditor({
           }
 
           const [, ext, base64Data] = base64Match;
-          const extension = ext === 'jpeg' ? 'jpg' : ext;
+          const extension = ext === "jpeg" ? "jpg" : ext;
           const relativePath = await saveImage(base64Data, extension);
 
           if (relativePath) {
@@ -199,7 +209,7 @@ export function NoteEditor({
         reader.readAsDataURL(file);
       });
     },
-    [saveImage]
+    [saveImage],
   );
 
   const editor = useEditor({
@@ -212,7 +222,7 @@ export function NoteEditor({
       Image.configure({
         allowBase64: true,
         HTMLAttributes: {
-          class: 'max-w-full h-auto rounded',
+          class: "max-w-full h-auto rounded",
         },
       }),
       Placeholder.configure({
@@ -229,7 +239,7 @@ export function NoteEditor({
       }),
     ],
     content: displayContent,
-    autofocus: autoFocus ? 'end' : false,
+    autofocus: autoFocus ? "end" : false,
     onUpdate: ({ editor }) => {
       // Convert back to relative paths for storage
       const html = editor.getHTML();
@@ -238,29 +248,29 @@ export function NoteEditor({
     editorProps: {
       attributes: {
         class:
-          'prose prose-invert prose-sm max-w-none focus:outline-none min-h-[200px]',
+          "prose prose-invert prose-sm max-w-none focus:outline-none min-h-[200px]",
       },
       handlePaste: (_view, event) => {
         const items = event.clipboardData?.items;
         if (!items) return false;
 
         for (const item of items) {
-          if (item.type.startsWith('image/')) {
+          if (item.type.startsWith("image/")) {
             event.preventDefault();
             const file = item.getAsFile();
             if (file) {
               handleImageFile(file).then((result) => {
                 if (result && editor) {
-                  const [dataUrl, relativePath] = result.split('|');
+                  const [dataUrl, relativePath] = result.split("|");
                   // Insert with data-path attribute for storage conversion
                   editor
                     .chain()
                     .focus()
                     .insertContent({
-                      type: 'image',
+                      type: "image",
                       attrs: {
                         src: dataUrl,
-                        'data-path': relativePath,
+                        "data-path": relativePath,
                       },
                     })
                     .run();
@@ -280,19 +290,19 @@ export function NoteEditor({
         const files = event.dataTransfer?.files;
         if (files && files.length > 0) {
           const file = files[0];
-          if (file.type.startsWith('image/')) {
+          if (file.type.startsWith("image/")) {
             event.preventDefault();
             handleImageFile(file).then((result) => {
               if (result && editor) {
-                const [dataUrl, relativePath] = result.split('|');
+                const [dataUrl, relativePath] = result.split("|");
                 editor
                   .chain()
                   .focus()
                   .insertContent({
-                    type: 'image',
+                    type: "image",
                     attrs: {
                       src: dataUrl,
-                      'data-path': relativePath,
+                      "data-path": relativePath,
                     },
                   })
                   .run();
@@ -322,14 +332,14 @@ export function NoteEditor({
     const setupDragDrop = async () => {
       const webview = getCurrentWebview();
       unlisten = await webview.onDragDropEvent(async (event) => {
-        if (event.payload.type === 'drop') {
+        if (event.payload.type === "drop") {
           const paths = event.payload.paths;
           if (!paths || paths.length === 0) return;
 
           const filePath = paths[0];
-          const ext = filePath.split('.').pop()?.toLowerCase() || '';
+          const ext = filePath.split(".").pop()?.toLowerCase() || "";
 
-          if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) {
+          if (["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(ext)) {
             try {
               const fileData = await readFile(filePath);
               const base64 = btoa(String.fromCharCode(...fileData));
@@ -341,16 +351,16 @@ export function NoteEditor({
                   .chain()
                   .focus()
                   .insertContent({
-                    type: 'image',
+                    type: "image",
                     attrs: {
                       src: dataUrl,
-                      'data-path': relativePath,
+                      "data-path": relativePath,
                     },
                   })
                   .run();
               }
             } catch (err) {
-              console.error('Failed to handle dropped file:', err);
+              console.error("Failed to handle dropped file:", err);
             }
           }
         }
@@ -366,26 +376,26 @@ export function NoteEditor({
 
   // Insert image from file picker
   const handleInsertImage = useCallback(async () => {
-    const { open: openDialog } = await import('@tauri-apps/plugin-dialog');
+    const { open: openDialog } = await import("@tauri-apps/plugin-dialog");
 
     const selected = await openDialog({
       multiple: false,
-      title: 'Select Image',
+      title: "Select Image",
       filters: [
         {
-          name: 'Images',
-          extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'],
+          name: "Images",
+          extensions: ["png", "jpg", "jpeg", "gif", "webp", "svg"],
         },
       ],
     });
 
-    if (selected && typeof selected === 'string') {
+    if (selected && typeof selected === "string") {
       try {
         // Read the file
         const fileData = await readFile(selected);
 
         // Determine extension
-        const ext = selected.split('.').pop()?.toLowerCase() || 'png';
+        const ext = selected.split(".").pop()?.toLowerCase() || "png";
 
         // Convert to base64
         const base64 = btoa(String.fromCharCode(...fileData));
@@ -400,16 +410,16 @@ export function NoteEditor({
             .chain()
             .focus()
             .insertContent({
-              type: 'image',
+              type: "image",
               attrs: {
                 src: dataUrl,
-                'data-path': relativePath,
+                "data-path": relativePath,
               },
             })
             .run();
         }
       } catch (err) {
-        console.error('Failed to insert image:', err);
+        console.error("Failed to insert image:", err);
       }
     }
   }, [editor, saveImage]);
@@ -448,10 +458,7 @@ export function NoteEditor({
 
       {/* Editor content */}
       <div className="flex-1 overflow-y-auto">
-        <EditorContent
-          editor={editor}
-          className="min-h-full"
-        />
+        <EditorContent editor={editor} className="min-h-full" />
       </div>
     </div>
   );

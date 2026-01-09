@@ -1,12 +1,20 @@
-import { useEffect } from 'react';
-import { usePlotThreadStore } from '../../stores/plotThreadStore';
-import { useProjectStore } from '../../stores/projectStore';
-import { useViewStore } from '../../stores/viewStore';
+import { useEffect } from "react";
+import { usePlotThreadStore } from "../../stores/plotThreadStore";
+import { useProjectStore } from "../../stores/projectStore";
+import { useViewStore } from "../../stores/viewStore";
 
 export function PlotThreadList() {
   const { project } = useProjectStore();
-  const { plotThreads, loadPlotThreads, deletePlotThread } = usePlotThreadStore();
-  const { currentView, selectedItemId, showPlotThread, showNewPlotThread, showPlotGrid, showEditor } = useViewStore();
+  const { plotThreads, loadPlotThreads, deletePlotThread } =
+    usePlotThreadStore();
+  const {
+    currentView,
+    selectedItemId,
+    showPlotThread,
+    showNewPlotThread,
+    showPlotGrid,
+    showEditor,
+  } = useViewStore();
 
   useEffect(() => {
     if (project) {
@@ -15,7 +23,7 @@ export function PlotThreadList() {
   }, [project]);
 
   const handleSelect = (id: string) => {
-    if (currentView === 'plot-thread' && selectedItemId === id) {
+    if (currentView === "plot-thread" && selectedItemId === id) {
       showEditor();
     } else {
       showPlotThread(id);
@@ -25,7 +33,7 @@ export function PlotThreadList() {
   const handleDelete = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
     if (!project) return;
-    if (confirm('Delete this plot thread?')) {
+    if (confirm("Delete this plot thread?")) {
       await deletePlotThread(project.path, id);
       if (selectedItemId === id) {
         showEditor();
@@ -40,12 +48,17 @@ export function PlotThreadList() {
         <button
           onClick={showPlotGrid}
           className={`w-full text-left flex items-center gap-2 px-3 py-1.5 text-sm transition-colors ${
-            currentView === 'plot-grid'
-              ? 'bg-blue-600 text-white'
-              : 'text-neutral-300 hover:bg-neutral-700/50'
+            currentView === "plot-grid"
+              ? "bg-blue-600 text-white"
+              : "text-neutral-300 hover:bg-neutral-700/50"
           }`}
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg
+            className="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -74,12 +87,17 @@ export function PlotThreadList() {
       <button
         onClick={showPlotGrid}
         className={`w-full text-left flex items-center gap-2 px-3 py-1.5 text-sm transition-colors ${
-          currentView === 'plot-grid'
-            ? 'bg-blue-600 text-white'
-            : 'text-neutral-300 hover:bg-neutral-700/50'
+          currentView === "plot-grid"
+            ? "bg-blue-600 text-white"
+            : "text-neutral-300 hover:bg-neutral-700/50"
         }`}
       >
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg
+          className="w-4 h-4"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -97,9 +115,9 @@ export function PlotThreadList() {
         <div
           key={thread.id}
           className={`group flex items-center gap-2 px-3 py-1.5 text-sm transition-colors cursor-pointer ${
-            currentView === 'plot-thread' && selectedItemId === thread.id
-              ? 'bg-blue-600 text-white'
-              : 'text-neutral-300 hover:bg-neutral-700/50'
+            currentView === "plot-thread" && selectedItemId === thread.id
+              ? "bg-blue-600 text-white"
+              : "text-neutral-300 hover:bg-neutral-700/50"
           }`}
           onClick={() => handleSelect(thread.id)}
         >
@@ -111,14 +129,24 @@ export function PlotThreadList() {
           <button
             onClick={(e) => handleDelete(e, thread.id)}
             className={`p-1 transition-all ${
-              currentView === 'plot-thread' && selectedItemId === thread.id
-                ? 'opacity-70 hover:opacity-100'
-                : 'opacity-0 group-hover:opacity-100 text-neutral-500 hover:text-red-400'
+              currentView === "plot-thread" && selectedItemId === thread.id
+                ? "opacity-70 hover:opacity-100"
+                : "opacity-0 group-hover:opacity-100 text-neutral-500 hover:text-red-400"
             }`}
             title="Delete"
           >
-            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            <svg
+              className="w-3 h-3"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
             </svg>
           </button>
         </div>
@@ -127,9 +155,9 @@ export function PlotThreadList() {
       <button
         onClick={showNewPlotThread}
         className={`w-full text-left px-3 py-1.5 text-sm transition-colors ${
-          currentView === 'new-plot-thread'
-            ? 'bg-blue-600 text-white'
-            : 'text-neutral-500 hover:text-neutral-300'
+          currentView === "new-plot-thread"
+            ? "bg-blue-600 text-white"
+            : "text-neutral-500 hover:text-neutral-300"
         }`}
       >
         + Add plot thread

@@ -1,5 +1,5 @@
-import { create } from 'zustand';
-import { invoke } from '@tauri-apps/api/core';
+import { create } from "zustand";
+import { invoke } from "@tauri-apps/api/core";
 
 export interface SharedStory {
   id: string;
@@ -38,18 +38,19 @@ export const useSharedStoriesStore = create<SharedStoriesState>((set, get) => ({
     set({ isLoading: true, error: null });
 
     try {
-      const accessToken = await invoke<string | null>('get_access_token');
+      const accessToken = await invoke<string | null>("get_access_token");
       if (!accessToken) {
-        throw new Error('Not logged in');
+        throw new Error("Not logged in");
       }
 
-      const stories = await invoke<SharedStory[]>('get_shared_stories', {
+      const stories = await invoke<SharedStory[]>("get_shared_stories", {
         accessToken,
       });
 
       set({ stories, isLoading: false });
     } catch (error) {
-      const errorMessage = typeof error === 'string' ? error : 'Failed to load shared stories';
+      const errorMessage =
+        typeof error === "string" ? error : "Failed to load shared stories";
       set({ isLoading: false, error: errorMessage });
     }
   },
@@ -65,19 +66,22 @@ export const useSharedStoriesStore = create<SharedStoriesState>((set, get) => ({
 
     // If story not in list, fetch it
     if (!story) {
-      get().getStory(storyId).then((fetchedStory) => {
-        set({ selectedStory: fetchedStory });
-      }).catch(console.error);
+      get()
+        .getStory(storyId)
+        .then((fetchedStory) => {
+          set({ selectedStory: fetchedStory });
+        })
+        .catch(console.error);
     }
   },
 
   getStory: async (storyId) => {
-    const accessToken = await invoke<string | null>('get_access_token');
+    const accessToken = await invoke<string | null>("get_access_token");
     if (!accessToken) {
-      throw new Error('Not logged in');
+      throw new Error("Not logged in");
     }
 
-    const story = await invoke<SharedStory>('get_story', {
+    const story = await invoke<SharedStory>("get_story", {
       storyId,
       accessToken,
     });

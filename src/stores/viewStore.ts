@@ -1,15 +1,15 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
 export type ViewType =
-  | 'editor'
-  | 'character'
-  | 'plot-thread'
-  | 'plot-grid'
-  | 'note'
-  | 'new-character'
-  | 'new-plot-thread'
-  | 'new-note'
-  | 'shared-story';
+  | "editor"
+  | "character"
+  | "plot-thread"
+  | "plot-grid"
+  | "note"
+  | "new-character"
+  | "new-plot-thread"
+  | "new-note"
+  | "shared-story";
 
 interface ViewState {
   // Current view in the middle panel
@@ -31,24 +31,28 @@ interface ViewState {
 }
 
 export const useViewStore = create<ViewState>((set) => ({
-  currentView: 'editor',
+  currentView: "editor",
   selectedItemId: null,
 
-  showEditor: () => set({ currentView: 'editor', selectedItemId: null }),
+  showEditor: () => set({ currentView: "editor", selectedItemId: null }),
 
-  showCharacter: (id) => set({ currentView: 'character', selectedItemId: id }),
+  showCharacter: (id) => set({ currentView: "character", selectedItemId: id }),
 
-  showNewCharacter: () => set({ currentView: 'new-character', selectedItemId: null }),
+  showNewCharacter: () =>
+    set({ currentView: "new-character", selectedItemId: null }),
 
-  showPlotThread: (id) => set({ currentView: 'plot-thread', selectedItemId: id }),
+  showPlotThread: (id) =>
+    set({ currentView: "plot-thread", selectedItemId: id }),
 
-  showNewPlotThread: () => set({ currentView: 'new-plot-thread', selectedItemId: null }),
+  showNewPlotThread: () =>
+    set({ currentView: "new-plot-thread", selectedItemId: null }),
 
-  showPlotGrid: () => set({ currentView: 'plot-grid', selectedItemId: null }),
+  showPlotGrid: () => set({ currentView: "plot-grid", selectedItemId: null }),
 
-  showNote: (id) => set({ currentView: 'note', selectedItemId: id }),
+  showNote: (id) => set({ currentView: "note", selectedItemId: id }),
 
-  showNewNote: () => set({ currentView: 'new-note', selectedItemId: null }),
+  showNewNote: () => set({ currentView: "new-note", selectedItemId: null }),
 
-  showSharedStory: (id) => set({ currentView: 'shared-story', selectedItemId: id }),
+  showSharedStory: (id) =>
+    set({ currentView: "shared-story", selectedItemId: id }),
 }));

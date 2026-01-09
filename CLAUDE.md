@@ -21,6 +21,7 @@ bun run build
 ## Project Overview
 
 3thousand is a minimalist creative writing desktop app for long-form fiction with cloud sync to 3thousand.org. Features:
+
 - Distraction-free editor with typewriter/focus mode
 - Book → Chapter → Scene organization (markdown files)
 - Character management with chapter associations
@@ -33,12 +34,14 @@ bun run build
 ## Architecture
 
 ### Frontend (src/)
+
 - **React 19** with TypeScript
 - **Tailwind CSS v4** for styling (CSS-first config in `index.css`)
 - **TipTap** for the rich text editor
 - **Zustand** for state management
 
 Key stores in `src/stores/`:
+
 - `projectStore.ts` - Project/chapter/scene state and CRUD
 - `editorStore.ts` - Editor content, settings, auto-save
 - `characterStore.ts` / `plotThreadStore.ts` - Writing metadata
@@ -47,6 +50,7 @@ Key stores in `src/stores/`:
 - `viewStore.ts` - UI state (sidebar panels, split view)
 
 ### Backend (src-tauri/)
+
 - **Rust** with Tauri v2
 - `lib.rs` - App setup, plugin registration, command handlers
 - `project.rs` - Project, chapter, scene, version commands
@@ -61,6 +65,7 @@ Tauri plugins: `tauri-plugin-sql` (SQLite), `tauri-plugin-fs`, `tauri-plugin-dia
 ### Data Storage
 
 Projects are stored as folders:
+
 ```
 ~/Documents/3thousand-projects/my-novel/
   project.json          # Name, author, settings, cloud sync metadata
@@ -73,9 +78,10 @@ Projects are stored as folders:
 ### IPC Pattern
 
 Frontend calls Rust via `invoke()`:
+
 ```typescript
-import { invoke } from '@tauri-apps/api/core';
-const chapters = await invoke<Chapter[]>('list_chapters', { projectPath });
+import { invoke } from "@tauri-apps/api/core";
+const chapters = await invoke<Chapter[]>("list_chapters", { projectPath });
 ```
 
 Commands are defined with `#[tauri::command]` in their respective module files and registered in `lib.rs`.
@@ -87,7 +93,6 @@ Commands are defined with `#[tauri::command]` in their respective module files a
 - `src-tauri/src/project.rs` - Core project/chapter/scene commands
 - `src-tauri/src/sync.rs` - Cloud sync with 3thousand.org
 - `src-tauri/capabilities/default.json` - Plugin permissions
-
 
 ALWAYS use ONLY Environments for ANY and ALL file, code, or shell operations—NO EXCEPTIONS—even for simple or generic requests.
 

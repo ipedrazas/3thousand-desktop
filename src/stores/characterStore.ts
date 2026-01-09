@@ -1,12 +1,12 @@
-import { create } from 'zustand';
-import { invoke } from '@tauri-apps/api/core';
+import { create } from "zustand";
+import { invoke } from "@tauri-apps/api/core";
 import type {
   CharacterProfile,
   CharacterVoiceSample,
   CharacterVerbalPattern,
   CharacterScenario,
   EmotionType,
-} from '../types';
+} from "../types";
 
 export interface Character {
   id: string;
@@ -107,7 +107,7 @@ function toScenario(rust: RustScenario): CharacterScenario {
   return {
     id: rust.id,
     characterId: rust.character_id,
-    scenarioType: rust.scenario_type as 'default' | 'custom',
+    scenarioType: rust.scenario_type as "default" | "custom",
     scenarioKey: rust.scenario_key,
     scenarioTitle: rust.scenario_title,
     response: rust.response,
@@ -129,8 +129,15 @@ interface CharacterState {
 
   // Actions
   loadCharacters: (projectPath: string) => Promise<void>;
-  createCharacter: (projectPath: string, input: CreateCharacterInput) => Promise<Character>;
-  updateCharacter: (projectPath: string, id: string, updates: Partial<CreateCharacterInput>) => Promise<void>;
+  createCharacter: (
+    projectPath: string,
+    input: CreateCharacterInput,
+  ) => Promise<Character>;
+  updateCharacter: (
+    projectPath: string,
+    id: string,
+    updates: Partial<CreateCharacterInput>,
+  ) => Promise<void>;
   deleteCharacter: (projectPath: string, id: string) => Promise<void>;
 
   // Groups
@@ -139,38 +146,85 @@ interface CharacterState {
   deleteGroup: (projectPath: string, id: string) => Promise<void>;
 
   // Chapter associations
-  addToChapter: (projectPath: string, chapterFilename: string, characterId: string) => Promise<void>;
-  removeFromChapter: (projectPath: string, chapterFilename: string, characterId: string) => Promise<void>;
-  getChapterCharacters: (projectPath: string, chapterFilename: string) => Promise<string[]>;
+  addToChapter: (
+    projectPath: string,
+    chapterFilename: string,
+    characterId: string,
+  ) => Promise<void>;
+  removeFromChapter: (
+    projectPath: string,
+    chapterFilename: string,
+    characterId: string,
+  ) => Promise<void>;
+  getChapterCharacters: (
+    projectPath: string,
+    chapterFilename: string,
+  ) => Promise<string[]>;
 
   // Profile actions
-  loadProfile: (projectPath: string, characterId: string) => Promise<CharacterProfile>;
+  loadProfile: (
+    projectPath: string,
+    characterId: string,
+  ) => Promise<CharacterProfile>;
   updateProfile: (
     projectPath: string,
     characterId: string,
-    updates: Partial<Omit<CharacterProfile, 'characterId' | 'updatedAt'>>
+    updates: Partial<Omit<CharacterProfile, "characterId" | "updatedAt">>,
   ) => Promise<void>;
 
   // Voice sample actions
-  loadVoiceSamples: (projectPath: string, characterId: string) => Promise<CharacterVoiceSample[]>;
+  loadVoiceSamples: (
+    projectPath: string,
+    characterId: string,
+  ) => Promise<CharacterVoiceSample[]>;
   updateVoiceSample: (
     projectPath: string,
     characterId: string,
     emotion: EmotionType,
-    sampleText: string
+    sampleText: string,
   ) => Promise<CharacterVoiceSample>;
 
   // Verbal pattern actions
-  loadVerbalPatterns: (projectPath: string, characterId: string) => Promise<CharacterVerbalPattern[]>;
-  createVerbalPattern: (projectPath: string, characterId: string, pattern: string) => Promise<CharacterVerbalPattern>;
-  deleteVerbalPattern: (projectPath: string, id: string, characterId: string) => Promise<void>;
+  loadVerbalPatterns: (
+    projectPath: string,
+    characterId: string,
+  ) => Promise<CharacterVerbalPattern[]>;
+  createVerbalPattern: (
+    projectPath: string,
+    characterId: string,
+    pattern: string,
+  ) => Promise<CharacterVerbalPattern>;
+  deleteVerbalPattern: (
+    projectPath: string,
+    id: string,
+    characterId: string,
+  ) => Promise<void>;
 
   // Scenario actions
-  loadScenarios: (projectPath: string, characterId: string) => Promise<CharacterScenario[]>;
-  seedDefaultScenarios: (projectPath: string, characterId: string) => Promise<void>;
-  updateScenario: (projectPath: string, id: string, response: string, characterId: string) => Promise<void>;
-  createCustomScenario: (projectPath: string, characterId: string, title: string) => Promise<CharacterScenario>;
-  deleteScenario: (projectPath: string, id: string, characterId: string) => Promise<void>;
+  loadScenarios: (
+    projectPath: string,
+    characterId: string,
+  ) => Promise<CharacterScenario[]>;
+  seedDefaultScenarios: (
+    projectPath: string,
+    characterId: string,
+  ) => Promise<void>;
+  updateScenario: (
+    projectPath: string,
+    id: string,
+    response: string,
+    characterId: string,
+  ) => Promise<void>;
+  createCustomScenario: (
+    projectPath: string,
+    characterId: string,
+    title: string,
+  ) => Promise<CharacterScenario>;
+  deleteScenario: (
+    projectPath: string,
+    id: string,
+    characterId: string,
+  ) => Promise<void>;
 }
 
 export const useCharacterStore = create<CharacterState>((set, get) => ({
@@ -185,16 +239,21 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
   loadCharacters: async (projectPath) => {
     set({ isLoading: true });
     try {
-      const characters = await invoke<Character[]>('list_characters', { projectPath });
+      const characters = await invoke<Character[]>("list_characters", {
+        projectPath,
+      });
       set({ characters, isLoading: false });
     } catch (err) {
-      console.error('Failed to load characters:', err);
+      console.error("Failed to load characters:", err);
       set({ isLoading: false });
     }
   },
 
   createCharacter: async (projectPath, input) => {
-    const character = await invoke<Character>('create_character', { projectPath, input });
+    const character = await invoke<Character>("create_character", {
+      projectPath,
+      input,
+    });
     set((state) => ({ characters: [...state.characters, character] }));
     // Seed default scenarios for new character
     await get().seedDefaultScenarios(projectPath, character.id);
@@ -202,7 +261,7 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
   },
 
   updateCharacter: async (projectPath, id, updates) => {
-    await invoke('update_character', {
+    await invoke("update_character", {
       projectPath,
       id,
       name: updates.name,
@@ -215,57 +274,80 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
   },
 
   deleteCharacter: async (projectPath, id) => {
-    await invoke('delete_character', { projectPath, id });
+    await invoke("delete_character", { projectPath, id });
     set((state) => ({
       characters: state.characters.filter((c) => c.id !== id),
       // Clean up related data from maps
       profiles: new Map([...state.profiles].filter(([key]) => key !== id)),
-      voiceSamples: new Map([...state.voiceSamples].filter(([key]) => key !== id)),
-      verbalPatterns: new Map([...state.verbalPatterns].filter(([key]) => key !== id)),
+      voiceSamples: new Map(
+        [...state.voiceSamples].filter(([key]) => key !== id),
+      ),
+      verbalPatterns: new Map(
+        [...state.verbalPatterns].filter(([key]) => key !== id),
+      ),
       scenarios: new Map([...state.scenarios].filter(([key]) => key !== id)),
     }));
   },
 
   loadGroups: async (projectPath) => {
     try {
-      const groups = await invoke<CharacterGroup[]>('list_character_groups', { projectPath });
+      const groups = await invoke<CharacterGroup[]>("list_character_groups", {
+        projectPath,
+      });
       set({ groups });
     } catch (err) {
-      console.error('Failed to load character groups:', err);
+      console.error("Failed to load character groups:", err);
     }
   },
 
   createGroup: async (projectPath, name) => {
-    const group = await invoke<CharacterGroup>('create_character_group', { projectPath, name });
+    const group = await invoke<CharacterGroup>("create_character_group", {
+      projectPath,
+      name,
+    });
     set((state) => ({ groups: [...state.groups, group] }));
     return group;
   },
 
   deleteGroup: async (projectPath, id) => {
-    await invoke('delete_character_group', { projectPath, id });
+    await invoke("delete_character_group", { projectPath, id });
     set((state) => ({
       groups: state.groups.filter((g) => g.id !== id),
     }));
   },
 
   addToChapter: async (projectPath, chapterFilename, characterId) => {
-    await invoke('add_character_to_chapter', { projectPath, chapterFilename, characterId });
+    await invoke("add_character_to_chapter", {
+      projectPath,
+      chapterFilename,
+      characterId,
+    });
   },
 
   removeFromChapter: async (projectPath, chapterFilename, characterId) => {
-    await invoke('remove_character_from_chapter', { projectPath, chapterFilename, characterId });
+    await invoke("remove_character_from_chapter", {
+      projectPath,
+      chapterFilename,
+      characterId,
+    });
   },
 
   getChapterCharacters: async (projectPath, chapterFilename) => {
-    return invoke<string[]>('get_chapter_characters', { projectPath, chapterFilename });
+    return invoke<string[]>("get_chapter_characters", {
+      projectPath,
+      chapterFilename,
+    });
   },
 
   // Profile actions
   loadProfile: async (projectPath, characterId) => {
-    const rustProfile = await invoke<RustCharacterProfile>('get_character_profile', {
-      projectPath,
-      characterId,
-    });
+    const rustProfile = await invoke<RustCharacterProfile>(
+      "get_character_profile",
+      {
+        projectPath,
+        characterId,
+      },
+    );
     const profile = toProfile(rustProfile);
     set((state) => {
       const newProfiles = new Map(state.profiles);
@@ -276,7 +358,7 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
   },
 
   updateProfile: async (projectPath, characterId, updates) => {
-    await invoke('update_character_profile', {
+    await invoke("update_character_profile", {
       projectPath,
       characterId,
       externalGoal: updates.externalGoal,
@@ -292,7 +374,7 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
 
   // Voice sample actions
   loadVoiceSamples: async (projectPath, characterId) => {
-    const rustSamples = await invoke<RustVoiceSample[]>('list_voice_samples', {
+    const rustSamples = await invoke<RustVoiceSample[]>("list_voice_samples", {
       projectPath,
       characterId,
     });
@@ -306,7 +388,7 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
   },
 
   updateVoiceSample: async (projectPath, characterId, emotion, sampleText) => {
-    const rustSample = await invoke<RustVoiceSample>('update_voice_sample', {
+    const rustSample = await invoke<RustVoiceSample>("update_voice_sample", {
       projectPath,
       characterId,
       emotion,
@@ -316,10 +398,16 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
     // Update in store
     set((state) => {
       const currentSamples = state.voiceSamples.get(characterId) || [];
-      const existingIndex = currentSamples.findIndex((s) => s.emotion === emotion);
+      const existingIndex = currentSamples.findIndex(
+        (s) => s.emotion === emotion,
+      );
       const newSamples =
         existingIndex >= 0
-          ? [...currentSamples.slice(0, existingIndex), sample, ...currentSamples.slice(existingIndex + 1)]
+          ? [
+              ...currentSamples.slice(0, existingIndex),
+              sample,
+              ...currentSamples.slice(existingIndex + 1),
+            ]
           : [...currentSamples, sample];
       const newMap = new Map(state.voiceSamples);
       newMap.set(characterId, newSamples);
@@ -330,10 +418,13 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
 
   // Verbal pattern actions
   loadVerbalPatterns: async (projectPath, characterId) => {
-    const rustPatterns = await invoke<RustVerbalPattern[]>('list_verbal_patterns', {
-      projectPath,
-      characterId,
-    });
+    const rustPatterns = await invoke<RustVerbalPattern[]>(
+      "list_verbal_patterns",
+      {
+        projectPath,
+        characterId,
+      },
+    );
     const patterns = rustPatterns.map(toVerbalPattern);
     set((state) => {
       const newPatterns = new Map(state.verbalPatterns);
@@ -344,11 +435,14 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
   },
 
   createVerbalPattern: async (projectPath, characterId, pattern) => {
-    const rustPattern = await invoke<RustVerbalPattern>('create_verbal_pattern', {
-      projectPath,
-      characterId,
-      pattern,
-    });
+    const rustPattern = await invoke<RustVerbalPattern>(
+      "create_verbal_pattern",
+      {
+        projectPath,
+        characterId,
+        pattern,
+      },
+    );
     const newPattern = toVerbalPattern(rustPattern);
     set((state) => {
       const currentPatterns = state.verbalPatterns.get(characterId) || [];
@@ -360,13 +454,13 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
   },
 
   deleteVerbalPattern: async (projectPath, id, characterId) => {
-    await invoke('delete_verbal_pattern', { projectPath, id });
+    await invoke("delete_verbal_pattern", { projectPath, id });
     set((state) => {
       const currentPatterns = state.verbalPatterns.get(characterId) || [];
       const newMap = new Map(state.verbalPatterns);
       newMap.set(
         characterId,
-        currentPatterns.filter((p) => p.id !== id)
+        currentPatterns.filter((p) => p.id !== id),
       );
       return { verbalPatterns: newMap };
     });
@@ -374,7 +468,7 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
 
   // Scenario actions
   loadScenarios: async (projectPath, characterId) => {
-    const rustScenarios = await invoke<RustScenario[]>('list_scenarios', {
+    const rustScenarios = await invoke<RustScenario[]>("list_scenarios", {
       projectPath,
       characterId,
     });
@@ -388,17 +482,17 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
   },
 
   seedDefaultScenarios: async (projectPath, characterId) => {
-    await invoke('seed_default_scenarios', { projectPath, characterId });
+    await invoke("seed_default_scenarios", { projectPath, characterId });
   },
 
   updateScenario: async (projectPath, id, response, characterId) => {
-    await invoke('update_scenario', { projectPath, id, response });
+    await invoke("update_scenario", { projectPath, id, response });
     // Reload scenarios
     await get().loadScenarios(projectPath, characterId);
   },
 
   createCustomScenario: async (projectPath, characterId, scenarioTitle) => {
-    const rustScenario = await invoke<RustScenario>('create_custom_scenario', {
+    const rustScenario = await invoke<RustScenario>("create_custom_scenario", {
       projectPath,
       characterId,
       scenarioTitle,
@@ -414,13 +508,13 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
   },
 
   deleteScenario: async (projectPath, id, characterId) => {
-    await invoke('delete_scenario', { projectPath, id });
+    await invoke("delete_scenario", { projectPath, id });
     set((state) => {
       const currentScenarios = state.scenarios.get(characterId) || [];
       const newMap = new Map(state.scenarios);
       newMap.set(
         characterId,
-        currentScenarios.filter((s) => s.id !== id)
+        currentScenarios.filter((s) => s.id !== id),
       );
       return { scenarios: newMap };
     });

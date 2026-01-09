@@ -1,21 +1,22 @@
-import { useState, useEffect, useRef } from 'react';
-import { useProjectStore } from '../../stores/projectStore';
-import { usePlotGridStore } from '../../stores/plotGridStore';
+import { useState, useEffect, useRef } from "react";
+import { useProjectStore } from "../../stores/projectStore";
+import { usePlotGridStore } from "../../stores/plotGridStore";
 
 interface AddRowModalProps {
   onClose: () => void;
 }
 
-type RowMode = 'manual' | 'chapter' | 'scene';
+type RowMode = "manual" | "chapter" | "scene";
 
 export function AddRowModal({ onClose }: AddRowModalProps) {
   const { project, chapters } = useProjectStore();
-  const { createManualRow, createChapterRow, createSceneRow } = usePlotGridStore();
+  const { createManualRow, createChapterRow, createSceneRow } =
+    usePlotGridStore();
 
-  const [mode, setMode] = useState<RowMode>('chapter');
-  const [label, setLabel] = useState('');
-  const [selectedChapter, setSelectedChapter] = useState('');
-  const [selectedScene, setSelectedScene] = useState('');
+  const [mode, setMode] = useState<RowMode>("chapter");
+  const [label, setLabel] = useState("");
+  const [selectedChapter, setSelectedChapter] = useState("");
+  const [selectedScene, setSelectedScene] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,51 +24,55 @@ export function AddRowModal({ onClose }: AddRowModalProps) {
 
   // Focus input on mount when in manual mode
   useEffect(() => {
-    if (mode === 'manual') {
+    if (mode === "manual") {
       inputRef.current?.focus();
     }
   }, [mode]);
 
   // Reset selections when mode changes
   useEffect(() => {
-    setSelectedChapter('');
-    setSelectedScene('');
-    setLabel('');
+    setSelectedChapter("");
+    setSelectedScene("");
+    setLabel("");
     setError(null);
   }, [mode]);
 
   // Reset scene selection when chapter changes
   useEffect(() => {
-    setSelectedScene('');
+    setSelectedScene("");
   }, [selectedChapter]);
 
   // Get chapters that have scenes (are folders)
-  const chaptersWithScenes = chapters.filter(c => c.has_scenes && c.scenes.length > 0);
+  const chaptersWithScenes = chapters.filter(
+    (c) => c.has_scenes && c.scenes.length > 0,
+  );
 
   // Get scenes for selected chapter
-  const selectedChapterObj = chapters.find(c => c.filename === selectedChapter);
+  const selectedChapterObj = chapters.find(
+    (c) => c.filename === selectedChapter,
+  );
   const chapterScenes = selectedChapterObj?.scenes || [];
 
   const handleSave = async () => {
     if (!project) return;
 
-    if (mode === 'manual' && !label.trim()) return;
-    if (mode === 'chapter' && !selectedChapter) return;
-    if (mode === 'scene' && (!selectedChapter || !selectedScene)) return;
+    if (mode === "manual" && !label.trim()) return;
+    if (mode === "chapter" && !selectedChapter) return;
+    if (mode === "scene" && (!selectedChapter || !selectedScene)) return;
 
     setIsSaving(true);
     setError(null);
     try {
-      if (mode === 'manual') {
+      if (mode === "manual") {
         await createManualRow(project.path, label.trim());
-      } else if (mode === 'chapter') {
+      } else if (mode === "chapter") {
         await createChapterRow(project.path, selectedChapter);
       } else {
         await createSceneRow(project.path, selectedChapter, selectedScene);
       }
       onClose();
     } catch (err) {
-      console.error('Failed to create row:', err);
+      console.error("Failed to create row:", err);
       setError(String(err));
     } finally {
       setIsSaving(false);
@@ -75,22 +80,23 @@ export function AddRowModal({ onClose }: AddRowModalProps) {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
+    if (e.key === "Escape") {
       onClose();
-    } else if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+    } else if ((e.metaKey || e.ctrlKey) && e.key === "s") {
       e.preventDefault();
       handleSave();
-    } else if (e.key === 'Enter' && !e.shiftKey) {
+    } else if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSave();
     }
   };
 
-  const canSave = mode === 'manual'
-    ? label.trim().length > 0
-    : mode === 'chapter'
-      ? !!selectedChapter
-      : selectedChapter && selectedScene;
+  const canSave =
+    mode === "manual"
+      ? label.trim().length > 0
+      : mode === "chapter"
+        ? !!selectedChapter
+        : selectedChapter && selectedScene;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
@@ -105,7 +111,12 @@ export function AddRowModal({ onClose }: AddRowModalProps) {
             onClick={onClose}
             className="p-1 text-neutral-400 hover:text-neutral-200 transition-colors"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -121,31 +132,31 @@ export function AddRowModal({ onClose }: AddRowModalProps) {
           {/* Mode selector */}
           <div className="flex gap-2">
             <button
-              onClick={() => setMode('chapter')}
+              onClick={() => setMode("chapter")}
               className={`flex-1 px-3 py-2 text-sm rounded transition-colors ${
-                mode === 'chapter'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
+                mode === "chapter"
+                  ? "bg-blue-600 text-white"
+                  : "bg-neutral-700 text-neutral-300 hover:bg-neutral-600"
               }`}
             >
               Chapter
             </button>
             <button
-              onClick={() => setMode('scene')}
+              onClick={() => setMode("scene")}
               className={`flex-1 px-3 py-2 text-sm rounded transition-colors ${
-                mode === 'scene'
-                  ? 'bg-green-600 text-white'
-                  : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
+                mode === "scene"
+                  ? "bg-green-600 text-white"
+                  : "bg-neutral-700 text-neutral-300 hover:bg-neutral-600"
               }`}
             >
               Scene
             </button>
             <button
-              onClick={() => setMode('manual')}
+              onClick={() => setMode("manual")}
               className={`flex-1 px-3 py-2 text-sm rounded transition-colors ${
-                mode === 'manual'
-                  ? 'bg-purple-600 text-white'
-                  : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
+                mode === "manual"
+                  ? "bg-purple-600 text-white"
+                  : "bg-neutral-700 text-neutral-300 hover:bg-neutral-600"
               }`}
             >
               Manual
@@ -158,13 +169,16 @@ export function AddRowModal({ onClose }: AddRowModalProps) {
             </div>
           )}
 
-          {mode === 'manual' ? (
+          {mode === "manual" ? (
             <>
               <p className="text-sm text-neutral-400">
-                Create a standalone row for story beats, act breaks, or other markers.
+                Create a standalone row for story beats, act breaks, or other
+                markers.
               </p>
               <div>
-                <label className="block text-sm font-medium text-neutral-300 mb-1">Label</label>
+                <label className="block text-sm font-medium text-neutral-300 mb-1">
+                  Label
+                </label>
                 <input
                   ref={inputRef}
                   type="text"
@@ -175,7 +189,7 @@ export function AddRowModal({ onClose }: AddRowModalProps) {
                 />
               </div>
             </>
-          ) : mode === 'chapter' ? (
+          ) : mode === "chapter" ? (
             <>
               <p className="text-sm text-neutral-400">
                 Add a row for a chapter to track plot elements.
@@ -186,7 +200,9 @@ export function AddRowModal({ onClose }: AddRowModalProps) {
                 </div>
               ) : (
                 <div>
-                  <label className="block text-sm font-medium text-neutral-300 mb-1">Chapter</label>
+                  <label className="block text-sm font-medium text-neutral-300 mb-1">
+                    Chapter
+                  </label>
                   <select
                     value={selectedChapter}
                     onChange={(e) => setSelectedChapter(e.target.value)}
@@ -210,12 +226,15 @@ export function AddRowModal({ onClose }: AddRowModalProps) {
 
               {chaptersWithScenes.length === 0 ? (
                 <div className="text-sm text-neutral-500 text-center py-4">
-                  No chapters with scenes found. Chapters need to be split into scenes first.
+                  No chapters with scenes found. Chapters need to be split into
+                  scenes first.
                 </div>
               ) : (
                 <>
                   <div>
-                    <label className="block text-sm font-medium text-neutral-300 mb-1">Chapter</label>
+                    <label className="block text-sm font-medium text-neutral-300 mb-1">
+                      Chapter
+                    </label>
                     <select
                       value={selectedChapter}
                       onChange={(e) => setSelectedChapter(e.target.value)}
@@ -232,9 +251,13 @@ export function AddRowModal({ onClose }: AddRowModalProps) {
 
                   {selectedChapter && (
                     <div>
-                      <label className="block text-sm font-medium text-neutral-300 mb-1">Scene</label>
+                      <label className="block text-sm font-medium text-neutral-300 mb-1">
+                        Scene
+                      </label>
                       {chapterScenes.length === 0 ? (
-                        <div className="text-sm text-neutral-500 py-2">Loading scenes...</div>
+                        <div className="text-sm text-neutral-500 py-2">
+                          Loading scenes...
+                        </div>
                       ) : (
                         <select
                           value={selectedScene}
@@ -270,7 +293,7 @@ export function AddRowModal({ onClose }: AddRowModalProps) {
             disabled={!canSave || isSaving}
             className="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-500 disabled:bg-neutral-700 disabled:text-neutral-500 text-white rounded transition-colors"
           >
-            {isSaving ? 'Adding...' : 'Add Row'}
+            {isSaving ? "Adding..." : "Add Row"}
           </button>
         </div>
       </div>

@@ -1,21 +1,21 @@
-import { Extension } from '@tiptap/core';
-import { PluginKey } from '@tiptap/pm/state';
-import Suggestion, { SuggestionOptions } from '@tiptap/suggestion';
-import { EmojiItem, searchEmojis, emojiMap } from './emojiData';
+import { Extension } from "@tiptap/core";
+import { PluginKey } from "@tiptap/pm/state";
+import Suggestion, { SuggestionOptions } from "@tiptap/suggestion";
+import { EmojiItem, searchEmojis, emojiMap } from "./emojiData";
 
-const emojiSuggestionPluginKey = new PluginKey('emoji-suggestion');
+const emojiSuggestionPluginKey = new PluginKey("emoji-suggestion");
 
 export interface EmojiOptions {
   suggestion: Partial<SuggestionOptions<EmojiItem>>;
 }
 
 export const Emoji = Extension.create<EmojiOptions>({
-  name: 'emoji',
+  name: "emoji",
 
   addOptions() {
     return {
       suggestion: {
-        char: ':',
+        char: ":",
         allowSpaces: false,
         startOfLine: false,
         pluginKey: emojiSuggestionPluginKey,
@@ -37,7 +37,7 @@ export const Emoji = Extension.create<EmojiOptions>({
 // Helper to create emoji suggestion configuration
 export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
   return {
-    char: ':',
+    char: ":",
     allowSpaces: false,
     startOfLine: false,
     pluginKey: emojiSuggestionPluginKey,
@@ -46,10 +46,10 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
     allow: ({ state, range }) => {
       // Get text after the trigger character ':'
       // range.from is at the ':', so we start from range.from + 1
-      const query = state.doc.textBetween(range.from + 1, range.to, '\n', '\n');
+      const query = state.doc.textBetween(range.from + 1, range.to, "\n", "\n");
 
       // Don't trigger if the query contains ':' (user closed the emoji)
-      if (query.includes(':')) {
+      if (query.includes(":")) {
         return false;
       }
 
@@ -59,7 +59,7 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
 
     items: ({ query }) => {
       // If query contains : it means user closed the emoji manually
-      if (query.includes(':')) {
+      if (query.includes(":")) {
         return [];
       }
 
@@ -85,7 +85,7 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
 
       const removePopup = () => {
         if (clickOutsideHandler) {
-          document.removeEventListener('mousedown', clickOutsideHandler);
+          document.removeEventListener("mousedown", clickOutsideHandler);
           clickOutsideHandler = null;
         }
         if (popup) {
@@ -96,9 +96,9 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
 
       const updateSelection = () => {
         if (!popup) return;
-        const itemEls = popup.querySelectorAll('.emoji-popup-item');
+        const itemEls = popup.querySelectorAll(".emoji-popup-item");
         itemEls.forEach((el, idx) => {
-          el.classList.toggle('selected', idx === selectedIndex);
+          el.classList.toggle("selected", idx === selectedIndex);
         });
       };
 
@@ -110,13 +110,13 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
         return emojiItems
           .map(
             (item, idx) => `
-            <div class="emoji-popup-item${idx === selectedIndex ? ' selected' : ''}" data-index="${idx}">
+            <div class="emoji-popup-item${idx === selectedIndex ? " selected" : ""}" data-index="${idx}">
               <span class="emoji-popup-emoji">${item.emoji}</span>
               <span class="emoji-popup-shortcode">:${item.shortcode}:</span>
             </div>
-          `
+          `,
           )
-          .join('');
+          .join("");
       };
 
       return {
@@ -129,14 +129,14 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
 
           if (items.length === 0) return;
 
-          popup = document.createElement('div');
-          popup.className = 'emoji-popup';
+          popup = document.createElement("div");
+          popup.className = "emoji-popup";
           popup.innerHTML = renderItems(items);
 
           // Add click handlers
-          popup.querySelectorAll('.emoji-popup-item').forEach((el) => {
-            el.addEventListener('click', () => {
-              const idx = parseInt(el.getAttribute('data-index') || '0', 10);
+          popup.querySelectorAll(".emoji-popup-item").forEach((el) => {
+            el.addEventListener("click", () => {
+              const idx = parseInt(el.getAttribute("data-index") || "0", 10);
               if (items[idx]) {
                 props.command(items[idx]);
               }
@@ -163,7 +163,7 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
           };
           setTimeout(() => {
             if (clickOutsideHandler) {
-              document.addEventListener('mousedown', clickOutsideHandler);
+              document.addEventListener("mousedown", clickOutsideHandler);
             }
           }, 0);
         },
@@ -176,8 +176,8 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
           if (!popup) {
             if (items.length > 0) {
               // Create popup if we have items
-              popup = document.createElement('div');
-              popup.className = 'emoji-popup';
+              popup = document.createElement("div");
+              popup.className = "emoji-popup";
               document.body.appendChild(popup);
             } else {
               return;
@@ -192,9 +192,9 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
           popup.innerHTML = renderItems(items);
 
           // Re-add click handlers
-          popup.querySelectorAll('.emoji-popup-item').forEach((el) => {
-            el.addEventListener('click', () => {
-              const idx = parseInt(el.getAttribute('data-index') || '0', 10);
+          popup.querySelectorAll(".emoji-popup-item").forEach((el) => {
+            el.addEventListener("click", () => {
+              const idx = parseInt(el.getAttribute("data-index") || "0", 10);
               if (items[idx]) {
                 props.command(items[idx]);
               }
@@ -215,26 +215,26 @@ export function createEmojiSuggestion(): Partial<SuggestionOptions<EmojiItem>> {
         onKeyDown: ({ event }) => {
           if (!popup || items.length === 0) return false;
 
-          if (event.key === 'ArrowDown') {
+          if (event.key === "ArrowDown") {
             selectedIndex = (selectedIndex + 1) % items.length;
             updateSelection();
             return true;
           }
 
-          if (event.key === 'ArrowUp') {
+          if (event.key === "ArrowUp") {
             selectedIndex = (selectedIndex - 1 + items.length) % items.length;
             updateSelection();
             return true;
           }
 
-          if (event.key === 'Enter' || event.key === 'Tab') {
+          if (event.key === "Enter" || event.key === "Tab") {
             if (items[selectedIndex] && commandFn) {
               commandFn(items[selectedIndex]);
             }
             return true;
           }
 
-          if (event.key === 'Escape') {
+          if (event.key === "Escape") {
             removePopup();
             return true;
           }

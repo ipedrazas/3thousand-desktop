@@ -1,17 +1,17 @@
-import { useState, useRef, useEffect } from 'react';
-import { useProjectStore } from '../../stores/projectStore';
-import { useAuthStore } from '../../stores/authStore';
-import { useSettingsStore } from '../../stores/settingsStore';
-import { ResizeHandle } from '../ResizeHandle';
-import { ChapterList } from './ChapterList';
-import { CharacterList } from './CharacterList';
-import { PlotThreadList } from './PlotThreadList';
-import { NoteList } from './NoteList';
-import { SharedStoriesList } from './SharedStoriesList';
-import { AddChapterModal } from './AddChapterModal';
-import { ProjectSettingsModal } from './ProjectSettingsModal';
+import { useState, useRef, useEffect } from "react";
+import { useProjectStore } from "../../stores/projectStore";
+import { useAuthStore } from "../../stores/authStore";
+import { useSettingsStore } from "../../stores/settingsStore";
+import { ResizeHandle } from "../ResizeHandle";
+import { ChapterList } from "./ChapterList";
+import { CharacterList } from "./CharacterList";
+import { PlotThreadList } from "./PlotThreadList";
+import { NoteList } from "./NoteList";
+import { SharedStoriesList } from "./SharedStoriesList";
+import { AddChapterModal } from "./AddChapterModal";
+import { ProjectSettingsModal } from "./ProjectSettingsModal";
 
-type SidebarSection = 'manuscript' | 'characters' | 'plot' | 'notes' | 'shared';
+type SidebarSection = "manuscript" | "characters" | "plot" | "notes" | "shared";
 
 interface SectionHeaderProps {
   title: string;
@@ -48,9 +48,9 @@ function SectionHeader({
   }, [isEditing]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       onEditSave?.();
-    } else if (e.key === 'Escape') {
+    } else if (e.key === "Escape") {
       onEditCancel?.();
     }
   };
@@ -74,7 +74,7 @@ function SectionHeader({
           className="flex items-center gap-1 hover:text-neutral-200 transition-colors"
         >
           <svg
-            className={`w-3 h-3 transition-transform ${isExpanded ? 'rotate-90' : ''}`}
+            className={`w-3 h-3 transition-transform ${isExpanded ? "rotate-90" : ""}`}
             fill="currentColor"
             viewBox="0 0 20 20"
           >
@@ -93,8 +93,18 @@ function SectionHeader({
           className="p-1 hover:bg-neutral-700 rounded transition-colors"
           title={`Add ${title.toLowerCase()}`}
         >
-          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          <svg
+            className="w-3 h-3"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M12 4v16m8-8H4"
+            />
           </svg>
         </button>
       )}
@@ -106,7 +116,9 @@ export function Sidebar() {
   const { project, createChapter, updateProjectConfig } = useProjectStore();
   const { isLoggedIn } = useAuthStore();
   const { sidebarWidth, setSidebarWidth } = useSettingsStore();
-  const [expandedSections, setExpandedSections] = useState<Record<SidebarSection, boolean>>({
+  const [expandedSections, setExpandedSections] = useState<
+    Record<SidebarSection, boolean>
+  >({
     manuscript: true,
     characters: true,
     plot: false,
@@ -115,8 +127,9 @@ export function Sidebar() {
   });
   const [isAddChapterOpen, setIsAddChapterOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isEditingManuscriptLabel, setIsEditingManuscriptLabel] = useState(false);
-  const [manuscriptLabelValue, setManuscriptLabelValue] = useState('');
+  const [isEditingManuscriptLabel, setIsEditingManuscriptLabel] =
+    useState(false);
+  const [manuscriptLabelValue, setManuscriptLabelValue] = useState("");
 
   const toggleSection = (section: SidebarSection) => {
     setExpandedSections((prev) => ({
@@ -126,20 +139,22 @@ export function Sidebar() {
   };
 
   const handleManuscriptLabelDoubleClick = () => {
-    setManuscriptLabelValue(project?.config.manuscript_label || 'Manuscript');
+    setManuscriptLabelValue(project?.config.manuscript_label || "Manuscript");
     setIsEditingManuscriptLabel(true);
   };
 
   const handleManuscriptLabelSave = async () => {
     if (manuscriptLabelValue.trim()) {
-      await updateProjectConfig({ manuscript_label: manuscriptLabelValue.trim() });
+      await updateProjectConfig({
+        manuscript_label: manuscriptLabelValue.trim(),
+      });
     }
     setIsEditingManuscriptLabel(false);
   };
 
   const handleManuscriptLabelCancel = () => {
     setIsEditingManuscriptLabel(false);
-    setManuscriptLabelValue('');
+    setManuscriptLabelValue("");
   };
 
   if (!project) {
@@ -148,15 +163,17 @@ export function Sidebar() {
         className="relative bg-neutral-800 border-r border-neutral-700 flex flex-col shrink-0"
         style={{ width: sidebarWidth }}
       >
-        <div className="p-4 text-neutral-400 text-sm">
-          No project open
-        </div>
-        <ResizeHandle side="right" currentWidth={sidebarWidth} onResize={setSidebarWidth} />
+        <div className="p-4 text-neutral-400 text-sm">No project open</div>
+        <ResizeHandle
+          side="right"
+          currentWidth={sidebarWidth}
+          onResize={setSidebarWidth}
+        />
       </aside>
     );
   }
 
-  const manuscriptLabel = project.config.manuscript_label || 'Manuscript';
+  const manuscriptLabel = project.config.manuscript_label || "Manuscript";
 
   return (
     <aside
@@ -166,17 +183,36 @@ export function Sidebar() {
       {/* Project header */}
       <div className="p-3 border-b border-neutral-700 flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
-          <h2 className="font-medium text-neutral-100 truncate">{project.config.name}</h2>
-          <p className="text-xs text-neutral-500 truncate">{project.config.author}</p>
+          <h2 className="font-medium text-neutral-100 truncate">
+            {project.config.name}
+          </h2>
+          <p className="text-xs text-neutral-500 truncate">
+            {project.config.author}
+          </p>
         </div>
         <button
           onClick={() => setIsSettingsOpen(true)}
           className="p-1.5 hover:bg-neutral-700 rounded transition-colors text-neutral-400 hover:text-neutral-200"
           title="Project settings"
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          <svg
+            className="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+            />
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+            />
           </svg>
         </button>
       </div>
@@ -188,7 +224,7 @@ export function Sidebar() {
           <SectionHeader
             title={manuscriptLabel}
             isExpanded={expandedSections.manuscript}
-            onToggle={() => toggleSection('manuscript')}
+            onToggle={() => toggleSection("manuscript")}
             onAdd={() => setIsAddChapterOpen(true)}
             onDoubleClick={handleManuscriptLabelDoubleClick}
             isEditing={isEditingManuscriptLabel}
@@ -205,7 +241,7 @@ export function Sidebar() {
           <SectionHeader
             title="Characters"
             isExpanded={expandedSections.characters}
-            onToggle={() => toggleSection('characters')}
+            onToggle={() => toggleSection("characters")}
           />
           {expandedSections.characters && <CharacterList />}
         </div>
@@ -215,7 +251,7 @@ export function Sidebar() {
           <SectionHeader
             title="Plot"
             isExpanded={expandedSections.plot}
-            onToggle={() => toggleSection('plot')}
+            onToggle={() => toggleSection("plot")}
           />
           {expandedSections.plot && <PlotThreadList />}
         </div>
@@ -225,7 +261,7 @@ export function Sidebar() {
           <SectionHeader
             title="Notes"
             isExpanded={expandedSections.notes}
-            onToggle={() => toggleSection('notes')}
+            onToggle={() => toggleSection("notes")}
           />
           {expandedSections.notes && <NoteList />}
         </div>
@@ -236,7 +272,7 @@ export function Sidebar() {
             <SectionHeader
               title="Shared with me"
               isExpanded={expandedSections.shared}
-              onToggle={() => toggleSection('shared')}
+              onToggle={() => toggleSection("shared")}
             />
             {expandedSections.shared && <SharedStoriesList />}
           </div>
@@ -256,7 +292,11 @@ export function Sidebar() {
         onSave={updateProjectConfig}
       />
 
-      <ResizeHandle side="right" currentWidth={sidebarWidth} onResize={setSidebarWidth} />
+      <ResizeHandle
+        side="right"
+        currentWidth={sidebarWidth}
+        onResize={setSidebarWidth}
+      />
     </aside>
   );
 }

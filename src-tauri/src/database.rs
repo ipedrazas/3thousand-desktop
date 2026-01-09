@@ -227,7 +227,8 @@ fn run_migrations(conn: &rusqlite::Connection) -> Result<(), String> {
         .as_ref()
         .map(|sql| {
             // Old constraint: UNIQUE(chapter_filename) without scene_filename
-            sql.contains("UNIQUE(chapter_filename)") && !sql.contains("UNIQUE(chapter_filename, scene_filename)")
+            sql.contains("UNIQUE(chapter_filename)")
+                && !sql.contains("UNIQUE(chapter_filename, scene_filename)")
         })
         .unwrap_or(false);
 

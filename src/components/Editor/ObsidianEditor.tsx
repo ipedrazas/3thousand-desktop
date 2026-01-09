@@ -1,13 +1,20 @@
-import { useEffect, useRef, useMemo } from 'react';
-import { useEditor, EditorContent } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
-import Image from '@tiptap/extension-image';
-import { useEditorStore } from '../../stores/editorStore';
-import { SyntaxReveal } from './extensions/SyntaxReveal';
-import { Emoji, createEmojiSuggestion } from './extensions/Emoji';
+import { useEffect, useRef, useMemo } from "react";
+import { useEditor, EditorContent } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import Image from "@tiptap/extension-image";
+import { useEditorStore } from "../../stores/editorStore";
+import { SyntaxReveal } from "./extensions/SyntaxReveal";
+import { Emoji, createEmojiSuggestion } from "./extensions/Emoji";
 
 export function ObsidianEditor() {
-  const { content, setContent, saveChapter, isDirty, typewriterMode, focusMode } = useEditorStore();
+  const {
+    content,
+    setContent,
+    saveChapter,
+    isDirty,
+    typewriterMode,
+    focusMode,
+  } = useEditorStore();
   const editorRef = useRef<HTMLDivElement>(null);
 
   // Memoized emoji suggestion configuration
@@ -27,13 +34,14 @@ export function ObsidianEditor() {
       }),
     ],
     content,
-    autofocus: 'end',
+    autofocus: "end",
     onUpdate: ({ editor }) => {
       setContent(editor.getHTML());
     },
     editorProps: {
       attributes: {
-        class: 'prose prose-invert prose-lg max-w-none focus:outline-none min-h-full obsidian-editor',
+        class:
+          "prose prose-invert prose-lg max-w-none focus:outline-none min-h-full obsidian-editor",
       },
     },
   });
@@ -43,7 +51,7 @@ export function ObsidianEditor() {
     if (editor && content !== editor.getHTML()) {
       editor.commands.setContent(content);
       // Focus at end after content loads
-      editor.commands.focus('end');
+      editor.commands.focus("end");
     }
   }, [content, editor]);
 
@@ -61,14 +69,14 @@ export function ObsidianEditor() {
   // Keyboard shortcut for manual save
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+      if ((e.metaKey || e.ctrlKey) && e.key === "s") {
         e.preventDefault();
         saveChapter();
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [saveChapter]);
 
   // Typewriter mode: scroll to keep cursor centered
@@ -92,15 +100,15 @@ export function ObsidianEditor() {
           const targetScroll = scrollContainer.scrollTop + cursorY - centerY;
           scrollContainer.scrollTo({
             top: targetScroll,
-            behavior: 'smooth',
+            behavior: "smooth",
           });
         }
       }
     };
 
-    editor.on('selectionUpdate', handleSelectionUpdate);
+    editor.on("selectionUpdate", handleSelectionUpdate);
     return () => {
-      editor.off('selectionUpdate', handleSelectionUpdate);
+      editor.off("selectionUpdate", handleSelectionUpdate);
     };
   }, [typewriterMode, editor]);
 
@@ -111,18 +119,15 @@ export function ObsidianEditor() {
   return (
     <div
       ref={editorRef}
-      className={`flex-1 overflow-y-auto bg-neutral-900 ${focusMode ? 'focus-mode' : ''}`}
+      className={`flex-1 overflow-y-auto bg-neutral-900 ${focusMode ? "focus-mode" : ""}`}
     >
       <div className="mx-auto py-16 px-8">
-        <EditorContent
-          editor={editor}
-          className="min-h-[calc(100vh-8rem)]"
-        />
+        <EditorContent editor={editor} className="min-h-[calc(100vh-8rem)]" />
       </div>
 
       {/* Save indicator */}
       <div className="fixed bottom-4 right-72 text-xs text-neutral-500">
-        {isDirty ? 'Unsaved changes...' : 'Saved'}
+        {isDirty ? "Unsaved changes..." : "Saved"}
       </div>
     </div>
   );

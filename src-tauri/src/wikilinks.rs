@@ -212,7 +212,10 @@ pub fn get_link_targets(project_path: String) -> Result<Vec<LinkTarget>, String>
 /// Resolve a wikilink display text to its target
 /// Priority: Character > Chapter > Scene > Note
 #[tauri::command]
-pub fn resolve_wikilink(project_path: String, display_text: String) -> Result<Option<LinkTarget>, String> {
+pub fn resolve_wikilink(
+    project_path: String,
+    display_text: String,
+) -> Result<Option<LinkTarget>, String> {
     let conn = ensure_db(&project_path)?;
     let search_text = display_text.to_lowercase();
 
@@ -445,10 +448,7 @@ pub fn get_scene_backlinks(
 
 /// Get backlinks for a note
 #[tauri::command]
-pub fn get_note_backlinks(
-    project_path: String,
-    note_id: String,
-) -> Result<Vec<Backlink>, String> {
+pub fn get_note_backlinks(project_path: String, note_id: String) -> Result<Vec<Backlink>, String> {
     let conn = ensure_db(&project_path)?;
 
     let mut stmt = conn

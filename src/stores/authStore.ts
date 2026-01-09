@@ -1,5 +1,5 @@
-import { create } from 'zustand';
-import { invoke } from '@tauri-apps/api/core';
+import { create } from "zustand";
+import { invoke } from "@tauri-apps/api/core";
 
 export interface User {
   id: string;
@@ -44,7 +44,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     set({ isLoading: true, error: null });
 
     try {
-      const auth = await invoke<StoredAuth>('login', { email, password });
+      const auth = await invoke<StoredAuth>("login", { email, password });
       set({
         isLoggedIn: true,
         user: auth.user,
@@ -53,19 +53,19 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       });
 
       // Create cloud project after successful login
-      const userName = auth.user.display_name || auth.user.username || 'User';
+      const userName = auth.user.display_name || auth.user.username || "User";
       try {
-        const projectPath = await invoke<string>('create_cloud_project', {
+        const projectPath = await invoke<string>("create_cloud_project", {
           userId: auth.user.id,
           userName,
         });
         set({ cloudProjectPath: projectPath });
       } catch {
         // Don't fail login if cloud project creation fails
-        console.error('Failed to create cloud project');
+        console.error("Failed to create cloud project");
       }
     } catch (error) {
-      const errorMessage = typeof error === 'string' ? error : 'Login failed';
+      const errorMessage = typeof error === "string" ? error : "Login failed";
       set({
         isLoggedIn: false,
         user: null,
@@ -80,7 +80,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     set({ isLoading: true });
 
     try {
-      await invoke('logout');
+      await invoke("logout");
     } catch {
       // Ignore errors during logout
     }
@@ -96,7 +96,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
   refreshToken: async () => {
     try {
-      const auth = await invoke<StoredAuth>('refresh_token');
+      const auth = await invoke<StoredAuth>("refresh_token");
       set({
         isLoggedIn: true,
         user: auth.user,
@@ -114,7 +114,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     set({ isLoading: true });
 
     try {
-      const auth = await invoke<StoredAuth | null>('get_stored_auth');
+      const auth = await invoke<StoredAuth | null>("get_stored_auth");
 
       if (auth) {
         set({
@@ -125,7 +125,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       } else {
         // Token might be expired, try to refresh
         try {
-          const refreshedAuth = await invoke<StoredAuth>('refresh_token');
+          const refreshedAuth = await invoke<StoredAuth>("refresh_token");
           set({
             isLoggedIn: true,
             user: refreshedAuth.user,
@@ -167,22 +167,22 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
     try {
       // Check if it exists first
-      const existingPath = await invoke<string | null>('cloud_project_exists');
+      const existingPath = await invoke<string | null>("cloud_project_exists");
       if (existingPath) {
         set({ cloudProjectPath: existingPath });
         return existingPath;
       }
 
       // Create it
-      const userName = user.display_name || user.username || 'User';
-      const projectPath = await invoke<string>('create_cloud_project', {
+      const userName = user.display_name || user.username || "User";
+      const projectPath = await invoke<string>("create_cloud_project", {
         userId: user.id,
         userName,
       });
       set({ cloudProjectPath: projectPath });
       return projectPath;
     } catch {
-      console.error('Failed to ensure cloud project');
+      console.error("Failed to ensure cloud project");
       return null;
     }
   },

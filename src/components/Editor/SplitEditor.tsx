@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { useEditorStore } from '../../stores/editorStore';
-import { toHTML, toMarkdown } from '../../lib/markdown';
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useEditorStore } from "../../stores/editorStore";
+import { toHTML, toMarkdown } from "../../lib/markdown";
 
 export function SplitEditor() {
-  const { content, setContent, saveChapter, isDirty, focusMode } = useEditorStore();
+  const { content, setContent, saveChapter, isDirty, focusMode } =
+    useEditorStore();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isInternalUpdate = useRef(false);
   const lastExternalContent = useRef(content);
@@ -58,22 +59,27 @@ export function SplitEditor() {
   // Keyboard shortcut for manual save
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+      if ((e.metaKey || e.ctrlKey) && e.key === "s") {
         e.preventDefault();
         saveChapter();
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [saveChapter]);
 
-  const handleMarkdownChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setMarkdown(e.target.value);
-  }, []);
+  const handleMarkdownChange = useCallback(
+    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+      setMarkdown(e.target.value);
+    },
+    [],
+  );
 
   return (
-    <div className={`flex-1 flex overflow-hidden bg-neutral-900 ${focusMode ? 'focus-mode' : ''}`}>
+    <div
+      className={`flex-1 flex overflow-hidden bg-neutral-900 ${focusMode ? "focus-mode" : ""}`}
+    >
       {/* Markdown Editor Pane */}
       <div className="flex-1 flex flex-col border-r border-neutral-700">
         <div className="px-4 py-2 border-b border-neutral-700 bg-neutral-800">
@@ -109,7 +115,7 @@ export function SplitEditor() {
 
       {/* Save indicator */}
       <div className="fixed bottom-4 right-72 text-xs text-neutral-500">
-        {isDirty ? 'Unsaved changes...' : 'Saved'}
+        {isDirty ? "Unsaved changes..." : "Saved"}
       </div>
     </div>
   );

@@ -1,8 +1,8 @@
-import { create } from 'zustand';
-import { invoke } from '@tauri-apps/api/core';
+import { create } from "zustand";
+import { invoke } from "@tauri-apps/api/core";
 
 export interface LinkTarget {
-  targetType: 'character' | 'chapter' | 'scene' | 'note';
+  targetType: "character" | "chapter" | "scene" | "note";
   targetId: string;
   targetSceneId?: string;
   displayName: string;
@@ -24,7 +24,7 @@ function convertLinkTarget(raw: {
   color?: string;
 }): LinkTarget {
   return {
-    targetType: raw.target_type as LinkTarget['targetType'],
+    targetType: raw.target_type as LinkTarget["targetType"],
     targetId: raw.target_id,
     targetSceneId: raw.target_scene_id,
     displayName: raw.display_name,
@@ -51,12 +51,32 @@ interface WikilinksState {
 
   // Actions
   loadLinkTargets: (projectPath: string) => Promise<void>;
-  syncNoteLinks: (projectPath: string, noteId: string, content: string) => Promise<void>;
-  getCharacterBacklinks: (projectPath: string, characterId: string) => Promise<Backlink[]>;
-  getChapterBacklinks: (projectPath: string, chapterFilename: string) => Promise<Backlink[]>;
-  getSceneBacklinks: (projectPath: string, chapterFilename: string, sceneFilename: string) => Promise<Backlink[]>;
-  getNoteBacklinks: (projectPath: string, noteId: string) => Promise<Backlink[]>;
-  resolveWikilink: (projectPath: string, displayText: string) => Promise<LinkTarget | null>;
+  syncNoteLinks: (
+    projectPath: string,
+    noteId: string,
+    content: string,
+  ) => Promise<void>;
+  getCharacterBacklinks: (
+    projectPath: string,
+    characterId: string,
+  ) => Promise<Backlink[]>;
+  getChapterBacklinks: (
+    projectPath: string,
+    chapterFilename: string,
+  ) => Promise<Backlink[]>;
+  getSceneBacklinks: (
+    projectPath: string,
+    chapterFilename: string,
+    sceneFilename: string,
+  ) => Promise<Backlink[]>;
+  getNoteBacklinks: (
+    projectPath: string,
+    noteId: string,
+  ) => Promise<Backlink[]>;
+  resolveWikilink: (
+    projectPath: string,
+    displayText: string,
+  ) => Promise<LinkTarget | null>;
 }
 
 export const useWikilinksStore = create<WikilinksState>((set) => ({
@@ -66,86 +86,104 @@ export const useWikilinksStore = create<WikilinksState>((set) => ({
   loadLinkTargets: async (projectPath: string) => {
     set({ isLoadingTargets: true });
     try {
-      const rawTargets = await invoke<Array<{
-        target_type: string;
-        target_id: string;
-        target_scene_id?: string;
-        display_name: string;
-        color?: string;
-      }>>('get_link_targets', { projectPath });
+      const rawTargets = await invoke<
+        Array<{
+          target_type: string;
+          target_id: string;
+          target_scene_id?: string;
+          display_name: string;
+          color?: string;
+        }>
+      >("get_link_targets", { projectPath });
 
       const targets = rawTargets.map(convertLinkTarget);
       set({ linkTargets: targets, isLoadingTargets: false });
     } catch (err) {
-      console.error('Failed to load link targets:', err);
+      console.error("Failed to load link targets:", err);
       set({ isLoadingTargets: false });
     }
   },
 
-  syncNoteLinks: async (projectPath: string, noteId: string, content: string) => {
+  syncNoteLinks: async (
+    projectPath: string,
+    noteId: string,
+    content: string,
+  ) => {
     try {
-      await invoke('sync_note_links', { projectPath, noteId, content });
+      await invoke("sync_note_links", { projectPath, noteId, content });
     } catch (err) {
-      console.error('Failed to sync note links:', err);
+      console.error("Failed to sync note links:", err);
     }
   },
 
   getCharacterBacklinks: async (projectPath: string, characterId: string) => {
     try {
-      const rawBacklinks = await invoke<Array<{
-        note_id: string;
-        note_title: string;
-        display_text: string;
-      }>>('get_character_backlinks', { projectPath, characterId });
+      const rawBacklinks = await invoke<
+        Array<{
+          note_id: string;
+          note_title: string;
+          display_text: string;
+        }>
+      >("get_character_backlinks", { projectPath, characterId });
 
       return rawBacklinks.map(convertBacklink);
     } catch (err) {
-      console.error('Failed to get character backlinks:', err);
+      console.error("Failed to get character backlinks:", err);
       return [];
     }
   },
 
   getChapterBacklinks: async (projectPath: string, chapterFilename: string) => {
     try {
-      const rawBacklinks = await invoke<Array<{
-        note_id: string;
-        note_title: string;
-        display_text: string;
-      }>>('get_chapter_backlinks', { projectPath, chapterFilename });
+      const rawBacklinks = await invoke<
+        Array<{
+          note_id: string;
+          note_title: string;
+          display_text: string;
+        }>
+      >("get_chapter_backlinks", { projectPath, chapterFilename });
 
       return rawBacklinks.map(convertBacklink);
     } catch (err) {
-      console.error('Failed to get chapter backlinks:', err);
+      console.error("Failed to get chapter backlinks:", err);
       return [];
     }
   },
 
-  getSceneBacklinks: async (projectPath: string, chapterFilename: string, sceneFilename: string) => {
+  getSceneBacklinks: async (
+    projectPath: string,
+    chapterFilename: string,
+    sceneFilename: string,
+  ) => {
     try {
-      const rawBacklinks = await invoke<Array<{
-        note_id: string;
-        note_title: string;
-        display_text: string;
-      }>>('get_scene_backlinks', { projectPath, chapterFilename, sceneFilename });
+      const rawBacklinks = await invoke<
+        Array<{
+          note_id: string;
+          note_title: string;
+          display_text: string;
+        }>
+      >("get_scene_backlinks", { projectPath, chapterFilename, sceneFilename });
 
       return rawBacklinks.map(convertBacklink);
     } catch (err) {
-      console.error('Failed to get scene backlinks:', err);
+      console.error("Failed to get scene backlinks:", err);
       return [];
     }
   },
 
   getNoteBacklinks: async (projectPath: string, noteId: string) => {
     try {
-      const rawBacklinks = await invoke<Array<{
-        note_id: string;
-        note_title: string;
-        display_text: string;
-      }>>('get_note_backlinks', { projectPath, noteId });
+      const rawBacklinks = await invoke<
+        Array<{
+          note_id: string;
+          note_title: string;
+          display_text: string;
+        }>
+      >("get_note_backlinks", { projectPath, noteId });
 
       return rawBacklinks.map(convertBacklink);
     } catch (err) {
-      console.error('Failed to get note backlinks:', err);
+      console.error("Failed to get note backlinks:", err);
       return [];
     }
   },
@@ -158,11 +196,11 @@ export const useWikilinksStore = create<WikilinksState>((set) => ({
         target_scene_id?: string;
         display_name: string;
         color?: string;
-      } | null>('resolve_wikilink', { projectPath, displayText });
+      } | null>("resolve_wikilink", { projectPath, displayText });
 
       return rawTarget ? convertLinkTarget(rawTarget) : null;
     } catch (err) {
-      console.error('Failed to resolve wikilink:', err);
+      console.error("Failed to resolve wikilink:", err);
       return null;
     }
   },

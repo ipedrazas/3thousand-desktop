@@ -1,5 +1,5 @@
-import { create } from 'zustand';
-import { invoke } from '@tauri-apps/api/core';
+import { create } from "zustand";
+import { invoke } from "@tauri-apps/api/core";
 
 export interface PlotThread {
   id: string;
@@ -21,14 +21,32 @@ interface PlotThreadState {
 
   // Actions
   loadPlotThreads: (projectPath: string) => Promise<void>;
-  createPlotThread: (projectPath: string, input: CreatePlotThreadInput) => Promise<PlotThread>;
-  updatePlotThread: (projectPath: string, id: string, updates: Partial<CreatePlotThreadInput>) => Promise<void>;
+  createPlotThread: (
+    projectPath: string,
+    input: CreatePlotThreadInput,
+  ) => Promise<PlotThread>;
+  updatePlotThread: (
+    projectPath: string,
+    id: string,
+    updates: Partial<CreatePlotThreadInput>,
+  ) => Promise<void>;
   deletePlotThread: (projectPath: string, id: string) => Promise<void>;
 
   // Chapter associations
-  addToChapter: (projectPath: string, chapterFilename: string, plotThreadId: string) => Promise<void>;
-  removeFromChapter: (projectPath: string, chapterFilename: string, plotThreadId: string) => Promise<void>;
-  getChapterPlotThreads: (projectPath: string, chapterFilename: string) => Promise<string[]>;
+  addToChapter: (
+    projectPath: string,
+    chapterFilename: string,
+    plotThreadId: string,
+  ) => Promise<void>;
+  removeFromChapter: (
+    projectPath: string,
+    chapterFilename: string,
+    plotThreadId: string,
+  ) => Promise<void>;
+  getChapterPlotThreads: (
+    projectPath: string,
+    chapterFilename: string,
+  ) => Promise<string[]>;
 }
 
 export const usePlotThreadStore = create<PlotThreadState>((set, get) => ({
@@ -38,22 +56,27 @@ export const usePlotThreadStore = create<PlotThreadState>((set, get) => ({
   loadPlotThreads: async (projectPath) => {
     set({ isLoading: true });
     try {
-      const plotThreads = await invoke<PlotThread[]>('list_plot_threads', { projectPath });
+      const plotThreads = await invoke<PlotThread[]>("list_plot_threads", {
+        projectPath,
+      });
       set({ plotThreads, isLoading: false });
     } catch (err) {
-      console.error('Failed to load plot threads:', err);
+      console.error("Failed to load plot threads:", err);
       set({ isLoading: false });
     }
   },
 
   createPlotThread: async (projectPath, input) => {
-    const plotThread = await invoke<PlotThread>('create_plot_thread', { projectPath, input });
+    const plotThread = await invoke<PlotThread>("create_plot_thread", {
+      projectPath,
+      input,
+    });
     set((state) => ({ plotThreads: [...state.plotThreads, plotThread] }));
     return plotThread;
   },
 
   updatePlotThread: async (projectPath, id, updates) => {
-    await invoke('update_plot_thread', {
+    await invoke("update_plot_thread", {
       projectPath,
       id,
       name: updates.name,
@@ -64,21 +87,32 @@ export const usePlotThreadStore = create<PlotThreadState>((set, get) => ({
   },
 
   deletePlotThread: async (projectPath, id) => {
-    await invoke('delete_plot_thread', { projectPath, id });
+    await invoke("delete_plot_thread", { projectPath, id });
     set((state) => ({
       plotThreads: state.plotThreads.filter((p) => p.id !== id),
     }));
   },
 
   addToChapter: async (projectPath, chapterFilename, plotThreadId) => {
-    await invoke('add_plot_thread_to_chapter', { projectPath, chapterFilename, plotThreadId });
+    await invoke("add_plot_thread_to_chapter", {
+      projectPath,
+      chapterFilename,
+      plotThreadId,
+    });
   },
 
   removeFromChapter: async (projectPath, chapterFilename, plotThreadId) => {
-    await invoke('remove_plot_thread_from_chapter', { projectPath, chapterFilename, plotThreadId });
+    await invoke("remove_plot_thread_from_chapter", {
+      projectPath,
+      chapterFilename,
+      plotThreadId,
+    });
   },
 
   getChapterPlotThreads: async (projectPath, chapterFilename) => {
-    return invoke<string[]>('get_chapter_plot_threads', { projectPath, chapterFilename });
+    return invoke<string[]>("get_chapter_plot_threads", {
+      projectPath,
+      chapterFilename,
+    });
   },
 }));

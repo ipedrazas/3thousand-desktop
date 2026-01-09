@@ -1,10 +1,10 @@
-import { useState, useMemo } from 'react';
-import { DailyStats } from '../../stores/statsStore';
+import { useState, useMemo } from "react";
+import { DailyStats } from "../../stores/statsStore";
 
 interface ContributionsGridProps {
   statsHistory: DailyStats[];
   dailyGoal: number;
-  gridMode: 'january' | 'rolling';
+  gridMode: "january" | "rolling";
 }
 
 interface DayCell {
@@ -12,7 +12,11 @@ interface DayCell {
   stats: DailyStats | null;
 }
 
-export function ContributionsGrid({ statsHistory, dailyGoal, gridMode }: ContributionsGridProps) {
+export function ContributionsGrid({
+  statsHistory,
+  dailyGoal,
+  gridMode,
+}: ContributionsGridProps) {
   const [tooltip, setTooltip] = useState<{
     date: string;
     words: number;
@@ -23,13 +27,13 @@ export function ContributionsGrid({ statsHistory, dailyGoal, gridMode }: Contrib
 
   // Build grid based on mode
   const weeks = useMemo(() => {
-    const statsMap = new Map(statsHistory.map(s => [s.date, s]));
+    const statsMap = new Map(statsHistory.map((s) => [s.date, s]));
     const today = new Date();
     const result: DayCell[][] = [];
 
     let startDate: Date;
 
-    if (gridMode === 'january') {
+    if (gridMode === "january") {
       // Start from January 1st of current year
       startDate = new Date(today.getFullYear(), 0, 1);
       // Align to Sunday (start of week)
@@ -45,7 +49,7 @@ export function ContributionsGrid({ statsHistory, dailyGoal, gridMode }: Contrib
     let currentWeek: DayCell[] = [];
 
     for (let d = new Date(startDate); d <= today; d.setDate(d.getDate() + 1)) {
-      const dateStr = d.toISOString().split('T')[0];
+      const dateStr = d.toISOString().split("T")[0];
       currentWeek.push({
         date: dateStr,
         stats: statsMap.get(dateStr) || null,
@@ -67,29 +71,29 @@ export function ContributionsGrid({ statsHistory, dailyGoal, gridMode }: Contrib
 
   const getCellColor = (stats: DailyStats | null): string => {
     if (!stats || stats.words_written === 0) {
-      return 'bg-neutral-700/50';
+      return "bg-neutral-700/50";
     }
 
     const goal = stats.goal || dailyGoal;
     const percentage = (stats.words_written / goal) * 100;
 
-    if (percentage < 100) return 'bg-green-900/70';
-    if (percentage <= 100) return 'bg-green-600';
-    return 'bg-green-400';
+    if (percentage < 100) return "bg-green-900/70";
+    if (percentage <= 100) return "bg-green-600";
+    return "bg-green-400";
   };
 
   const formatDate = (dateStr: string): string => {
-    const date = new Date(dateStr + 'T00:00:00');
+    const date = new Date(dateStr + "T00:00:00");
     return date.toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
+      month: "short",
+      day: "numeric",
+      year: "numeric",
     });
   };
 
   const handleMouseEnter = (
     e: React.MouseEvent<HTMLDivElement>,
-    day: DayCell
+    day: DayCell,
   ) => {
     const rect = e.currentTarget.getBoundingClientRect();
     setTooltip({
@@ -141,7 +145,7 @@ export function ContributionsGrid({ statsHistory, dailyGoal, gridMode }: Contrib
           style={{
             left: tooltip.x,
             top: tooltip.y - 8,
-            transform: 'translate(-50%, -100%)',
+            transform: "translate(-50%, -100%)",
           }}
         >
           <div className="font-medium text-neutral-100">

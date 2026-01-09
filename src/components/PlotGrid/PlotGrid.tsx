@@ -1,11 +1,11 @@
-import { useEffect, useState, useCallback } from 'react';
-import { useProjectStore } from '../../stores/projectStore';
-import { usePlotGridStore } from '../../stores/plotGridStore';
-import { useViewStore } from '../../stores/viewStore';
-import { GridCell } from './GridCell';
-import { AddColumnModal } from './AddColumnModal';
-import { AddRowModal } from './AddRowModal';
-import { CellExpandModal } from './CellExpandModal';
+import { useEffect, useState, useCallback } from "react";
+import { useProjectStore } from "../../stores/projectStore";
+import { usePlotGridStore } from "../../stores/plotGridStore";
+import { useViewStore } from "../../stores/viewStore";
+import { GridCell } from "./GridCell";
+import { AddColumnModal } from "./AddColumnModal";
+import { AddRowModal } from "./AddRowModal";
+import { CellExpandModal } from "./CellExpandModal";
 
 export function PlotGrid() {
   const { project, chapters } = useProjectStore();
@@ -38,39 +38,56 @@ export function PlotGrid() {
 
   // Sort by sort_order
   const sortedRows = [...rows].sort((a, b) => a.sort_order - b.sort_order);
-  const sortedColumns = [...columns].sort((a, b) => a.sort_order - b.sort_order);
+  const sortedColumns = [...columns].sort(
+    (a, b) => a.sort_order - b.sort_order,
+  );
 
   // Get title for a row (chapter, scene, or manual)
   const getRowLabel = useCallback(
     (row: (typeof rows)[0]) => {
-      if (row.row_type === 'manual') {
-        return row.label || 'Untitled';
+      if (row.row_type === "manual") {
+        return row.label || "Untitled";
       }
-      if (row.row_type === 'scene' && row.chapter_filename && row.scene_filename) {
+      if (
+        row.row_type === "scene" &&
+        row.chapter_filename &&
+        row.scene_filename
+      ) {
         // Find the chapter and scene
-        const chapter = chapters.find((c) => c.filename === row.chapter_filename);
-        const scene = chapter?.scenes?.find((s) => s.filename === row.scene_filename);
-        const sceneTitle = scene?.title || row.scene_filename || 'Unknown Scene';
-        const chapterTitle = chapter?.title || row.chapter_filename || 'Unknown Chapter';
+        const chapter = chapters.find(
+          (c) => c.filename === row.chapter_filename,
+        );
+        const scene = chapter?.scenes?.find(
+          (s) => s.filename === row.scene_filename,
+        );
+        const sceneTitle =
+          scene?.title || row.scene_filename || "Unknown Scene";
+        const chapterTitle =
+          chapter?.title || row.chapter_filename || "Unknown Chapter";
         return `${chapterTitle} › ${sceneTitle}`;
       }
       // Find chapter by filename
       const chapter = chapters.find((c) => c.filename === row.chapter_filename);
-      return chapter?.title || row.chapter_filename || 'Unknown Chapter';
+      return chapter?.title || row.chapter_filename || "Unknown Chapter";
     },
-    [chapters]
+    [chapters],
   );
-
 
   const handleDeleteColumn = async (id: string) => {
     if (!project) return;
-    if (!confirm('Delete this column? All cell content in this column will be lost.')) return;
+    if (
+      !confirm(
+        "Delete this column? All cell content in this column will be lost.",
+      )
+    )
+      return;
     await deleteColumn(project.path, id);
   };
 
   const handleDeleteRow = async (id: string) => {
     if (!project) return;
-    if (!confirm('Delete this row? All cell content in this row will be lost.')) return;
+    if (!confirm("Delete this row? All cell content in this row will be lost."))
+      return;
     await deleteRow(project.path, id);
   };
 
@@ -91,7 +108,12 @@ export function PlotGrid() {
             onClick={showEditor}
             className="text-neutral-400 hover:text-neutral-200 transition-colors"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -138,7 +160,8 @@ export function PlotGrid() {
               </svg>
               <p className="text-lg mb-2">No columns yet</p>
               <p className="text-sm text-neutral-600">
-                Add columns to track plot lines, themes, character arcs, and more.
+                Add columns to track plot lines, themes, character arcs, and
+                more.
               </p>
             </div>
             <button
@@ -178,7 +201,9 @@ export function PlotGrid() {
                           ) : (
                             <span
                               className="text-sm font-medium text-neutral-200 truncate cursor-pointer hover:text-white"
-                              onDoubleClick={() => setEditingColumnId(column.id)}
+                              onDoubleClick={() =>
+                                setEditingColumnId(column.id)
+                              }
                               title={column.name}
                             >
                               {column.name}
@@ -205,7 +230,9 @@ export function PlotGrid() {
                           </svg>
                         </button>
                       </div>
-                      <div className="text-[10px] text-neutral-500 mt-0.5">{column.column_type}</div>
+                      <div className="text-[10px] text-neutral-500 mt-0.5">
+                        {column.column_type}
+                      </div>
                     </th>
                   ))}
                 </tr>
@@ -219,7 +246,8 @@ export function PlotGrid() {
                       colSpan={sortedColumns.length + 1}
                       className="border border-neutral-700 p-8 text-center text-neutral-500"
                     >
-                      No rows yet. Add chapters to your manuscript or create manual rows.
+                      No rows yet. Add chapters to your manuscript or create
+                      manual rows.
                     </td>
                   </tr>
                 ) : (
@@ -228,27 +256,29 @@ export function PlotGrid() {
                       key={row.id}
                       data-row-id={row.id}
                       className={`group/row transition-colors ${
-                        draggedRowId === row.id ? 'opacity-50' : ''
-                      } ${dragOverRowId === row.id ? 'bg-blue-900/30' : ''}`}
+                        draggedRowId === row.id ? "opacity-50" : ""
+                      } ${dragOverRowId === row.id ? "bg-blue-900/30" : ""}`}
                       draggable
                       onDragStart={(e) => {
-                        e.dataTransfer.effectAllowed = 'move';
-                        e.dataTransfer.setData('text/plain', row.id);
+                        e.dataTransfer.effectAllowed = "move";
+                        e.dataTransfer.setData("text/plain", row.id);
                         setDraggedRowId(row.id);
                       }}
                       onDragOver={(e) => {
                         e.preventDefault();
-                        e.dataTransfer.dropEffect = 'move';
+                        e.dataTransfer.dropEffect = "move";
                         if (dragOverRowId !== row.id) {
                           setDragOverRowId(row.id);
                         }
                       }}
                       onDrop={async (e) => {
                         e.preventDefault();
-                        const draggedId = e.dataTransfer.getData('text/plain');
+                        const draggedId = e.dataTransfer.getData("text/plain");
                         if (draggedId && draggedId !== row.id && project) {
-                          const currentOrder = [...rows].sort((a, b) => a.sort_order - b.sort_order);
-                          const sortedRowIds = currentOrder.map(r => r.id);
+                          const currentOrder = [...rows].sort(
+                            (a, b) => a.sort_order - b.sort_order,
+                          );
+                          const sortedRowIds = currentOrder.map((r) => r.id);
                           const draggedIndex = sortedRowIds.indexOf(draggedId);
                           const targetIndex = sortedRowIds.indexOf(row.id);
                           if (draggedIndex !== -1 && targetIndex !== -1) {
@@ -272,22 +302,33 @@ export function PlotGrid() {
                           <div className="flex items-center gap-2 min-w-0">
                             {/* Drag handle */}
                             <div className="cursor-grab opacity-0 group-hover/row:opacity-100 text-neutral-500 transition-opacity">
-                              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                              <svg
+                                className="w-4 h-4"
+                                fill="currentColor"
+                                viewBox="0 0 24 24"
+                              >
                                 <path d="M8 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm0 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm0 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm8-12a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm0 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm0 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0z" />
                               </svg>
                             </div>
                             <span
                               className={`text-xs px-1.5 py-0.5 rounded flex-shrink-0 ${
-                                row.row_type === 'chapter'
-                                  ? 'bg-blue-900/50 text-blue-300'
-                                  : row.row_type === 'scene'
-                                    ? 'bg-green-900/50 text-green-300'
-                                    : 'bg-purple-900/50 text-purple-300'
+                                row.row_type === "chapter"
+                                  ? "bg-blue-900/50 text-blue-300"
+                                  : row.row_type === "scene"
+                                    ? "bg-green-900/50 text-green-300"
+                                    : "bg-purple-900/50 text-purple-300"
                               }`}
                             >
-                              {row.row_type === 'chapter' ? 'Ch' : row.row_type === 'scene' ? 'Sc' : 'M'}
+                              {row.row_type === "chapter"
+                                ? "Ch"
+                                : row.row_type === "scene"
+                                  ? "Sc"
+                                  : "M"}
                             </span>
-                            <span className="text-sm text-neutral-200 truncate" title={getRowLabel(row)}>
+                            <span
+                              className="text-sm text-neutral-200 truncate"
+                              title={getRowLabel(row)}
+                            >
                               {getRowLabel(row)}
                             </span>
                           </div>
@@ -330,10 +371,15 @@ export function PlotGrid() {
       </div>
 
       {/* Modals */}
-      {showAddColumn && <AddColumnModal onClose={() => setShowAddColumn(false)} />}
+      {showAddColumn && (
+        <AddColumnModal onClose={() => setShowAddColumn(false)} />
+      )}
       {showAddRow && <AddRowModal onClose={() => setShowAddRow(false)} />}
       {expandedCellKey && (
-        <CellExpandModal cellKey={expandedCellKey} onClose={() => setExpandedCell(null)} />
+        <CellExpandModal
+          cellKey={expandedCellKey}
+          onClose={() => setExpandedCell(null)}
+        />
       )}
     </div>
   );
@@ -367,8 +413,8 @@ function ColumnNameEditor({
       onChange={(e) => setName(e.target.value)}
       onBlur={handleSave}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') handleSave();
-        if (e.key === 'Escape') onClose();
+        if (e.key === "Enter") handleSave();
+        if (e.key === "Escape") onClose();
       }}
       className="bg-neutral-800 border border-neutral-600 rounded px-1 py-0.5 text-sm text-neutral-200 w-full focus:outline-none focus:border-blue-500"
       autoFocus

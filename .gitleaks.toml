@@ -1,0 +1,12 @@
+# Gitleaks configuration
+# https://github.com/gitleaks/gitleaks
+
+title = "3thousand-desktop gitleaks config"
+
+[allowlist]
+  description = "Allowlist for 3thousand-desktop project"
+
+  # Allow test files with fake secrets for testing the secrets detection check
+  paths = [
+    '''src-tauri/target/debug/deps/''',
+  ]

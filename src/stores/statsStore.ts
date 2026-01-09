@@ -1,5 +1,5 @@
-import { create } from 'zustand';
-import { invoke } from '@tauri-apps/api/core';
+import { create } from "zustand";
+import { invoke } from "@tauri-apps/api/core";
 
 export interface DailyStats {
   date: string;
@@ -32,57 +32,71 @@ export const useStatsStore = create<StatsState>((set, get) => ({
   loadTodayStats: async (projectPath) => {
     set({ isLoading: true });
     try {
-      const stats = await invoke<DailyStats>('get_today_stats', { projectPath });
+      const stats = await invoke<DailyStats>("get_today_stats", {
+        projectPath,
+      });
       set({ todayStats: stats, isLoading: false });
     } catch (err) {
-      console.error('Failed to load today stats:', err);
+      console.error("Failed to load today stats:", err);
       set({ isLoading: false });
     }
   },
 
   addWords: async (projectPath, words) => {
     try {
-      const stats = await invoke<DailyStats>('add_words_today', { projectPath, words });
+      const stats = await invoke<DailyStats>("add_words_today", {
+        projectPath,
+        words,
+      });
       set({ todayStats: stats });
     } catch (err) {
-      console.error('Failed to add words:', err);
+      console.error("Failed to add words:", err);
     }
   },
 
   setWords: async (projectPath, words) => {
     try {
-      const stats = await invoke<DailyStats>('set_words_today', { projectPath, words });
+      const stats = await invoke<DailyStats>("set_words_today", {
+        projectPath,
+        words,
+      });
       set({ todayStats: stats });
     } catch (err) {
-      console.error('Failed to set words:', err);
+      console.error("Failed to set words:", err);
     }
   },
 
   setDailyGoal: async (projectPath, goal) => {
     try {
-      await invoke('set_daily_goal', { projectPath, goal });
+      await invoke("set_daily_goal", { projectPath, goal });
       // Reload to get updated stats
       await get().loadTodayStats(projectPath);
     } catch (err) {
-      console.error('Failed to set daily goal:', err);
+      console.error("Failed to set daily goal:", err);
     }
   },
 
   loadStatsRange: async (projectPath, days) => {
     try {
-      const history = await invoke<DailyStats[]>('get_stats_range', { projectPath, days });
+      const history = await invoke<DailyStats[]>("get_stats_range", {
+        projectPath,
+        days,
+      });
       set({ statsHistory: history });
     } catch (err) {
-      console.error('Failed to load stats range:', err);
+      console.error("Failed to load stats range:", err);
     }
   },
 
   loadGlobalStatsRange: async (appDataDir, days) => {
     try {
-      const history = await invoke<DailyStats[]>('get_global_stats_range', { appDataDir, days });
+      const history = await invoke<DailyStats[]>("get_global_stats_range", {
+        appDataDir,
+        days,
+      });
       set({ statsHistory: history });
     } catch (err) {
-      console.error('Failed to load global stats range:', err);
+      console.error("Failed to load global stats range:", err);
     }
   },
 

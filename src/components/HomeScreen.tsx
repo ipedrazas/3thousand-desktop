@@ -1,26 +1,35 @@
-import { useState, useEffect } from 'react';
-import { invoke } from '@tauri-apps/api/core';
-import { useProjectStore } from '../stores/projectStore';
-import { useSettingsStore } from '../stores/settingsStore';
-import type { RecentProject } from '../types';
+import { useState, useEffect } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { useProjectStore } from "../stores/projectStore";
+import { useSettingsStore } from "../stores/settingsStore";
+import type { RecentProject } from "../types";
 
 interface HomeScreenProps {
   onOpenSettings: () => void;
 }
 
 export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
-  const { createProject, openProject, recentProjects, loadRecentProjects, isLoading, error } = useProjectStore();
+  const {
+    createProject,
+    openProject,
+    recentProjects,
+    loadRecentProjects,
+    isLoading,
+    error,
+  } = useProjectStore();
   const { defaultAuthor } = useSettingsStore();
   const [showNewProject, setShowNewProject] = useState(false);
-  const [projectName, setProjectName] = useState('');
+  const [projectName, setProjectName] = useState("");
   const [authorName, setAuthorName] = useState(defaultAuthor);
   const [localError, setLocalError] = useState<string | null>(null);
-  const [deleteConfirm, setDeleteConfirm] = useState<RecentProject | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<RecentProject | null>(
+    null,
+  );
 
   // Load recent projects on mount
   useEffect(() => {
     const loadRecent = async () => {
-      const { appDataDir } = await import('@tauri-apps/api/path');
+      const { appDataDir } = await import("@tauri-apps/api/path");
       const appData = await appDataDir();
       await loadRecentProjects(appData);
     };
@@ -40,17 +49,21 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
 
     try {
       // For now, create in Documents/3thousand-projects
-      const { documentDir, join } = await import('@tauri-apps/api/path');
+      const { documentDir, join } = await import("@tauri-apps/api/path");
       const docsDir = await documentDir();
-      const projectPath = await join(docsDir, '3thousand-projects', projectName.toLowerCase().replace(/\s+/g, '-'));
+      const projectPath = await join(
+        docsDir,
+        "3thousand-projects",
+        projectName.toLowerCase().replace(/\s+/g, "-"),
+      );
 
-      console.log('Creating project at:', projectPath);
+      console.log("Creating project at:", projectPath);
       await createProject(projectPath, projectName, authorName);
       setShowNewProject(false);
-      setProjectName('');
-      setAuthorName('');
+      setProjectName("");
+      setAuthorName("");
     } catch (err) {
-      console.error('Failed to create project:', err);
+      console.error("Failed to create project:", err);
       setLocalError(String(err));
     }
   };
@@ -58,41 +71,47 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
   const handleOpenProject = async () => {
     try {
       // Use Tauri's dialog to select a folder
-      const { open: openDialog } = await import('@tauri-apps/plugin-dialog');
+      const { open: openDialog } = await import("@tauri-apps/plugin-dialog");
       const selected = await openDialog({
         directory: true,
-        title: 'Open Project',
+        title: "Open Project",
       });
 
-      if (selected && typeof selected === 'string') {
+      if (selected && typeof selected === "string") {
         await openProject(selected);
       }
     } catch (err) {
-      console.error('Failed to open project:', err);
+      console.error("Failed to open project:", err);
     }
   };
 
   const handleRemoveFromRecent = async (project: RecentProject) => {
     try {
-      const { appDataDir } = await import('@tauri-apps/api/path');
+      const { appDataDir } = await import("@tauri-apps/api/path");
       const appData = await appDataDir();
-      await invoke('remove_from_recent_projects', { path: project.path, appDataDir: appData });
+      await invoke("remove_from_recent_projects", {
+        path: project.path,
+        appDataDir: appData,
+      });
       await loadRecentProjects(appData);
       setDeleteConfirm(null);
     } catch (err) {
-      console.error('Failed to remove from recent:', err);
+      console.error("Failed to remove from recent:", err);
     }
   };
 
   const handleDeleteProject = async (project: RecentProject) => {
     try {
-      const { appDataDir } = await import('@tauri-apps/api/path');
+      const { appDataDir } = await import("@tauri-apps/api/path");
       const appData = await appDataDir();
-      await invoke('delete_project', { path: project.path, appDataDir: appData });
+      await invoke("delete_project", {
+        path: project.path,
+        appDataDir: appData,
+      });
       await loadRecentProjects(appData);
       setDeleteConfirm(null);
     } catch (err) {
-      console.error('Failed to delete project:', err);
+      console.error("Failed to delete project:", err);
       setLocalError(String(err));
     }
   };
@@ -105,16 +124,33 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
         className="absolute top-4 right-4 p-2 text-neutral-400 hover:text-neutral-200 transition-colors"
         title="Settings"
       >
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        <svg
+          className="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+          />
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+          />
         </svg>
       </button>
 
       <div className="max-w-2xl w-full px-8">
         {/* Logo/Title */}
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-light text-neutral-100 mb-2">3thousand</h1>
+          <h1 className="text-4xl font-light text-neutral-100 mb-2">
+            3thousand
+          </h1>
           <p className="text-neutral-500">Write your story</p>
         </div>
 
@@ -127,9 +163,17 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
 
         {showNewProject ? (
           /* New project form */
-          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); handleCreateProject(); }}>
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleCreateProject();
+            }}
+          >
             <div>
-              <label className="block text-sm text-neutral-400 mb-1">Project Name</label>
+              <label className="block text-sm text-neutral-400 mb-1">
+                Project Name
+              </label>
               <input
                 type="text"
                 value={projectName}
@@ -140,7 +184,9 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
               />
             </div>
             <div>
-              <label className="block text-sm text-neutral-400 mb-1">Author</label>
+              <label className="block text-sm text-neutral-400 mb-1">
+                Author
+              </label>
               <input
                 type="text"
                 value={authorName}
@@ -162,7 +208,7 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
                 disabled={!projectName.trim() || isLoading}
                 className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:bg-neutral-700 disabled:text-neutral-500 rounded-lg transition-colors"
               >
-                {isLoading ? 'Creating...' : 'Create'}
+                {isLoading ? "Creating..." : "Create"}
               </button>
             </div>
           </form>
@@ -173,8 +219,18 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
               onClick={() => setShowNewProject(true)}
               className="w-full px-6 py-4 bg-blue-600 hover:bg-blue-500 rounded-lg text-lg transition-colors flex items-center justify-center gap-3"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 4v16m8-8H4"
+                />
               </svg>
               New Project
             </button>
@@ -183,8 +239,18 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
               onClick={handleOpenProject}
               className="w-full px-6 py-4 bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 rounded-lg text-lg transition-colors flex items-center justify-center gap-3"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" />
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"
+                />
               </svg>
               Open Project
             </button>
@@ -192,7 +258,9 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
             {/* Recent projects */}
             {recentProjects.length > 0 && (
               <div className="pt-8">
-                <h3 className="text-sm text-neutral-500 mb-3">Recent Projects</h3>
+                <h3 className="text-sm text-neutral-500 mb-3">
+                  Recent Projects
+                </h3>
                 <div className="space-y-2">
                   {recentProjects.map((project) => (
                     <div
@@ -204,7 +272,9 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
                         className="flex-1 text-left px-4 py-3"
                       >
                         <div className="text-neutral-200">{project.name}</div>
-                        <div className="text-xs text-neutral-500 truncate">{project.path}</div>
+                        <div className="text-xs text-neutral-500 truncate">
+                          {project.path}
+                        </div>
                       </button>
                       <button
                         onClick={(e) => {
@@ -214,8 +284,18 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
                         className="p-2 mr-2 opacity-0 group-hover:opacity-100 hover:bg-red-600/50 rounded transition-all"
                         title="Remove project"
                       >
-                        <svg className="w-4 h-4 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        <svg
+                          className="w-4 h-4 text-neutral-400"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                          />
                         </svg>
                       </button>
                     </div>
@@ -248,14 +328,18 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
                   className="w-full px-4 py-2 text-left bg-neutral-700 hover:bg-neutral-600 rounded-lg transition-colors"
                 >
                   <div className="text-neutral-200">Remove from list</div>
-                  <div className="text-xs text-neutral-500">Keep the files, just remove from recent projects</div>
+                  <div className="text-xs text-neutral-500">
+                    Keep the files, just remove from recent projects
+                  </div>
                 </button>
                 <button
                   onClick={() => handleDeleteProject(deleteConfirm)}
                   className="w-full px-4 py-2 text-left bg-red-900/50 hover:bg-red-800/50 border border-red-700/50 rounded-lg transition-colors"
                 >
                   <div className="text-red-200">Delete project</div>
-                  <div className="text-xs text-red-400">Permanently delete all files</div>
+                  <div className="text-xs text-red-400">
+                    Permanently delete all files
+                  </div>
                 </button>
               </div>
               <button

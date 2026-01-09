@@ -1,7 +1,7 @@
-import { create } from 'zustand';
-import { invoke } from '@tauri-apps/api/core';
-import { useProjectStore } from './projectStore';
-import { toMarkdown, toHTML, isHTML } from '../lib/markdown';
+import { create } from "zustand";
+import { invoke } from "@tauri-apps/api/core";
+import { useProjectStore } from "./projectStore";
+import { toMarkdown, toHTML, isHTML } from "../lib/markdown";
 
 interface EditorState {
   // Content
@@ -23,7 +23,11 @@ interface EditorState {
   focusMode: boolean;
 
   // Actions
-  loadChapter: (projectPath: string, chapterFilename: string, sceneFilename?: string | null) => Promise<void>;
+  loadChapter: (
+    projectPath: string,
+    chapterFilename: string,
+    sceneFilename?: string | null,
+  ) => Promise<void>;
   setContent: (content: string) => void;
   saveChapter: () => Promise<void>;
   reset: () => void;
@@ -34,17 +38,21 @@ interface EditorState {
 }
 
 // Helper to compute text stats from content
-function computeTextStats(content: string): { wordCount: number; charCount: number; charCountNoSpaces: number } {
+function computeTextStats(content: string): {
+  wordCount: number;
+  charCount: number;
+  charCountNoSpaces: number;
+} {
   // Strip HTML tags for accurate count
-  const textContent = content.replace(/<[^>]*>/g, ' ');
-  const wordCount = textContent.split(/\s+/).filter(w => w.length > 0).length;
+  const textContent = content.replace(/<[^>]*>/g, " ");
+  const wordCount = textContent.split(/\s+/).filter((w) => w.length > 0).length;
   const charCount = textContent.length;
-  const charCountNoSpaces = textContent.replace(/\s/g, '').length;
+  const charCountNoSpaces = textContent.replace(/\s/g, "").length;
   return { wordCount, charCount, charCountNoSpaces };
 }
 
 export const useEditorStore = create<EditorState>((set, get) => ({
-  content: '',
+  content: "",
   isDirty: false,
   currentChapterFilename: null,
   currentSceneFilename: null,
@@ -61,14 +69,17 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
       if (sceneFilename) {
         // Load scene from chapter folder
-        rawContent = await invoke<string>('load_scene', {
+        rawContent = await invoke<string>("load_scene", {
           projectPath,
           chapterFilename,
           sceneFilename,
         });
       } else {
         // Load flat chapter file
-        rawContent = await invoke<string>('read_chapter', { projectPath, filename: chapterFilename });
+        rawContent = await invoke<string>("read_chapter", {
+          projectPath,
+          filename: chapterFilename,
+        });
       }
 
       // Convert markdown to HTML for TipTap
@@ -87,7 +98,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         ...stats,
       });
     } catch (err) {
-      console.error('Failed to load chapter/scene:', err);
+      console.error("Failed to load chapter/scene:", err);
     }
   },
 
@@ -97,7 +108,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   saveChapter: async () => {
-    const { projectPath, currentChapterFilename, currentSceneFilename, content } = get();
+    const {
+      projectPath,
+      currentChapterFilename,
+      currentSceneFilename,
+      content,
+    } = get();
     if (!projectPath || !currentChapterFilename) return;
 
     try {
@@ -106,7 +122,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
       if (currentSceneFilename) {
         // Save scene to chapter folder
-        await invoke('save_scene', {
+        await invoke("save_scene", {
           projectPath,
           chapterFilename: currentChapterFilename,
           sceneFilename: currentSceneFilename,
@@ -114,7 +130,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         });
       } else {
         // Save flat chapter file
-        await invoke('save_chapter', {
+        await invoke("save_chapter", {
           projectPath,
           filename: currentChapterFilename,
           content: markdownContent,
@@ -124,13 +140,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       // Refresh chapters to update title/word count
       await useProjectStore.getState().refreshChapters();
     } catch (err) {
-      console.error('Failed to save chapter/scene:', err);
+      console.error("Failed to save chapter/scene:", err);
     }
   },
 
   reset: () => {
     set({
-      content: '',
+      content: "",
       isDirty: false,
       currentChapterFilename: null,
       currentSceneFilename: null,

@@ -1,19 +1,19 @@
-import { Extension } from '@tiptap/core';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
-import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { Extension } from "@tiptap/core";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
-const syntaxRevealKey = new PluginKey('syntaxReveal');
+const syntaxRevealKey = new PluginKey("syntaxReveal");
 
 // Map of mark types to their markdown syntax
 const markSyntax: Record<string, { before: string; after: string }> = {
-  bold: { before: '**', after: '**' },
-  italic: { before: '*', after: '*' },
-  strike: { before: '~~', after: '~~' },
-  code: { before: '`', after: '`' },
+  bold: { before: "**", after: "**" },
+  italic: { before: "*", after: "*" },
+  strike: { before: "~~", after: "~~" },
+  code: { before: "`", after: "`" },
 };
 
 export const SyntaxReveal = Extension.create({
-  name: 'syntaxReveal',
+  name: "syntaxReveal",
 
   addProseMirrorPlugins() {
     return [
@@ -49,22 +49,30 @@ export const SyntaxReveal = Extension.create({
                 if (cursorNear) {
                   // Add "before" decoration
                   decorations.push(
-                    Decoration.widget(markStart, () => {
-                      const span = document.createElement('span');
-                      span.className = 'syntax-reveal syntax-before';
-                      span.textContent = syntax.before;
-                      return span;
-                    }, { side: -1 })
+                    Decoration.widget(
+                      markStart,
+                      () => {
+                        const span = document.createElement("span");
+                        span.className = "syntax-reveal syntax-before";
+                        span.textContent = syntax.before;
+                        return span;
+                      },
+                      { side: -1 },
+                    ),
                   );
 
                   // Add "after" decoration
                   decorations.push(
-                    Decoration.widget(markEnd, () => {
-                      const span = document.createElement('span');
-                      span.className = 'syntax-reveal syntax-after';
-                      span.textContent = syntax.after;
-                      return span;
-                    }, { side: 1 })
+                    Decoration.widget(
+                      markEnd,
+                      () => {
+                        const span = document.createElement("span");
+                        span.className = "syntax-reveal syntax-after";
+                        span.textContent = syntax.after;
+                        return span;
+                      },
+                      { side: 1 },
+                    ),
                   );
                 }
               });

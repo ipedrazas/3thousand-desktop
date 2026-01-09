@@ -1,49 +1,60 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useCharacterStore } from '../../stores/characterStore';
-import { useProjectStore } from '../../stores/projectStore';
-import { AccordionField } from './AccordionField';
-import type { EmotionType, CharacterVerbalPattern } from '../../types';
+import { useState, useEffect, useCallback } from "react";
+import { useCharacterStore } from "../../stores/characterStore";
+import { useProjectStore } from "../../stores/projectStore";
+import { AccordionField } from "./AccordionField";
+import type { EmotionType, CharacterVerbalPattern } from "../../types";
 
 interface VoiceLabTabProps {
   characterId: string;
 }
 
-const EMOTIONS: Array<{ key: EmotionType; label: string; emoji: string; placeholder: string }> = [
+const EMOTIONS: Array<{
+  key: EmotionType;
+  label: string;
+  emoji: string;
+  placeholder: string;
+}> = [
   {
-    key: 'angry',
-    label: 'Angry',
-    emoji: '😠',
-    placeholder: 'Write sample dialogue showing how they speak when angry. Include their word choices, sentence structure, what they focus on, what they avoid saying...',
+    key: "angry",
+    label: "Angry",
+    emoji: "😠",
+    placeholder:
+      "Write sample dialogue showing how they speak when angry. Include their word choices, sentence structure, what they focus on, what they avoid saying...",
   },
   {
-    key: 'happy',
-    label: 'Happy',
-    emoji: '😊',
-    placeholder: 'Write sample dialogue showing how they speak when happy or excited. Do they become more verbose? Use different vocabulary? Show affection differently?',
+    key: "happy",
+    label: "Happy",
+    emoji: "😊",
+    placeholder:
+      "Write sample dialogue showing how they speak when happy or excited. Do they become more verbose? Use different vocabulary? Show affection differently?",
   },
   {
-    key: 'sad',
-    label: 'Sad',
-    emoji: '😢',
-    placeholder: 'Write sample dialogue showing how they speak when sad or grieving. Do they withdraw? Seek comfort? Become more honest or more guarded?',
+    key: "sad",
+    label: "Sad",
+    emoji: "😢",
+    placeholder:
+      "Write sample dialogue showing how they speak when sad or grieving. Do they withdraw? Seek comfort? Become more honest or more guarded?",
   },
   {
-    key: 'afraid',
-    label: 'Afraid',
-    emoji: '😨',
-    placeholder: 'Write sample dialogue showing how they speak when afraid or anxious. How does fear affect their speech patterns? Do they ramble, go quiet, or deflect?',
+    key: "afraid",
+    label: "Afraid",
+    emoji: "😨",
+    placeholder:
+      "Write sample dialogue showing how they speak when afraid or anxious. How does fear affect their speech patterns? Do they ramble, go quiet, or deflect?",
   },
   {
-    key: 'confident',
-    label: 'Confident',
-    emoji: '😎',
-    placeholder: 'Write sample dialogue showing how they speak when confident or in control. What changes in their voice? Their posture in the dialogue?',
+    key: "confident",
+    label: "Confident",
+    emoji: "😎",
+    placeholder:
+      "Write sample dialogue showing how they speak when confident or in control. What changes in their voice? Their posture in the dialogue?",
   },
   {
-    key: 'nervous',
-    label: 'Nervous',
-    emoji: '😰',
-    placeholder: 'Write sample dialogue showing how they speak when nervous or uncertain. Do they stammer, use fillers, overexplain, or try to mask it?',
+    key: "nervous",
+    label: "Nervous",
+    emoji: "😰",
+    placeholder:
+      "Write sample dialogue showing how they speak when nervous or uncertain. Do they stammer, use fillers, overexplain, or try to mask it?",
   },
 ];
 
@@ -74,8 +85,18 @@ function VerbalPatternItem({ pattern, onDelete }: VerbalPatternItemProps) {
         className="p-1 text-neutral-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all"
         title="Delete pattern"
       >
-        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+        <svg
+          className="w-3.5 h-3.5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M6 18L18 6M6 6l12 12"
+          />
         </svg>
       </button>
     </div>
@@ -84,20 +105,26 @@ function VerbalPatternItem({ pattern, onDelete }: VerbalPatternItemProps) {
 
 export function VoiceLabTab({ characterId }: VoiceLabTabProps) {
   const { project } = useProjectStore();
-  const { voiceSamples, verbalPatterns, updateVoiceSample, createVerbalPattern, deleteVerbalPattern } = useCharacterStore();
+  const {
+    voiceSamples,
+    verbalPatterns,
+    updateVoiceSample,
+    createVerbalPattern,
+    deleteVerbalPattern,
+  } = useCharacterStore();
 
-  const [newPattern, setNewPattern] = useState('');
+  const [newPattern, setNewPattern] = useState("");
   const [isAddingPattern, setIsAddingPattern] = useState(false);
   const [openAccordion, setOpenAccordion] = useState<string | null>(null);
 
   // Local state for voice samples
   const [sampleData, setSampleData] = useState<Record<EmotionType, string>>({
-    angry: '',
-    happy: '',
-    sad: '',
-    afraid: '',
-    confident: '',
-    nervous: '',
+    angry: "",
+    happy: "",
+    sad: "",
+    afraid: "",
+    confident: "",
+    nervous: "",
   });
 
   const samples = voiceSamples.get(characterId) || [];
@@ -106,12 +133,12 @@ export function VoiceLabTab({ characterId }: VoiceLabTabProps) {
   // Load samples into local state
   useEffect(() => {
     const newData: Record<EmotionType, string> = {
-      angry: '',
-      happy: '',
-      sad: '',
-      afraid: '',
-      confident: '',
-      nervous: '',
+      angry: "",
+      happy: "",
+      sad: "",
+      afraid: "",
+      confident: "",
+      nervous: "",
     };
     for (const sample of samples) {
       if (sample.emotion in newData) {
@@ -126,12 +153,17 @@ export function VoiceLabTab({ characterId }: VoiceLabTabProps) {
     async (emotion: EmotionType) => {
       if (!project) return;
       try {
-        await updateVoiceSample(project.path, characterId, emotion, sampleData[emotion]);
+        await updateVoiceSample(
+          project.path,
+          characterId,
+          emotion,
+          sampleData[emotion],
+        );
       } catch (err) {
-        console.error('Failed to save voice sample:', err);
+        console.error("Failed to save voice sample:", err);
       }
     },
-    [project, characterId, sampleData, updateVoiceSample]
+    [project, characterId, sampleData, updateVoiceSample],
   );
 
   const handleSampleChange = (emotion: EmotionType, value: string) => {
@@ -149,9 +181,9 @@ export function VoiceLabTab({ characterId }: VoiceLabTabProps) {
     setIsAddingPattern(true);
     try {
       await createVerbalPattern(project.path, characterId, newPattern.trim());
-      setNewPattern('');
+      setNewPattern("");
     } catch (err) {
-      console.error('Failed to add pattern:', err);
+      console.error("Failed to add pattern:", err);
     } finally {
       setIsAddingPattern(false);
     }
@@ -164,15 +196,15 @@ export function VoiceLabTab({ characterId }: VoiceLabTabProps) {
       try {
         await deleteVerbalPattern(project.path, id, characterId);
       } catch (err) {
-        console.error('Failed to delete pattern:', err);
+        console.error("Failed to delete pattern:", err);
       }
     },
-    [project, characterId, deleteVerbalPattern]
+    [project, characterId, deleteVerbalPattern],
   );
 
   // Handle Enter key for pattern input
   const handlePatternKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleAddPattern();
     }
@@ -182,9 +214,12 @@ export function VoiceLabTab({ characterId }: VoiceLabTabProps) {
     <div className="py-4 px-6">
       {/* Voice Samples Section */}
       <div className="mb-8">
-        <h3 className="text-xs font-medium text-neutral-500 uppercase tracking-wide mb-1">Voice Samples</h3>
+        <h3 className="text-xs font-medium text-neutral-500 uppercase tracking-wide mb-1">
+          Voice Samples
+        </h3>
         <p className="text-xs text-neutral-500 mb-4">
-          Write how they speak in different emotional states. Include actual dialogue, not just descriptions.
+          Write how they speak in different emotional states. Include actual
+          dialogue, not just descriptions.
         </p>
 
         <div className="border border-neutral-800 rounded-lg overflow-hidden">
@@ -207,15 +242,22 @@ export function VoiceLabTab({ characterId }: VoiceLabTabProps) {
 
       {/* Verbal Patterns Section */}
       <div>
-        <h3 className="text-xs font-medium text-neutral-500 uppercase tracking-wide mb-1">Verbal Patterns</h3>
+        <h3 className="text-xs font-medium text-neutral-500 uppercase tracking-wide mb-1">
+          Verbal Patterns
+        </h3>
         <p className="text-xs text-neutral-500 mb-4">
-          Words, phrases, or speech habits they repeat. These help identify their voice.
+          Words, phrases, or speech habits they repeat. These help identify
+          their voice.
         </p>
 
         {/* Existing patterns */}
         <div className="space-y-1.5 mb-3">
           {patterns.map((pattern) => (
-            <VerbalPatternItem key={pattern.id} pattern={pattern} onDelete={handleDeletePattern} />
+            <VerbalPatternItem
+              key={pattern.id}
+              pattern={pattern}
+              onDelete={handleDeletePattern}
+            />
           ))}
         </div>
 
@@ -234,13 +276,14 @@ export function VoiceLabTab({ characterId }: VoiceLabTabProps) {
             disabled={!newPattern.trim() || isAddingPattern}
             className="px-4 py-2 text-sm bg-neutral-700 hover:bg-neutral-600 disabled:bg-neutral-800 disabled:text-neutral-500 rounded transition-colors"
           >
-            {isAddingPattern ? '...' : 'Add'}
+            {isAddingPattern ? "..." : "Add"}
           </button>
         </div>
 
         {patterns.length === 0 && (
           <p className="mt-3 text-xs text-neutral-500 italic">
-            No patterns yet. Add phrases, verbal tics, or speech habits that define this character's voice.
+            No patterns yet. Add phrases, verbal tics, or speech habits that
+            define this character's voice.
           </p>
         )}
       </div>

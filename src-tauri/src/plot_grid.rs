@@ -70,22 +70,18 @@ fn ensure_db(project_path: &str) -> Result<Connection, String> {
 
 fn get_next_column_order(conn: &Connection) -> Result<i32, String> {
     let max: Option<i32> = conn
-        .query_row(
-            "SELECT MAX(sort_order) FROM plot_grid_columns",
-            [],
-            |row| row.get(0),
-        )
+        .query_row("SELECT MAX(sort_order) FROM plot_grid_columns", [], |row| {
+            row.get(0)
+        })
         .map_err(|e| e.to_string())?;
     Ok(max.unwrap_or(-1) + 1)
 }
 
 fn get_next_row_order(conn: &Connection) -> Result<i32, String> {
     let max: Option<i32> = conn
-        .query_row(
-            "SELECT MAX(sort_order) FROM plot_grid_rows",
-            [],
-            |row| row.get(0),
-        )
+        .query_row("SELECT MAX(sort_order) FROM plot_grid_rows", [], |row| {
+            row.get(0)
+        })
         .map_err(|e| e.to_string())?;
     Ok(max.unwrap_or(-1) + 1)
 }
@@ -546,7 +542,9 @@ pub fn load_plot_grid(project_path: String) -> Result<PlotGridData, String> {
 
     // Load cells
     let mut cell_stmt = conn
-        .prepare("SELECT id, row_id, column_id, content, created_at, updated_at FROM plot_grid_cells")
+        .prepare(
+            "SELECT id, row_id, column_id, content, created_at, updated_at FROM plot_grid_cells",
+        )
         .map_err(|e| e.to_string())?;
 
     let cells: Vec<PlotGridCell> = cell_stmt

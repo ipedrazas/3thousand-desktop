@@ -1,11 +1,11 @@
-import { Extension } from '@tiptap/core';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
-import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import Suggestion, { SuggestionOptions } from '@tiptap/suggestion';
-import { LinkTarget } from '../../../stores/wikilinksStore';
+import { Extension } from "@tiptap/core";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import Suggestion, { SuggestionOptions } from "@tiptap/suggestion";
+import { LinkTarget } from "../../../stores/wikilinksStore";
 
-const wikilinkKey = new PluginKey('wikilink');
-const wikilinkSuggestionKey = new PluginKey('wikilink-suggestion');
+const wikilinkKey = new PluginKey("wikilink");
+const wikilinkSuggestionKey = new PluginKey("wikilink-suggestion");
 
 // Regex to match [[...]] patterns
 const WIKILINK_REGEX = /\[\[([^\]]+)\]\]/g;
@@ -18,7 +18,7 @@ export interface WikilinkOptions {
 }
 
 export const Wikilink = Extension.create<WikilinkOptions>({
-  name: 'wikilink',
+  name: "wikilink",
 
   addOptions() {
     return {
@@ -26,7 +26,7 @@ export const Wikilink = Extension.create<WikilinkOptions>({
       onNavigate: () => {},
       onResolve: async () => null,
       suggestion: {
-        char: '[[',
+        char: "[[",
         allowSpaces: true,
         startOfLine: false,
         pluginKey: wikilinkSuggestionKey,
@@ -49,7 +49,7 @@ export const Wikilink = Extension.create<WikilinkOptions>({
             doc.descendants((node, pos) => {
               if (!node.isText) return;
 
-              const text = node.text || '';
+              const text = node.text || "";
               let match;
               WIKILINK_REGEX.lastIndex = 0;
 
@@ -59,9 +59,9 @@ export const Wikilink = Extension.create<WikilinkOptions>({
 
                 decorations.push(
                   Decoration.inline(start, end, {
-                    class: 'wikilink',
-                    'data-wikilink': match[1],
-                  })
+                    class: "wikilink",
+                    "data-wikilink": match[1],
+                  }),
                 );
               }
             });
@@ -71,8 +71,8 @@ export const Wikilink = Extension.create<WikilinkOptions>({
           handleClick: (_view, _pos, event) => {
             const target = event.target as HTMLElement;
 
-            if (target.classList.contains('wikilink')) {
-              const displayText = target.getAttribute('data-wikilink');
+            if (target.classList.contains("wikilink")) {
+              const displayText = target.getAttribute("data-wikilink");
               if (displayText) {
                 event.preventDefault();
                 // Resolve and navigate
@@ -100,10 +100,10 @@ export const Wikilink = Extension.create<WikilinkOptions>({
 
 // Helper to create suggestion configuration
 export function createWikilinkSuggestion(
-  getLinkTargets: () => LinkTarget[]
+  getLinkTargets: () => LinkTarget[],
 ): Partial<SuggestionOptions<LinkTarget>> {
   return {
-    char: '[[',
+    char: "[[",
     allowSpaces: true,
     startOfLine: false,
     pluginKey: wikilinkSuggestionKey,
@@ -111,10 +111,10 @@ export function createWikilinkSuggestion(
     // Only allow suggestion when we're actually in an unclosed wikilink
     allow: ({ state, range }) => {
       // Get the text from the trigger to cursor
-      const text = state.doc.textBetween(range.from, range.to, '\n', '\n');
+      const text = state.doc.textBetween(range.from, range.to, "\n", "\n");
 
       // If the text contains ]], the wikilink is already closed
-      if (text.includes(']]')) {
+      if (text.includes("]]")) {
         return false;
       }
 
@@ -122,17 +122,22 @@ export function createWikilinkSuggestion(
       // by looking at a larger context
       const $from = state.doc.resolve(range.from);
       const lineStart = $from.start();
-      const textBeforeCursor = state.doc.textBetween(lineStart, range.to, '\n', '\n');
+      const textBeforeCursor = state.doc.textBetween(
+        lineStart,
+        range.to,
+        "\n",
+        "\n",
+      );
 
       // Find the last [[ before cursor
-      const lastOpenBracket = textBeforeCursor.lastIndexOf('[[');
+      const lastOpenBracket = textBeforeCursor.lastIndexOf("[[");
       if (lastOpenBracket === -1) {
         return false;
       }
 
       // Check if there's a ]] after this [[
       const textAfterOpen = textBeforeCursor.substring(lastOpenBracket + 2);
-      if (textAfterOpen.includes(']]')) {
+      if (textAfterOpen.includes("]]")) {
         return false;
       }
 
@@ -141,7 +146,7 @@ export function createWikilinkSuggestion(
 
     items: ({ query }) => {
       // If query contains ]] it means user closed the link manually
-      if (query.includes(']]')) {
+      if (query.includes("]]")) {
         return [];
       }
 
@@ -179,7 +184,7 @@ export function createWikilinkSuggestion(
 
       const removePopup = () => {
         if (clickOutsideHandler) {
-          document.removeEventListener('mousedown', clickOutsideHandler);
+          document.removeEventListener("mousedown", clickOutsideHandler);
           clickOutsideHandler = null;
         }
         if (popup) {
@@ -190,9 +195,9 @@ export function createWikilinkSuggestion(
 
       const updateSelection = () => {
         if (!popup) return;
-        const itemEls = popup.querySelectorAll('.wikilink-popup-item');
+        const itemEls = popup.querySelectorAll(".wikilink-popup-item");
         itemEls.forEach((el, idx) => {
-          el.classList.toggle('selected', idx === selectedIndex);
+          el.classList.toggle("selected", idx === selectedIndex);
         });
       };
 
@@ -204,25 +209,25 @@ export function createWikilinkSuggestion(
           selectedIndex = 0;
           commandFn = props.command;
 
-          popup = document.createElement('div');
-          popup.className = 'wikilink-popup';
+          popup = document.createElement("div");
+          popup.className = "wikilink-popup";
 
           // Group items by type
           const grouped = {
-            character: items.filter((i) => i.targetType === 'character'),
-            chapter: items.filter((i) => i.targetType === 'chapter'),
-            scene: items.filter((i) => i.targetType === 'scene'),
-            note: items.filter((i) => i.targetType === 'note'),
+            character: items.filter((i) => i.targetType === "character"),
+            chapter: items.filter((i) => i.targetType === "chapter"),
+            scene: items.filter((i) => i.targetType === "scene"),
+            note: items.filter((i) => i.targetType === "note"),
           };
 
-          let html = '';
+          let html = "";
           let globalIdx = 0;
 
           if (grouped.character.length > 0) {
             html += '<div class="wikilink-popup-group">Characters</div>';
             grouped.character.forEach((item) => {
-              html += `<div class="wikilink-popup-item${globalIdx === 0 ? ' selected' : ''}" data-index="${globalIdx}">
-                <span class="wikilink-popup-color" style="background-color: ${item.color || '#6366f1'}"></span>
+              html += `<div class="wikilink-popup-item${globalIdx === 0 ? " selected" : ""}" data-index="${globalIdx}">
+                <span class="wikilink-popup-color" style="background-color: ${item.color || "#6366f1"}"></span>
                 ${item.displayName}
               </div>`;
               globalIdx++;
@@ -232,7 +237,7 @@ export function createWikilinkSuggestion(
           if (grouped.chapter.length > 0) {
             html += '<div class="wikilink-popup-group">Chapters</div>';
             grouped.chapter.forEach((item) => {
-              html += `<div class="wikilink-popup-item${globalIdx === 0 ? ' selected' : ''}" data-index="${globalIdx}">
+              html += `<div class="wikilink-popup-item${globalIdx === 0 ? " selected" : ""}" data-index="${globalIdx}">
                 <span class="wikilink-popup-icon">📖</span>
                 ${item.displayName}
               </div>`;
@@ -243,7 +248,7 @@ export function createWikilinkSuggestion(
           if (grouped.scene.length > 0) {
             html += '<div class="wikilink-popup-group">Scenes</div>';
             grouped.scene.forEach((item) => {
-              html += `<div class="wikilink-popup-item${globalIdx === 0 ? ' selected' : ''}" data-index="${globalIdx}">
+              html += `<div class="wikilink-popup-item${globalIdx === 0 ? " selected" : ""}" data-index="${globalIdx}">
                 <span class="wikilink-popup-icon">📄</span>
                 ${item.displayName}
               </div>`;
@@ -254,7 +259,7 @@ export function createWikilinkSuggestion(
           if (grouped.note.length > 0) {
             html += '<div class="wikilink-popup-group">Notes</div>';
             grouped.note.forEach((item) => {
-              html += `<div class="wikilink-popup-item${globalIdx === 0 ? ' selected' : ''}" data-index="${globalIdx}">
+              html += `<div class="wikilink-popup-item${globalIdx === 0 ? " selected" : ""}" data-index="${globalIdx}">
                 <span class="wikilink-popup-icon">📝</span>
                 ${item.displayName}
               </div>`;
@@ -269,9 +274,9 @@ export function createWikilinkSuggestion(
           popup.innerHTML = html;
 
           // Add click handlers
-          popup.querySelectorAll('.wikilink-popup-item').forEach((el) => {
-            el.addEventListener('click', () => {
-              const idx = parseInt(el.getAttribute('data-index') || '0', 10);
+          popup.querySelectorAll(".wikilink-popup-item").forEach((el) => {
+            el.addEventListener("click", () => {
+              const idx = parseInt(el.getAttribute("data-index") || "0", 10);
               if (items[idx]) {
                 props.command(items[idx]);
               }
@@ -299,7 +304,7 @@ export function createWikilinkSuggestion(
           // Use setTimeout to avoid immediate trigger from the current click
           setTimeout(() => {
             if (clickOutsideHandler) {
-              document.addEventListener('mousedown', clickOutsideHandler);
+              document.addEventListener("mousedown", clickOutsideHandler);
             }
           }, 0);
         },
@@ -313,20 +318,20 @@ export function createWikilinkSuggestion(
 
           // Rebuild content
           const grouped = {
-            character: items.filter((i) => i.targetType === 'character'),
-            chapter: items.filter((i) => i.targetType === 'chapter'),
-            scene: items.filter((i) => i.targetType === 'scene'),
-            note: items.filter((i) => i.targetType === 'note'),
+            character: items.filter((i) => i.targetType === "character"),
+            chapter: items.filter((i) => i.targetType === "chapter"),
+            scene: items.filter((i) => i.targetType === "scene"),
+            note: items.filter((i) => i.targetType === "note"),
           };
 
-          let html = '';
+          let html = "";
           let globalIdx = 0;
 
           if (grouped.character.length > 0) {
             html += '<div class="wikilink-popup-group">Characters</div>';
             grouped.character.forEach((item) => {
-              html += `<div class="wikilink-popup-item${globalIdx === 0 ? ' selected' : ''}" data-index="${globalIdx}">
-                <span class="wikilink-popup-color" style="background-color: ${item.color || '#6366f1'}"></span>
+              html += `<div class="wikilink-popup-item${globalIdx === 0 ? " selected" : ""}" data-index="${globalIdx}">
+                <span class="wikilink-popup-color" style="background-color: ${item.color || "#6366f1"}"></span>
                 ${item.displayName}
               </div>`;
               globalIdx++;
@@ -336,7 +341,7 @@ export function createWikilinkSuggestion(
           if (grouped.chapter.length > 0) {
             html += '<div class="wikilink-popup-group">Chapters</div>';
             grouped.chapter.forEach((item) => {
-              html += `<div class="wikilink-popup-item${globalIdx === 0 ? ' selected' : ''}" data-index="${globalIdx}">
+              html += `<div class="wikilink-popup-item${globalIdx === 0 ? " selected" : ""}" data-index="${globalIdx}">
                 <span class="wikilink-popup-icon">📖</span>
                 ${item.displayName}
               </div>`;
@@ -347,7 +352,7 @@ export function createWikilinkSuggestion(
           if (grouped.scene.length > 0) {
             html += '<div class="wikilink-popup-group">Scenes</div>';
             grouped.scene.forEach((item) => {
-              html += `<div class="wikilink-popup-item${globalIdx === 0 ? ' selected' : ''}" data-index="${globalIdx}">
+              html += `<div class="wikilink-popup-item${globalIdx === 0 ? " selected" : ""}" data-index="${globalIdx}">
                 <span class="wikilink-popup-icon">📄</span>
                 ${item.displayName}
               </div>`;
@@ -358,7 +363,7 @@ export function createWikilinkSuggestion(
           if (grouped.note.length > 0) {
             html += '<div class="wikilink-popup-group">Notes</div>';
             grouped.note.forEach((item) => {
-              html += `<div class="wikilink-popup-item${globalIdx === 0 ? ' selected' : ''}" data-index="${globalIdx}">
+              html += `<div class="wikilink-popup-item${globalIdx === 0 ? " selected" : ""}" data-index="${globalIdx}">
                 <span class="wikilink-popup-icon">📝</span>
                 ${item.displayName}
               </div>`;
@@ -373,9 +378,9 @@ export function createWikilinkSuggestion(
           popup.innerHTML = html;
 
           // Re-add click handlers
-          popup.querySelectorAll('.wikilink-popup-item').forEach((el) => {
-            el.addEventListener('click', () => {
-              const idx = parseInt(el.getAttribute('data-index') || '0', 10);
+          popup.querySelectorAll(".wikilink-popup-item").forEach((el) => {
+            el.addEventListener("click", () => {
+              const idx = parseInt(el.getAttribute("data-index") || "0", 10);
               if (items[idx]) {
                 props.command(items[idx]);
               }
@@ -394,26 +399,26 @@ export function createWikilinkSuggestion(
         },
 
         onKeyDown: ({ event }) => {
-          if (event.key === 'ArrowDown') {
+          if (event.key === "ArrowDown") {
             selectedIndex = (selectedIndex + 1) % items.length;
             updateSelection();
             return true;
           }
 
-          if (event.key === 'ArrowUp') {
+          if (event.key === "ArrowUp") {
             selectedIndex = (selectedIndex - 1 + items.length) % items.length;
             updateSelection();
             return true;
           }
 
-          if (event.key === 'Enter') {
+          if (event.key === "Enter") {
             if (items[selectedIndex] && commandFn) {
               commandFn(items[selectedIndex]);
             }
             return true;
           }
 
-          if (event.key === 'Escape') {
+          if (event.key === "Escape") {
             return true;
           }
 

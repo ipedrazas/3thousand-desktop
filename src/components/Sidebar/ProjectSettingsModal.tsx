@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
-import type { ProjectConfig } from '../../types';
+import { useState, useEffect, useRef } from "react";
+import type { ProjectConfig } from "../../types";
 
 interface ProjectSettingsModalProps {
   isOpen: boolean;
@@ -8,10 +8,15 @@ interface ProjectSettingsModalProps {
   onSave: (updates: Partial<ProjectConfig>) => Promise<void>;
 }
 
-export function ProjectSettingsModal({ isOpen, onClose, config, onSave }: ProjectSettingsModalProps) {
-  const [name, setName] = useState('');
-  const [author, setAuthor] = useState('');
-  const [dailyGoal, setDailyGoal] = useState('');
+export function ProjectSettingsModal({
+  isOpen,
+  onClose,
+  config,
+  onSave,
+}: ProjectSettingsModalProps) {
+  const [name, setName] = useState("");
+  const [author, setAuthor] = useState("");
+  const [dailyGoal, setDailyGoal] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -42,7 +47,7 @@ export function ProjectSettingsModal({ isOpen, onClose, config, onSave }: Projec
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
+    if (e.key === "Escape") {
       onClose();
     }
   };
@@ -61,10 +66,14 @@ export function ProjectSettingsModal({ isOpen, onClose, config, onSave }: Projec
       >
         <form onSubmit={handleSubmit}>
           <div className="p-4 space-y-4">
-            <h3 className="text-sm font-medium text-neutral-200">Project Settings</h3>
+            <h3 className="text-sm font-medium text-neutral-200">
+              Project Settings
+            </h3>
 
             <div>
-              <label className="block text-xs text-neutral-400 mb-1">Project Name</label>
+              <label className="block text-xs text-neutral-400 mb-1">
+                Project Name
+              </label>
               <input
                 ref={inputRef}
                 type="text"
@@ -76,7 +85,9 @@ export function ProjectSettingsModal({ isOpen, onClose, config, onSave }: Projec
             </div>
 
             <div>
-              <label className="block text-xs text-neutral-400 mb-1">Author</label>
+              <label className="block text-xs text-neutral-400 mb-1">
+                Author
+              </label>
               <input
                 type="text"
                 value={author}
@@ -87,7 +98,9 @@ export function ProjectSettingsModal({ isOpen, onClose, config, onSave }: Projec
             </div>
 
             <div>
-              <label className="block text-xs text-neutral-400 mb-1">Daily Word Goal</label>
+              <label className="block text-xs text-neutral-400 mb-1">
+                Daily Word Goal
+              </label>
               <input
                 type="number"
                 value={dailyGoal}
@@ -96,7 +109,9 @@ export function ProjectSettingsModal({ isOpen, onClose, config, onSave }: Projec
                 min="0"
                 className="w-full px-3 py-2 bg-neutral-900 border border-neutral-600 rounded text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500"
               />
-              <p className="text-xs text-neutral-500 mt-1">Set to 0 to disable goal tracking</p>
+              <p className="text-xs text-neutral-500 mt-1">
+                Set to 0 to disable goal tracking
+              </p>
             </div>
           </div>
 
@@ -113,7 +128,7 @@ export function ProjectSettingsModal({ isOpen, onClose, config, onSave }: Projec
               disabled={!name.trim() || isSaving}
               className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
-              {isSaving ? 'Saving...' : 'Save'}
+              {isSaving ? "Saving..." : "Save"}
             </button>
           </div>
         </form>

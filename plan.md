@@ -3,6 +3,7 @@
 ## Current Status
 
 ### Completed
+
 - ✅ Manuscript label rename (double-click to edit)
 - ✅ Chapters with scenes (hybrid file/folder approach)
 - ✅ Scene CRUD backend commands
@@ -19,25 +20,27 @@
 - ✅ Wikilinks: link scenes, characters, and research notes using [[wikilinks]]
 - ✅ Emoji support
 - ✅ Contributions Grid (like GitHub)
+
 ---
 
 ## Future Features (Backlog)
 
 ### High Priority
+
 - Wizard helping users how to use different parts of the UI.
 - Select text in Scene and add a note "Google Docs Style". This could create a Notes in Notes? It's to help with the review process. Perhaps a "Review Mode" would be best? Investigate/Research?.
-
 
 ### Medium Priority
 
 - Add Total word count (including notes)
 - Delete Chapters with scenes (ask for confirmation)
-- Plot grid should have 3 columns by default: chapter/scene, 
+- Plot grid should have 3 columns by default: chapter/scene,
 - Example project
 - Notes should autosave too.
 - Add tests.
 
 ### Lower Priority
+
 - Export manuscript (compile all chapters/scenes)
 - Compile Chapter view (show all scenes combined)
 - Context menus for scene/chapter actions

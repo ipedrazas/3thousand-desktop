@@ -1,11 +1,11 @@
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
-export type Theme = 'light' | 'dark';
-export type FontFamily = 'serif' | 'sans' | 'mono';
-export type EditorMode = 'wysiwyg' | 'split' | 'obsidian';
-export type ContributionsGridMode = 'january' | 'rolling' | 'hidden';
-export type StatsScope = 'project' | 'global';
+export type Theme = "light" | "dark";
+export type FontFamily = "serif" | "sans" | "mono";
+export type EditorMode = "wysiwyg" | "split" | "obsidian";
+export type ContributionsGridMode = "january" | "rolling" | "hidden";
+export type StatsScope = "project" | "global";
 
 export interface AppSettings {
   // General
@@ -56,19 +56,19 @@ interface SettingsState extends AppSettings {
 }
 
 const defaultSettings: AppSettings = {
-  defaultAuthor: '',
-  editorMode: 'wysiwyg',
-  theme: 'dark',
+  defaultAuthor: "",
+  editorMode: "wysiwyg",
+  theme: "dark",
   fontSize: 18,
-  fontFamily: 'serif',
+  fontFamily: "serif",
   statsPanelCollapsed: false,
   sidebarWidth: 256,
   statsPanelWidth: 224,
   showFocusModeHint: true,
   timerDuration: 15,
   dailyWordGoal: 500,
-  contributionsGridMode: 'january',
-  statsScope: 'project',
+  contributionsGridMode: "january",
+  statsScope: "project",
 };
 
 export const useSettingsStore = create<SettingsState>()(
@@ -132,7 +132,7 @@ export const useSettingsStore = create<SettingsState>()(
       },
     }),
     {
-      name: '3thousand-settings',
+      name: "3thousand-settings",
       onRehydrateStorage: () => (state) => {
         // Apply settings after rehydration from localStorage
         if (state) {
@@ -141,28 +141,31 @@ export const useSettingsStore = create<SettingsState>()(
           applyFontFamily(state.fontFamily);
         }
       },
-    }
-  )
+    },
+  ),
 );
 
 // Apply theme to document
 function applyTheme(theme: Theme) {
-  document.documentElement.setAttribute('data-theme', theme);
+  document.documentElement.setAttribute("data-theme", theme);
 }
 
 // Apply font size to editor
 function applyFontSize(size: number) {
-  document.documentElement.style.setProperty('--editor-font-size', `${size}px`);
+  document.documentElement.style.setProperty("--editor-font-size", `${size}px`);
 }
 
 // Apply font family to editor
 function applyFontFamily(family: FontFamily) {
   const fontMap: Record<FontFamily, string> = {
-    serif: 'Georgia, Cambria, serif',
+    serif: "Georgia, Cambria, serif",
     sans: "'Inter', system-ui, sans-serif",
     mono: "'JetBrains Mono', 'Fira Code', monospace",
   };
-  document.documentElement.style.setProperty('--editor-font-family', fontMap[family]);
+  document.documentElement.style.setProperty(
+    "--editor-font-family",
+    fontMap[family],
+  );
 }
 
 // Initialize settings on app load

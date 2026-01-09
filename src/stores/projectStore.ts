@@ -1,7 +1,7 @@
-import { create } from 'zustand';
-import { invoke } from '@tauri-apps/api/core';
-import type { Project, ProjectConfig, Chapter, RecentProject } from '../types';
-import { useEditorStore } from './editorStore';
+import { create } from "zustand";
+import { invoke } from "@tauri-apps/api/core";
+import type { Project, ProjectConfig, Chapter, RecentProject } from "../types";
+import { useEditorStore } from "./editorStore";
 
 interface ProjectState {
   // Current project
@@ -34,12 +34,22 @@ interface ProjectState {
   // Scene actions
   selectScene: (chapterFilename: string, sceneFilename: string | null) => void;
   createScene: (chapterFilename: string, sceneTitle: string) => Promise<void>;
-  renameScene: (chapterFilename: string, sceneFilename: string, newTitle: string) => Promise<void>;
-  deleteScene: (chapterFilename: string, sceneFilename: string) => Promise<void>;
+  renameScene: (
+    chapterFilename: string,
+    sceneFilename: string,
+    newTitle: string,
+  ) => Promise<void>;
+  deleteScene: (
+    chapterFilename: string,
+    sceneFilename: string,
+  ) => Promise<void>;
 
   // Reorder actions
   reorderChapters: (filenames: string[]) => Promise<void>;
-  reorderScenes: (chapterFilename: string, sceneFilenames: string[]) => Promise<void>;
+  reorderScenes: (
+    chapterFilename: string,
+    sceneFilenames: string[],
+  ) => Promise<void>;
 }
 
 export const useProjectStore = create<ProjectState>((set, get) => ({
@@ -57,14 +67,16 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       // Reset editor state first
       useEditorStore.getState().reset();
 
-      await invoke('create_project', { path, name, author });
-      const config = await invoke<ProjectConfig>('open_project', { path });
-      const chapters = await invoke<Chapter[]>('list_chapters', { projectPath: path });
+      await invoke("create_project", { path, name, author });
+      const config = await invoke<ProjectConfig>("open_project", { path });
+      const chapters = await invoke<Chapter[]>("list_chapters", {
+        projectPath: path,
+      });
 
       // Add to recent projects
-      const { appDataDir } = await import('@tauri-apps/api/path');
+      const { appDataDir } = await import("@tauri-apps/api/path");
       const appData = await appDataDir();
-      await invoke('add_recent_project', { appDataDir: appData, name, path });
+      await invoke("add_recent_project", { appDataDir: appData, name, path });
 
       const firstChapter = chapters[0]?.filename || null;
       set({
@@ -89,13 +101,19 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       // Reset editor state first
       useEditorStore.getState().reset();
 
-      const config = await invoke<ProjectConfig>('open_project', { path });
-      const chapters = await invoke<Chapter[]>('list_chapters', { projectPath: path });
+      const config = await invoke<ProjectConfig>("open_project", { path });
+      const chapters = await invoke<Chapter[]>("list_chapters", {
+        projectPath: path,
+      });
 
       // Add to recent projects
-      const { appDataDir } = await import('@tauri-apps/api/path');
+      const { appDataDir } = await import("@tauri-apps/api/path");
       const appData = await appDataDir();
-      await invoke('add_recent_project', { appDataDir: appData, name: config.name, path });
+      await invoke("add_recent_project", {
+        appDataDir: appData,
+        name: config.name,
+        path,
+      });
 
       const firstChapter = chapters[0]?.filename || null;
       set({
@@ -127,10 +145,12 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
   loadRecentProjects: async (appDataDir) => {
     try {
-      const projects = await invoke<RecentProject[]>('get_recent_projects', { appDataDir });
+      const projects = await invoke<RecentProject[]>("get_recent_projects", {
+        appDataDir,
+      });
       set({ recentProjects: projects });
     } catch (err) {
-      console.error('Failed to load recent projects:', err);
+      console.error("Failed to load recent projects:", err);
     }
   },
 
@@ -143,10 +163,12 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     if (!project) return;
 
     try {
-      const chapters = await invoke<Chapter[]>('list_chapters', { projectPath: project.path });
+      const chapters = await invoke<Chapter[]>("list_chapters", {
+        projectPath: project.path,
+      });
       set({ chapters });
     } catch (err) {
-      console.error('Failed to refresh chapters:', err);
+      console.error("Failed to refresh chapters:", err);
     }
   },
 
@@ -155,13 +177,16 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     if (!project) return;
 
     // Generate filename with numeric prefix
-    const nextNum = String(chapters.length + 1).padStart(3, '0');
-    const slug = title.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+    const nextNum = String(chapters.length + 1).padStart(3, "0");
+    const slug = title
+      .toLowerCase()
+      .replace(/\s+/g, "-")
+      .replace(/[^a-z0-9-]/g, "");
     const filename = `${nextNum}-${slug}.md`;
     const content = `# ${title}\n\n`;
 
     try {
-      await invoke('save_chapter', {
+      await invoke("save_chapter", {
         projectPath: project.path,
         filename,
         content,
@@ -169,7 +194,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       await get().refreshChapters();
       set({ selectedChapterId: filename });
     } catch (err) {
-      console.error('Failed to create chapter:', err);
+      console.error("Failed to create chapter:", err);
     }
   },
 
@@ -178,7 +203,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     if (!project) return;
 
     try {
-      const newFilename = await invoke<string>('rename_chapter', {
+      const newFilename = await invoke<string>("rename_chapter", {
         projectPath: project.path,
         oldFilename: filename,
         newTitle,
@@ -190,7 +215,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         set({ selectedChapterId: newFilename });
       }
     } catch (err) {
-      console.error('Failed to rename chapter:', err);
+      console.error("Failed to rename chapter:", err);
     }
   },
 
@@ -199,16 +224,19 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     if (!project) return;
 
     try {
-      await invoke('delete_chapter', { projectPath: project.path, filename });
+      await invoke("delete_chapter", { projectPath: project.path, filename });
       await get().refreshChapters();
 
       // Select another chapter if we deleted the selected one
       if (selectedChapterId === filename) {
         const { chapters } = get();
-        set({ selectedChapterId: chapters[0]?.filename || null, selectedSceneId: null });
+        set({
+          selectedChapterId: chapters[0]?.filename || null,
+          selectedSceneId: null,
+        });
       }
     } catch (err) {
-      console.error('Failed to delete chapter:', err);
+      console.error("Failed to delete chapter:", err);
     }
   },
 
@@ -219,7 +247,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
     try {
       const newConfig = { ...project.config, ...configUpdates };
-      await invoke('update_project_config', {
+      await invoke("update_project_config", {
         path: project.path,
         config: newConfig,
       });
@@ -227,7 +255,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         project: { ...project, config: newConfig },
       });
     } catch (err) {
-      console.error('Failed to update project config:', err);
+      console.error("Failed to update project config:", err);
     }
   },
 
@@ -241,7 +269,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     if (!project) return;
 
     try {
-      const newSceneFilename = await invoke<string>('create_scene', {
+      const newSceneFilename = await invoke<string>("create_scene", {
         projectPath: project.path,
         chapterFilename,
         sceneTitle,
@@ -250,10 +278,10 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
       // After creating a scene, the chapter may have converted to a folder
       // Update the selected chapter to the folder name (without .md)
-      const folderName = chapterFilename.replace(/\.md$/, '');
+      const folderName = chapterFilename.replace(/\.md$/, "");
       set({ selectedChapterId: folderName, selectedSceneId: newSceneFilename });
     } catch (err) {
-      console.error('Failed to create scene:', err);
+      console.error("Failed to create scene:", err);
     }
   },
 
@@ -262,7 +290,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     if (!project) return;
 
     try {
-      const newFilename = await invoke<string>('rename_scene', {
+      const newFilename = await invoke<string>("rename_scene", {
         projectPath: project.path,
         chapterFilename,
         oldSceneFilename: sceneFilename,
@@ -275,7 +303,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         set({ selectedSceneId: newFilename });
       }
     } catch (err) {
-      console.error('Failed to rename scene:', err);
+      console.error("Failed to rename scene:", err);
     }
   },
 
@@ -284,7 +312,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     if (!project) return;
 
     try {
-      await invoke('delete_scene', {
+      await invoke("delete_scene", {
         projectPath: project.path,
         chapterFilename,
         sceneFilename,
@@ -298,7 +326,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         set({ selectedSceneId: chapter?.scenes[0]?.filename || null });
       }
     } catch (err) {
-      console.error('Failed to delete scene:', err);
+      console.error("Failed to delete scene:", err);
     }
   },
 
@@ -308,7 +336,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     if (!project) return;
 
     try {
-      const newFilenames = await invoke<string[]>('reorder_chapters', {
+      const newFilenames = await invoke<string[]>("reorder_chapters", {
         projectPath: project.path,
         filenames,
       });
@@ -322,7 +350,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         }
       }
     } catch (err) {
-      console.error('Failed to reorder chapters:', err);
+      console.error("Failed to reorder chapters:", err);
     }
   },
 
@@ -331,7 +359,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     if (!project) return;
 
     try {
-      const newFilenames = await invoke<string[]>('reorder_scenes', {
+      const newFilenames = await invoke<string[]>("reorder_scenes", {
         projectPath: project.path,
         chapterFilename,
         sceneFilenames,
@@ -346,7 +374,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         }
       }
     } catch (err) {
-      console.error('Failed to reorder scenes:', err);
+      console.error("Failed to reorder scenes:", err);
     }
   },
 }));

@@ -13,7 +13,8 @@ pub fn save_image(
 ) -> Result<String, String> {
     // Create images directory if it doesn't exist
     let images_dir = PathBuf::from(&project_path).join("images");
-    fs::create_dir_all(&images_dir).map_err(|e| format!("Failed to create images directory: {}", e))?;
+    fs::create_dir_all(&images_dir)
+        .map_err(|e| format!("Failed to create images directory: {}", e))?;
 
     // Generate unique filename
     let filename = format!("{}.{}", generate_id(), extension.to_lowercase());

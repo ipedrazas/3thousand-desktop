@@ -1,6 +1,6 @@
-import { create } from 'zustand';
-import { invoke } from '@tauri-apps/api/core';
-import type { Version } from '../types';
+import { create } from "zustand";
+import { invoke } from "@tauri-apps/api/core";
+import type { Version } from "../types";
 
 interface VersionsState {
   versions: Version[];
@@ -12,36 +12,36 @@ interface VersionsState {
   loadVersions: (
     projectPath: string,
     chapterFilename: string,
-    sceneFilename?: string | null
+    sceneFilename?: string | null,
   ) => Promise<void>;
   createVersion: (
     projectPath: string,
     chapterFilename: string,
     sceneFilename?: string | null,
-    label?: string | null
+    label?: string | null,
   ) => Promise<Version>;
   getVersionContent: (
     projectPath: string,
     chapterFilename: string,
     sceneFilename: string | null,
-    versionId: string
+    versionId: string,
   ) => Promise<string>;
   restoreVersion: (
     projectPath: string,
     chapterFilename: string,
     sceneFilename: string | null,
-    versionId: string
+    versionId: string,
   ) => Promise<string>;
   deleteVersion: (
     projectPath: string,
     chapterFilename: string,
     sceneFilename: string | null,
-    versionId: string
+    versionId: string,
   ) => Promise<void>;
   updateVersionLabel: (
     projectPath: string,
     versionId: string,
-    label: string | null
+    label: string | null,
   ) => Promise<void>;
   setPreview: (content: string | null, versionId: string | null) => void;
   clearVersions: () => void;
@@ -56,20 +56,20 @@ export const useVersionsStore = create<VersionsState>((set, get) => ({
   loadVersions: async (projectPath, chapterFilename, sceneFilename) => {
     set({ isLoading: true });
     try {
-      const versions = await invoke<Version[]>('list_versions', {
+      const versions = await invoke<Version[]>("list_versions", {
         projectPath,
         chapterFilename,
         sceneFilename: sceneFilename || null,
       });
       set({ versions, isLoading: false });
     } catch (err) {
-      console.error('Failed to load versions:', err);
+      console.error("Failed to load versions:", err);
       set({ versions: [], isLoading: false });
     }
   },
 
   createVersion: async (projectPath, chapterFilename, sceneFilename, label) => {
-    const version = await invoke<Version>('create_version', {
+    const version = await invoke<Version>("create_version", {
       projectPath,
       chapterFilename,
       sceneFilename: sceneFilename || null,
@@ -79,8 +79,13 @@ export const useVersionsStore = create<VersionsState>((set, get) => ({
     return version;
   },
 
-  getVersionContent: async (projectPath, chapterFilename, sceneFilename, versionId) => {
-    const content = await invoke<string>('get_version_content', {
+  getVersionContent: async (
+    projectPath,
+    chapterFilename,
+    sceneFilename,
+    versionId,
+  ) => {
+    const content = await invoke<string>("get_version_content", {
       projectPath,
       chapterFilename,
       sceneFilename,
@@ -89,8 +94,13 @@ export const useVersionsStore = create<VersionsState>((set, get) => ({
     return content;
   },
 
-  restoreVersion: async (projectPath, chapterFilename, sceneFilename, versionId) => {
-    const content = await invoke<string>('restore_version', {
+  restoreVersion: async (
+    projectPath,
+    chapterFilename,
+    sceneFilename,
+    versionId,
+  ) => {
+    const content = await invoke<string>("restore_version", {
       projectPath,
       chapterFilename,
       sceneFilename,
@@ -103,8 +113,13 @@ export const useVersionsStore = create<VersionsState>((set, get) => ({
     return content;
   },
 
-  deleteVersion: async (projectPath, chapterFilename, sceneFilename, versionId) => {
-    await invoke('delete_version', {
+  deleteVersion: async (
+    projectPath,
+    chapterFilename,
+    sceneFilename,
+    versionId,
+  ) => {
+    await invoke("delete_version", {
       projectPath,
       chapterFilename,
       sceneFilename,
@@ -112,20 +127,22 @@ export const useVersionsStore = create<VersionsState>((set, get) => ({
     });
     set((state) => ({
       versions: state.versions.filter((v) => v.id !== versionId),
-      previewContent: state.previewVersionId === versionId ? null : state.previewContent,
-      previewVersionId: state.previewVersionId === versionId ? null : state.previewVersionId,
+      previewContent:
+        state.previewVersionId === versionId ? null : state.previewContent,
+      previewVersionId:
+        state.previewVersionId === versionId ? null : state.previewVersionId,
     }));
   },
 
   updateVersionLabel: async (projectPath, versionId, label) => {
-    await invoke('update_version_label', {
+    await invoke("update_version_label", {
       projectPath,
       versionId,
       label,
     });
     set((state) => ({
       versions: state.versions.map((v) =>
-        v.id === versionId ? { ...v, label } : v
+        v.id === versionId ? { ...v, label } : v,
       ),
     }));
   },

@@ -1,8 +1,8 @@
+use crate::database::{init_database, now_timestamp};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
-use crate::database::{init_database, now_timestamp};
 
 const API_BASE_URL: &str = "https://3thousand.org";
 
@@ -230,8 +230,8 @@ pub async fn push_chapter(
     let chapter_path = chapters_dir.join(&chapter_filename);
 
     // Read chapter content
-    let content = fs::read_to_string(&chapter_path)
-        .map_err(|e| format!("Failed to read chapter: {}", e))?;
+    let content =
+        fs::read_to_string(&chapter_path).map_err(|e| format!("Failed to read chapter: {}", e))?;
 
     // Extract title from first h1
     let title = content
@@ -387,7 +387,9 @@ pub fn get_sync_status(project_path: String) -> Result<Vec<SyncMetadata>, String
                     let local_hash = calculate_content_hash(&local_content);
 
                     let mut meta_clone = meta.clone();
-                    if meta.sync_status == "synced" && meta.content_hash.as_ref() != Some(&local_hash) {
+                    if meta.sync_status == "synced"
+                        && meta.content_hash.as_ref() != Some(&local_hash)
+                    {
                         meta_clone.sync_status = "modified".to_string();
                     }
                     results.push(meta_clone);
@@ -537,7 +539,9 @@ pub async fn pull_notes(
             // New remote note - create locally
             let note_id = crate::database::generate_id();
             let now = now_timestamp();
-            let category = remote_note.category.unwrap_or_else(|| "General".to_string());
+            let category = remote_note
+                .category
+                .unwrap_or_else(|| "General".to_string());
 
             conn.execute(
                 "INSERT INTO notes (id, title, content, category, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
@@ -690,7 +694,10 @@ pub async fn get_shared_stories(access_token: String) -> Result<Vec<SharedStory>
         .map_err(|e| format!("Network error: {}", e))?;
 
     if !response.status().is_success() {
-        return Err(format!("Failed to fetch shared stories: {}", response.status()));
+        return Err(format!(
+            "Failed to fetch shared stories: {}",
+            response.status()
+        ));
     }
 
     let stories: Vec<SharedStory> = response

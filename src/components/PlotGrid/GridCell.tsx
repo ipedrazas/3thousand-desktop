@@ -1,6 +1,6 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
-import { usePlotGridStore } from '../../stores/plotGridStore';
-import { useProjectStore } from '../../stores/projectStore';
+import { useState, useRef, useEffect, useCallback } from "react";
+import { usePlotGridStore } from "../../stores/plotGridStore";
+import { useProjectStore } from "../../stores/projectStore";
 
 interface GridCellProps {
   rowId: string;
@@ -43,13 +43,13 @@ export function GridCell({ rowId, columnId }: GridCellProps) {
   }, [project, rowId, columnId, localContent, content, updateCell]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
+    if (e.key === "Escape") {
       setLocalContent(content);
       setIsEditing(false);
-    } else if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+    } else if ((e.metaKey || e.ctrlKey) && e.key === "s") {
       e.preventDefault();
       handleSave();
-    } else if (e.key === 'Enter' && !e.shiftKey) {
+    } else if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSave();
     }
@@ -80,7 +80,9 @@ export function GridCell({ rowId, columnId }: GridCellProps) {
     >
       {content ? (
         <>
-          <div className="line-clamp-4 whitespace-pre-wrap break-words">{content}</div>
+          <div className="line-clamp-4 whitespace-pre-wrap break-words">
+            {content}
+          </div>
           {content.length > 120 && (
             <button
               onClick={(e) => {
@@ -90,7 +92,12 @@ export function GridCell({ rowId, columnId }: GridCellProps) {
               className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 p-1 bg-neutral-700 rounded text-neutral-400 hover:text-neutral-200 transition-all"
               title="Expand"
             >
-              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg
+                className="w-3 h-3"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"

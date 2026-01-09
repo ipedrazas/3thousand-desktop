@@ -2,7 +2,7 @@
 
 /* Configure Tailwind v4 */
 @theme {
-  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
   --font-serif: Georgia, Cambria, serif;
 
   /* Custom colors for the writing app */
@@ -202,7 +202,9 @@
 
 /* Base styles for the writing app */
 @layer base {
-  html, body, #root {
+  html,
+  body,
+  #root {
     height: 100%;
   }
 
@@ -373,7 +375,7 @@
   /* Obsidian-style syntax reveal */
   .obsidian-editor .syntax-reveal {
     color: #6b7280;
-    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-family: "JetBrains Mono", "Fira Code", monospace;
     font-size: 0.85em;
     opacity: 0.7;
     user-select: none;

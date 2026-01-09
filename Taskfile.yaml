@@ -1,14 +1,11 @@
-version: '3'
-
+version: "3"
 
 tasks:
-
   build-app:
     desc: Build the application for macOS
     cmds:
       - bun tauri build --bundles app
-  
-  
+
   dev:
     desc: Start the development server
     cmds:

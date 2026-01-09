@@ -42,7 +42,10 @@ fn ensure_db(project_path: &str) -> Result<Connection, String> {
 // ============ Character CRUD ============
 
 #[tauri::command]
-pub fn create_character(project_path: String, input: CreateCharacterInput) -> Result<Character, String> {
+pub fn create_character(
+    project_path: String,
+    input: CreateCharacterInput,
+) -> Result<Character, String> {
     let conn = ensure_db(&project_path)?;
     let id = generate_id();
     let created_at = now_timestamp();
@@ -153,7 +156,10 @@ pub fn delete_character(project_path: String, id: String) -> Result<(), String> 
 // ============ Character Groups ============
 
 #[tauri::command]
-pub fn create_character_group(project_path: String, name: String) -> Result<CharacterGroup, String> {
+pub fn create_character_group(
+    project_path: String,
+    name: String,
+) -> Result<CharacterGroup, String> {
     let conn = ensure_db(&project_path)?;
     let id = generate_id();
     let created_at = now_timestamp();
@@ -164,7 +170,11 @@ pub fn create_character_group(project_path: String, name: String) -> Result<Char
     )
     .map_err(|e| e.to_string())?;
 
-    Ok(CharacterGroup { id, name, created_at })
+    Ok(CharacterGroup {
+        id,
+        name,
+        created_at,
+    })
 }
 
 #[tauri::command]
@@ -231,7 +241,10 @@ pub fn remove_character_from_chapter(
 }
 
 #[tauri::command]
-pub fn get_chapter_characters(project_path: String, chapter_filename: String) -> Result<Vec<String>, String> {
+pub fn get_chapter_characters(
+    project_path: String,
+    chapter_filename: String,
+) -> Result<Vec<String>, String> {
     let conn = ensure_db(&project_path)?;
 
     let mut stmt = conn
@@ -248,7 +261,10 @@ pub fn get_chapter_characters(project_path: String, chapter_filename: String) ->
 }
 
 #[tauri::command]
-pub fn get_character_chapters(project_path: String, character_id: String) -> Result<Vec<String>, String> {
+pub fn get_character_chapters(
+    project_path: String,
+    character_id: String,
+) -> Result<Vec<String>, String> {
     let conn = ensure_db(&project_path)?;
 
     let mut stmt = conn
@@ -279,7 +295,10 @@ pub struct CharacterProfile {
 }
 
 #[tauri::command]
-pub fn get_character_profile(project_path: String, character_id: String) -> Result<CharacterProfile, String> {
+pub fn get_character_profile(
+    project_path: String,
+    character_id: String,
+) -> Result<CharacterProfile, String> {
     let conn = ensure_db(&project_path)?;
 
     let result = conn.query_row(
@@ -374,7 +393,10 @@ pub struct CharacterVoiceSample {
 }
 
 #[tauri::command]
-pub fn list_voice_samples(project_path: String, character_id: String) -> Result<Vec<CharacterVoiceSample>, String> {
+pub fn list_voice_samples(
+    project_path: String,
+    character_id: String,
+) -> Result<Vec<CharacterVoiceSample>, String> {
     let conn = ensure_db(&project_path)?;
 
     let mut stmt = conn
@@ -458,7 +480,10 @@ pub struct CharacterVerbalPattern {
 }
 
 #[tauri::command]
-pub fn list_verbal_patterns(project_path: String, character_id: String) -> Result<Vec<CharacterVerbalPattern>, String> {
+pub fn list_verbal_patterns(
+    project_path: String,
+    character_id: String,
+) -> Result<Vec<CharacterVerbalPattern>, String> {
     let conn = ensure_db(&project_path)?;
 
     let mut stmt = conn
@@ -529,12 +554,36 @@ pub struct CharacterScenario {
 
 // Default scenarios with their keys, titles, and descriptions
 const DEFAULT_SCENARIOS: &[(&str, &str, &str)] = &[
-    ("criticism", "Public Criticism", "Someone criticizes their work in front of others"),
-    ("betrayal", "Betrayal", "They discover someone they trusted has lied to them"),
-    ("success", "Unexpected Success", "They achieve something they didn't expect"),
-    ("dilemma", "Moral Dilemma", "They must choose between two values they hold dear"),
-    ("vulnerability", "Vulnerability", "Someone sees them at their weakest moment"),
-    ("power_shift", "Power Shift", "They suddenly gain or lose significant power/status"),
+    (
+        "criticism",
+        "Public Criticism",
+        "Someone criticizes their work in front of others",
+    ),
+    (
+        "betrayal",
+        "Betrayal",
+        "They discover someone they trusted has lied to them",
+    ),
+    (
+        "success",
+        "Unexpected Success",
+        "They achieve something they didn't expect",
+    ),
+    (
+        "dilemma",
+        "Moral Dilemma",
+        "They must choose between two values they hold dear",
+    ),
+    (
+        "vulnerability",
+        "Vulnerability",
+        "Someone sees them at their weakest moment",
+    ),
+    (
+        "power_shift",
+        "Power Shift",
+        "They suddenly gain or lose significant power/status",
+    ),
 ];
 
 #[tauri::command]
@@ -556,7 +605,10 @@ pub fn seed_default_scenarios(project_path: String, character_id: String) -> Res
 }
 
 #[tauri::command]
-pub fn list_scenarios(project_path: String, character_id: String) -> Result<Vec<CharacterScenario>, String> {
+pub fn list_scenarios(
+    project_path: String,
+    character_id: String,
+) -> Result<Vec<CharacterScenario>, String> {
     let conn = ensure_db(&project_path)?;
 
     let mut stmt = conn
@@ -585,11 +637,7 @@ pub fn list_scenarios(project_path: String, character_id: String) -> Result<Vec<
 }
 
 #[tauri::command]
-pub fn update_scenario(
-    project_path: String,
-    id: String,
-    response: String,
-) -> Result<(), String> {
+pub fn update_scenario(project_path: String, id: String, response: String) -> Result<(), String> {
     let conn = ensure_db(&project_path)?;
     let updated_at = now_timestamp();
 

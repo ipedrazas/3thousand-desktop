@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
-import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
-import { useEditorStore } from '../stores/editorStore';
-import { useProjectStore } from '../stores/projectStore';
+import { useState, useEffect, useCallback } from "react";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { useEditorStore } from "../stores/editorStore";
+import { useProjectStore } from "../stores/projectStore";
 
 interface PrintModalProps {
   isOpen: boolean;
@@ -9,20 +9,20 @@ interface PrintModalProps {
 }
 
 // Inject print styles into the document head
-function injectPrintStyles(fontSize: number, fontFamily: 'serif' | 'sans') {
+function injectPrintStyles(fontSize: number, fontFamily: "serif" | "sans") {
   // Remove any existing print styles
-  const existingStyle = document.getElementById('print-styles');
+  const existingStyle = document.getElementById("print-styles");
   if (existingStyle) {
     existingStyle.remove();
   }
 
   const fontFamilyStyle =
-    fontFamily === 'serif'
+    fontFamily === "serif"
       ? 'Georgia, Cambria, "Times New Roman", serif'
       : 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
-  const style = document.createElement('style');
-  style.id = 'print-styles';
+  const style = document.createElement("style");
+  style.id = "print-styles";
   style.textContent = `
     @media print {
       /* Hide everything except print content */
@@ -136,25 +136,28 @@ function injectPrintStyles(fontSize: number, fontFamily: 'serif' | 'sans') {
 }
 
 export function PrintModal({ isOpen, onClose }: PrintModalProps) {
-  const { content, currentChapterFilename, currentSceneFilename } = useEditorStore();
+  const { content, currentChapterFilename, currentSceneFilename } =
+    useEditorStore();
   const { chapters, project } = useProjectStore();
   const [includeTitle, setIncludeTitle] = useState(true);
   const [fontSize, setFontSize] = useState(12);
-  const [fontFamily, setFontFamily] = useState<'serif' | 'sans'>('serif');
+  const [fontFamily, setFontFamily] = useState<"serif" | "sans">("serif");
 
   // Get the current title
   const getCurrentTitle = useCallback(() => {
-    if (!currentChapterFilename) return 'Untitled';
+    if (!currentChapterFilename) return "Untitled";
 
     const chapter = chapters.find((c) => c.filename === currentChapterFilename);
-    if (!chapter) return 'Untitled';
+    if (!chapter) return "Untitled";
 
     if (currentSceneFilename && chapter.scenes) {
-      const scene = chapter.scenes.find((s) => s.filename === currentSceneFilename);
-      return scene?.title || 'Untitled Scene';
+      const scene = chapter.scenes.find(
+        (s) => s.filename === currentSceneFilename,
+      );
+      return scene?.title || "Untitled Scene";
     }
 
-    return chapter.title || 'Untitled Chapter';
+    return chapter.title || "Untitled Chapter";
   }, [currentChapterFilename, currentSceneFilename, chapters]);
 
   const title = getCurrentTitle();
@@ -164,16 +167,16 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
     injectPrintStyles(fontSize, fontFamily);
 
     // Create or update print container
-    let printContainer = document.getElementById('print-container');
+    let printContainer = document.getElementById("print-container");
     if (!printContainer) {
-      printContainer = document.createElement('div');
-      printContainer.id = 'print-container';
+      printContainer = document.createElement("div");
+      printContainer.id = "print-container";
       document.body.appendChild(printContainer);
     }
 
     // Set print content
     printContainer.innerHTML = `
-      ${includeTitle ? `<h1>${title}</h1>` : ''}
+      ${includeTitle ? `<h1>${title}</h1>` : ""}
       <div class="content">${content}</div>
     `;
 
@@ -186,20 +189,20 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
       // @ts-expect-error - print() exists at runtime but not in types
       await webview.print();
     } catch (err) {
-      console.error('Tauri print failed:', err);
+      console.error("Tauri print failed:", err);
       // Fallback to window.print()
       try {
         window.print();
       } catch (printErr) {
-        console.error('window.print() also failed:', printErr);
+        console.error("window.print() also failed:", printErr);
       }
     }
   }, [fontSize, fontFamily, includeTitle, title, content, onClose]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
+    if (e.key === "Escape") {
       onClose();
-    } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+    } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
       handlePrint();
     }
   };
@@ -207,7 +210,7 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
   useEffect(() => {
     if (isOpen) {
       // Focus the modal for keyboard events
-      const modal = document.getElementById('print-modal');
+      const modal = document.getElementById("print-modal");
       modal?.focus();
     }
   }, [isOpen]);
@@ -236,7 +239,12 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
             onClick={onClose}
             className="text-neutral-400 hover:text-neutral-200 transition-colors"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -290,7 +298,7 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-neutral-200 truncate">{title}</p>
                     <p className="text-xs text-neutral-500">
-                      {currentSceneFilename ? 'Scene' : 'Chapter'}
+                      {currentSceneFilename ? "Scene" : "Chapter"}
                       {project?.config?.name && ` from ${project.config.name}`}
                     </p>
                   </div>
@@ -306,7 +314,9 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
                     onChange={(e) => setIncludeTitle(e.target.checked)}
                     className="rounded bg-neutral-700 border-neutral-600 text-blue-500 focus:ring-blue-500"
                   />
-                  <span className="text-sm text-neutral-300">Include title in print</span>
+                  <span className="text-sm text-neutral-300">
+                    Include title in print
+                  </span>
                 </label>
               </div>
 
@@ -317,24 +327,24 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
                 </label>
                 <div className="flex gap-2">
                   <button
-                    onClick={() => setFontFamily('serif')}
+                    onClick={() => setFontFamily("serif")}
                     className={`flex-1 px-3 py-2 text-sm rounded-lg border transition-colors ${
-                      fontFamily === 'serif'
-                        ? 'border-blue-500 bg-blue-500/10 text-blue-400'
-                        : 'border-neutral-600 hover:border-neutral-500 text-neutral-300'
+                      fontFamily === "serif"
+                        ? "border-blue-500 bg-blue-500/10 text-blue-400"
+                        : "border-neutral-600 hover:border-neutral-500 text-neutral-300"
                     }`}
-                    style={{ fontFamily: 'Georgia, serif' }}
+                    style={{ fontFamily: "Georgia, serif" }}
                   >
                     Serif
                   </button>
                   <button
-                    onClick={() => setFontFamily('sans')}
+                    onClick={() => setFontFamily("sans")}
                     className={`flex-1 px-3 py-2 text-sm rounded-lg border transition-colors ${
-                      fontFamily === 'sans'
-                        ? 'border-blue-500 bg-blue-500/10 text-blue-400'
-                        : 'border-neutral-600 hover:border-neutral-500 text-neutral-300'
+                      fontFamily === "sans"
+                        ? "border-blue-500 bg-blue-500/10 text-blue-400"
+                        : "border-neutral-600 hover:border-neutral-500 text-neutral-300"
                     }`}
-                    style={{ fontFamily: 'system-ui, sans-serif' }}
+                    style={{ fontFamily: "system-ui, sans-serif" }}
                   >
                     Sans-serif
                   </button>
@@ -394,7 +404,6 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
             </button>
           </div>
         )}
-
       </div>
     </div>
   );

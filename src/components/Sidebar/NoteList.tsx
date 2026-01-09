@@ -1,12 +1,13 @@
-import { useEffect } from 'react';
-import { useNotesStore } from '../../stores/notesStore';
-import { useProjectStore } from '../../stores/projectStore';
-import { useViewStore } from '../../stores/viewStore';
+import { useEffect } from "react";
+import { useNotesStore } from "../../stores/notesStore";
+import { useProjectStore } from "../../stores/projectStore";
+import { useViewStore } from "../../stores/viewStore";
 
 export function NoteList() {
   const { project } = useProjectStore();
   const { notes, loadNotes, deleteNote } = useNotesStore();
-  const { currentView, selectedItemId, showNote, showNewNote, showEditor } = useViewStore();
+  const { currentView, selectedItemId, showNote, showNewNote, showEditor } =
+    useViewStore();
 
   useEffect(() => {
     if (project) {
@@ -15,7 +16,7 @@ export function NoteList() {
   }, [project]);
 
   const handleSelect = (id: string) => {
-    if (currentView === 'note' && selectedItemId === id) {
+    if (currentView === "note" && selectedItemId === id) {
       showEditor();
     } else {
       showNote(id);
@@ -25,7 +26,7 @@ export function NoteList() {
   const handleDelete = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
     if (!project) return;
-    if (confirm('Delete this note?')) {
+    if (confirm("Delete this note?")) {
       await deleteNote(project.path, id);
       if (selectedItemId === id) {
         showEditor();
@@ -42,7 +43,7 @@ export function NoteList() {
       acc[note.category].push(note);
       return acc;
     },
-    {} as Record<string, typeof notes>
+    {} as Record<string, typeof notes>,
   );
 
   const categoryOrder = Object.keys(notesByCategory).sort();
@@ -73,9 +74,9 @@ export function NoteList() {
             <div
               key={note.id}
               className={`group flex items-center gap-2 px-3 py-1.5 text-sm transition-colors cursor-pointer ${
-                currentView === 'note' && selectedItemId === note.id
-                  ? 'bg-blue-600 text-white'
-                  : 'text-neutral-300 hover:bg-neutral-700/50'
+                currentView === "note" && selectedItemId === note.id
+                  ? "bg-blue-600 text-white"
+                  : "text-neutral-300 hover:bg-neutral-700/50"
               }`}
               onClick={() => handleSelect(note.id)}
             >
@@ -96,14 +97,24 @@ export function NoteList() {
               <button
                 onClick={(e) => handleDelete(e, note.id)}
                 className={`p-1 transition-all ${
-                  currentView === 'note' && selectedItemId === note.id
-                    ? 'opacity-70 hover:opacity-100'
-                    : 'opacity-0 group-hover:opacity-100 text-neutral-500 hover:text-red-400'
+                  currentView === "note" && selectedItemId === note.id
+                    ? "opacity-70 hover:opacity-100"
+                    : "opacity-0 group-hover:opacity-100 text-neutral-500 hover:text-red-400"
                 }`}
                 title="Delete"
               >
-                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                <svg
+                  className="w-3 h-3"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
                 </svg>
               </button>
             </div>
@@ -114,9 +125,9 @@ export function NoteList() {
       <button
         onClick={showNewNote}
         className={`w-full text-left px-3 py-1.5 text-sm transition-colors ${
-          currentView === 'new-note'
-            ? 'bg-blue-600 text-white'
-            : 'text-neutral-500 hover:text-neutral-300'
+          currentView === "new-note"
+            ? "bg-blue-600 text-white"
+            : "text-neutral-500 hover:text-neutral-300"
         }`}
       >
         + Add note

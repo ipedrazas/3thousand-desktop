@@ -33,7 +33,10 @@ fn ensure_db(project_path: &str) -> Result<Connection, String> {
 // ============ Plot Thread CRUD ============
 
 #[tauri::command]
-pub fn create_plot_thread(project_path: String, input: CreatePlotThreadInput) -> Result<PlotThread, String> {
+pub fn create_plot_thread(
+    project_path: String,
+    input: CreatePlotThreadInput,
+) -> Result<PlotThread, String> {
     let conn = ensure_db(&project_path)?;
     let id = generate_id();
     let created_at = now_timestamp();
@@ -115,7 +118,10 @@ pub fn update_plot_thread(
     }
 
     params.push(Box::new(id.clone()));
-    let sql = format!("UPDATE plot_threads SET {} WHERE id = ?", updates.join(", "));
+    let sql = format!(
+        "UPDATE plot_threads SET {} WHERE id = ?",
+        updates.join(", ")
+    );
 
     let params_refs: Vec<&dyn rusqlite::ToSql> = params.iter().map(|p| p.as_ref()).collect();
     conn.execute(&sql, params_refs.as_slice())
@@ -165,7 +171,10 @@ pub fn remove_plot_thread_from_chapter(
 }
 
 #[tauri::command]
-pub fn get_chapter_plot_threads(project_path: String, chapter_filename: String) -> Result<Vec<String>, String> {
+pub fn get_chapter_plot_threads(
+    project_path: String,
+    chapter_filename: String,
+) -> Result<Vec<String>, String> {
     let conn = ensure_db(&project_path)?;
 
     let mut stmt = conn
@@ -182,7 +191,10 @@ pub fn get_chapter_plot_threads(project_path: String, chapter_filename: String) 
 }
 
 #[tauri::command]
-pub fn get_plot_thread_chapters(project_path: String, plot_thread_id: String) -> Result<Vec<String>, String> {
+pub fn get_plot_thread_chapters(
+    project_path: String,
+    plot_thread_id: String,
+) -> Result<Vec<String>, String> {
     let conn = ensure_db(&project_path)?;
 
     let mut stmt = conn

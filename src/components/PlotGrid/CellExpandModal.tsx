@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { useProjectStore } from '../../stores/projectStore';
-import { usePlotGridStore } from '../../stores/plotGridStore';
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useProjectStore } from "../../stores/projectStore";
+import { usePlotGridStore } from "../../stores/plotGridStore";
 
 interface CellExpandModalProps {
   cellKey: string;
@@ -12,7 +12,7 @@ export function CellExpandModal({ cellKey, onClose }: CellExpandModalProps) {
   const { getCellContent, updateCell, columns, rows } = usePlotGridStore();
 
   // Parse cell key
-  const [rowId, columnId] = cellKey.split('-');
+  const [rowId, columnId] = cellKey.split("-");
   const content = getCellContent(rowId, columnId);
 
   const [localContent, setLocalContent] = useState(content);
@@ -41,7 +41,7 @@ export function CellExpandModal({ cellKey, onClose }: CellExpandModalProps) {
       try {
         await updateCell(project.path, rowId, columnId, localContent);
       } catch (err) {
-        console.error('Failed to save cell:', err);
+        console.error("Failed to save cell:", err);
       } finally {
         setIsSaving(false);
       }
@@ -50,9 +50,9 @@ export function CellExpandModal({ cellKey, onClose }: CellExpandModalProps) {
   }, [project, rowId, columnId, localContent, content, updateCell, onClose]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
+    if (e.key === "Escape") {
       onClose();
-    } else if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+    } else if ((e.metaKey || e.ctrlKey) && e.key === "s") {
       e.preventDefault();
       handleSave();
     }
@@ -73,14 +73,16 @@ export function CellExpandModal({ cellKey, onClose }: CellExpandModalProps) {
                   className="w-3 h-3 rounded-full"
                   style={{ backgroundColor: column.color }}
                 />
-                <span className="text-lg font-medium text-neutral-100">{column.name}</span>
+                <span className="text-lg font-medium text-neutral-100">
+                  {column.name}
+                </span>
               </>
             )}
             {row && (
               <span className="text-sm text-neutral-400">
-                {row.row_type === 'chapter'
+                {row.row_type === "chapter"
                   ? `Chapter: ${row.chapter_filename}`
-                  : row.row_type === 'scene'
+                  : row.row_type === "scene"
                     ? `Scene: ${row.chapter_filename} › ${row.scene_filename}`
                     : row.label}
               </span>
@@ -90,7 +92,12 @@ export function CellExpandModal({ cellKey, onClose }: CellExpandModalProps) {
             onClick={onClose}
             className="p-1 text-neutral-400 hover:text-neutral-200 transition-colors"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -115,8 +122,11 @@ export function CellExpandModal({ cellKey, onClose }: CellExpandModalProps) {
         {/* Footer */}
         <div className="flex items-center justify-between p-4 border-t border-neutral-700 flex-shrink-0">
           <div className="text-xs text-neutral-500">
-            Press <kbd className="px-1.5 py-0.5 bg-neutral-700 rounded">Cmd+S</kbd> to save,{' '}
-            <kbd className="px-1.5 py-0.5 bg-neutral-700 rounded">Esc</kbd> to cancel
+            Press{" "}
+            <kbd className="px-1.5 py-0.5 bg-neutral-700 rounded">Cmd+S</kbd> to
+            save,{" "}
+            <kbd className="px-1.5 py-0.5 bg-neutral-700 rounded">Esc</kbd> to
+            cancel
           </div>
           <div className="flex gap-2">
             <button
@@ -130,7 +140,7 @@ export function CellExpandModal({ cellKey, onClose }: CellExpandModalProps) {
               disabled={isSaving}
               className="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-500 disabled:bg-neutral-700 text-white rounded transition-colors"
             >
-              {isSaving ? 'Saving...' : 'Save'}
+              {isSaving ? "Saving..." : "Save"}
             </button>
           </div>
         </div>

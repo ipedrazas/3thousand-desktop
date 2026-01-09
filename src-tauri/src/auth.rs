@@ -42,8 +42,8 @@ struct RefreshRequest {
 }
 
 fn get_auth_file_path() -> Result<PathBuf, String> {
-    let data_dir = dirs::data_dir()
-        .ok_or_else(|| "Could not find app data directory".to_string())?;
+    let data_dir =
+        dirs::data_dir().ok_or_else(|| "Could not find app data directory".to_string())?;
 
     let app_dir = data_dir.join("uk.alacasa.gitea.3thousand-desktop");
 
@@ -60,8 +60,7 @@ fn save_auth(auth: &StoredAuth) -> Result<(), String> {
     let path = get_auth_file_path()?;
     let json = serde_json::to_string_pretty(auth)
         .map_err(|e| format!("Failed to serialize auth: {}", e))?;
-    fs::write(&path, json)
-        .map_err(|e| format!("Failed to write auth file: {}", e))?;
+    fs::write(&path, json).map_err(|e| format!("Failed to write auth file: {}", e))?;
     Ok(())
 }
 
@@ -71,18 +70,16 @@ fn load_auth() -> Result<Option<StoredAuth>, String> {
         return Ok(None);
     }
 
-    let json = fs::read_to_string(&path)
-        .map_err(|e| format!("Failed to read auth file: {}", e))?;
-    let auth: StoredAuth = serde_json::from_str(&json)
-        .map_err(|e| format!("Failed to parse auth file: {}", e))?;
+    let json = fs::read_to_string(&path).map_err(|e| format!("Failed to read auth file: {}", e))?;
+    let auth: StoredAuth =
+        serde_json::from_str(&json).map_err(|e| format!("Failed to parse auth file: {}", e))?;
     Ok(Some(auth))
 }
 
 fn clear_auth() -> Result<(), String> {
     let path = get_auth_file_path()?;
     if path.exists() {
-        fs::remove_file(&path)
-            .map_err(|e| format!("Failed to remove auth file: {}", e))?;
+        fs::remove_file(&path).map_err(|e| format!("Failed to remove auth file: {}", e))?;
     }
     Ok(())
 }
@@ -130,8 +127,7 @@ pub async fn login(email: String, password: String) -> Result<StoredAuth, String
 
 #[tauri::command]
 pub async fn refresh_token() -> Result<StoredAuth, String> {
-    let current_auth = load_auth()?
-        .ok_or_else(|| "No stored authentication found".to_string())?;
+    let current_auth = load_auth()?.ok_or_else(|| "No stored authentication found".to_string())?;
 
     let client = reqwest::Client::new();
 

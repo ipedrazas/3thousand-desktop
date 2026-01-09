@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from "react";
 
 interface AccordionFieldProps {
   id: string;
@@ -38,7 +38,7 @@ export function AccordionField({
     if (isOpen && textareaRef.current) {
       textareaRef.current.focus();
       // Auto-resize
-      textareaRef.current.style.height = 'auto';
+      textareaRef.current.style.height = "auto";
       textareaRef.current.style.height = `${Math.max(200, textareaRef.current.scrollHeight)}px`;
     }
   }, [isOpen]);
@@ -46,7 +46,7 @@ export function AccordionField({
   // Auto-resize on content change
   useEffect(() => {
     if (isOpen && textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
+      textareaRef.current.style.height = "auto";
       textareaRef.current.style.height = `${Math.max(200, textareaRef.current.scrollHeight)}px`;
     }
   }, [localValue, isOpen]);
@@ -71,7 +71,7 @@ export function AccordionField({
         type="button"
         onClick={() => onToggle(id)}
         className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
-          isOpen ? 'bg-neutral-800/50' : 'hover:bg-neutral-800/30'
+          isOpen ? "bg-neutral-800/50" : "hover:bg-neutral-800/30"
         }`}
       >
         {/* Icon */}
@@ -80,7 +80,9 @@ export function AccordionField({
         {/* Label and subtitle */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <span className={`text-sm font-medium ${isOpen ? 'text-neutral-100' : 'text-neutral-300'}`}>
+            <span
+              className={`text-sm font-medium ${isOpen ? "text-neutral-100" : "text-neutral-300"}`}
+            >
               {label}
             </span>
             {hasContent && !isOpen && (
@@ -88,22 +90,31 @@ export function AccordionField({
             )}
           </div>
           {subtitle && !isOpen && (
-            <p className="text-xs text-neutral-500 truncate mt-0.5">{subtitle}</p>
+            <p className="text-xs text-neutral-500 truncate mt-0.5">
+              {subtitle}
+            </p>
           )}
           {/* Preview of content when collapsed */}
           {!isOpen && hasContent && (
-            <p className="text-xs text-neutral-400 truncate mt-0.5 italic">{value}</p>
+            <p className="text-xs text-neutral-400 truncate mt-0.5 italic">
+              {value}
+            </p>
           )}
         </div>
 
         {/* Chevron */}
         <svg
-          className={`w-4 h-4 text-neutral-500 transition-transform flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`}
+          className={`w-4 h-4 text-neutral-500 transition-transform flex-shrink-0 ${isOpen ? "rotate-180" : ""}`}
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
         >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M19 9l-7 7-7-7"
+          />
         </svg>
       </button>
 

@@ -1,29 +1,74 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
-import { appDataDir } from '@tauri-apps/api/path';
-import { useEditorStore } from '../../stores/editorStore';
-import { useProjectStore } from '../../stores/projectStore';
-import { useStatsStore } from '../../stores/statsStore';
-import { useSettingsStore } from '../../stores/settingsStore';
-import { useVersionsStore } from '../../stores/versionsStore';
-import { useAuthStore } from '../../stores/authStore';
-import { useSyncStore, formatLastSynced } from '../../stores/syncStore';
-import { useWikilinksStore, Backlink } from '../../stores/wikilinksStore';
-import { useViewStore } from '../../stores/viewStore';
-import { toHTML } from '../../lib/markdown';
-import { ResizeHandle } from '../ResizeHandle';
-import { ContributionsGrid } from './ContributionsGrid';
+import { useState, useEffect, useRef, useMemo } from "react";
+import { appDataDir } from "@tauri-apps/api/path";
+import { useEditorStore } from "../../stores/editorStore";
+import { useProjectStore } from "../../stores/projectStore";
+import { useStatsStore } from "../../stores/statsStore";
+import { useSettingsStore } from "../../stores/settingsStore";
+import { useVersionsStore } from "../../stores/versionsStore";
+import { useAuthStore } from "../../stores/authStore";
+import { useSyncStore, formatLastSynced } from "../../stores/syncStore";
+import { useWikilinksStore, Backlink } from "../../stores/wikilinksStore";
+import { useViewStore } from "../../stores/viewStore";
+import { toHTML } from "../../lib/markdown";
+import { ResizeHandle } from "../ResizeHandle";
+import { ContributionsGrid } from "./ContributionsGrid";
 
 export function StatsPanel() {
-  const { statsPanelCollapsed, toggleStatsPanel, statsPanelWidth, setStatsPanelWidth, timerDuration, setTimerDuration, dailyWordGoal, contributionsGridMode, statsScope } = useSettingsStore();
-  const { wordCount, charCount, charCountNoSpaces, typewriterMode, toggleTypewriterMode, toggleFocusMode, currentChapterFilename, currentSceneFilename, setContent } = useEditorStore();
+  const {
+    statsPanelCollapsed,
+    toggleStatsPanel,
+    statsPanelWidth,
+    setStatsPanelWidth,
+    timerDuration,
+    setTimerDuration,
+    dailyWordGoal,
+    contributionsGridMode,
+    statsScope,
+  } = useSettingsStore();
+  const {
+    wordCount,
+    charCount,
+    charCountNoSpaces,
+    typewriterMode,
+    toggleTypewriterMode,
+    toggleFocusMode,
+    currentChapterFilename,
+    currentSceneFilename,
+    setContent,
+  } = useEditorStore();
   const { project, chapters, refreshChapters } = useProjectStore();
-  const { todayStats, statsHistory, loadTodayStats, loadStatsRange, loadGlobalStatsRange, addWords, setDailyGoal } = useStatsStore();
-  const { versions, isLoading: versionsLoading, loadVersions, createVersion, restoreVersion, deleteVersion, clearVersions } = useVersionsStore();
+  const {
+    todayStats,
+    statsHistory,
+    loadTodayStats,
+    loadStatsRange,
+    loadGlobalStatsRange,
+    addWords,
+    setDailyGoal,
+  } = useStatsStore();
+  const {
+    versions,
+    isLoading: versionsLoading,
+    loadVersions,
+    createVersion,
+    restoreVersion,
+    deleteVersion,
+    clearVersions,
+  } = useVersionsStore();
   const { isLoggedIn } = useAuthStore();
-  const { isSyncing, lastSyncedAt, syncError, chapterSyncStatus, pullStories, clearError } = useSyncStore();
+  const {
+    isSyncing,
+    lastSyncedAt,
+    syncError,
+    chapterSyncStatus,
+    pullStories,
+    clearError,
+  } = useSyncStore();
 
   // Timer state (stored as total seconds to avoid race conditions)
-  const [timerTotalSeconds, setTimerTotalSeconds] = useState(timerDuration * 60);
+  const [timerTotalSeconds, setTimerTotalSeconds] = useState(
+    timerDuration * 60,
+  );
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   const prevTimerDurationRef = useRef(timerDuration);
 
@@ -33,19 +78,21 @@ export function StatsPanel() {
 
   // Goal editing
   const [isEditingGoal, setIsEditingGoal] = useState(false);
-  const [goalInput, setGoalInput] = useState('');
+  const [goalInput, setGoalInput] = useState("");
 
   // Timer default duration editing (in settings header)
   const [isEditingTimer, setIsEditingTimer] = useState(false);
-  const [timerInput, setTimerInput] = useState('');
+  const [timerInput, setTimerInput] = useState("");
 
   // Current timer value editing (double-click on display)
   const [isEditingCurrentTimer, setIsEditingCurrentTimer] = useState(false);
-  const [currentTimerInput, setCurrentTimerInput] = useState('');
+  const [currentTimerInput, setCurrentTimerInput] = useState("");
 
   // Versions state
   const [isSavingVersion, setIsSavingVersion] = useState(false);
-  const [expandedVersionId, setExpandedVersionId] = useState<string | null>(null);
+  const [expandedVersionId, setExpandedVersionId] = useState<string | null>(
+    null,
+  );
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   // Linked notes (backlinks) state
@@ -90,7 +137,7 @@ export function StatsPanel() {
   // Load stats history for contributions grid
   useEffect(() => {
     const loadStats = async () => {
-      if (statsScope === 'global') {
+      if (statsScope === "global") {
         // Load global stats across all projects
         const dataDir = await appDataDir();
         await loadGlobalStatsRange(dataDir, 365);
@@ -122,19 +169,32 @@ export function StatsPanel() {
       try {
         let backlinks: Backlink[];
         if (currentSceneFilename) {
-          backlinks = await getSceneBacklinks(project.path, currentChapterFilename, currentSceneFilename);
+          backlinks = await getSceneBacklinks(
+            project.path,
+            currentChapterFilename,
+            currentSceneFilename,
+          );
         } else {
-          backlinks = await getChapterBacklinks(project.path, currentChapterFilename);
+          backlinks = await getChapterBacklinks(
+            project.path,
+            currentChapterFilename,
+          );
         }
         setLinkedNotes(backlinks);
       } catch (err) {
-        console.error('Failed to load backlinks:', err);
+        console.error("Failed to load backlinks:", err);
         setLinkedNotes([]);
       }
     };
 
     loadBacklinks();
-  }, [project, currentChapterFilename, currentSceneFilename, getChapterBacklinks, getSceneBacklinks]);
+  }, [
+    project,
+    currentChapterFilename,
+    currentSceneFilename,
+    getChapterBacklinks,
+    getSceneBacklinks,
+  ]);
 
   // Reset session tracking when chapter/scene changes
   useEffect(() => {
@@ -198,7 +258,7 @@ export function StatsPanel() {
   }, [timerDuration, isTimerRunning]);
 
   const formatTime = (mins: number, secs: number) => {
-    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
   };
 
   const progressPercent = Math.min((todayWords / dailyGoal) * 100, 100);
@@ -217,9 +277,9 @@ export function StatsPanel() {
   };
 
   const handleGoalKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       handleGoalSave();
-    } else if (e.key === 'Escape') {
+    } else if (e.key === "Escape") {
       setIsEditingGoal(false);
     }
   };
@@ -241,9 +301,9 @@ export function StatsPanel() {
   };
 
   const handleTimerKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       handleTimerSave();
-    } else if (e.key === 'Escape') {
+    } else if (e.key === "Escape") {
       setIsEditingTimer(false);
     }
   };
@@ -264,9 +324,9 @@ export function StatsPanel() {
   };
 
   const handleCurrentTimerKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       handleCurrentTimerSave();
-    } else if (e.key === 'Escape') {
+    } else if (e.key === "Escape") {
       setIsEditingCurrentTimer(false);
     }
   };
@@ -276,9 +336,13 @@ export function StatsPanel() {
     if (!project || !currentChapterFilename) return;
     setIsSavingVersion(true);
     try {
-      await createVersion(project.path, currentChapterFilename, currentSceneFilename);
+      await createVersion(
+        project.path,
+        currentChapterFilename,
+        currentSceneFilename,
+      );
     } catch (err) {
-      console.error('Failed to save version:', err);
+      console.error("Failed to save version:", err);
     } finally {
       setIsSavingVersion(false);
     }
@@ -287,30 +351,40 @@ export function StatsPanel() {
   const handleRestoreVersion = async (versionId: string) => {
     if (!project || !currentChapterFilename) return;
     try {
-      const content = await restoreVersion(project.path, currentChapterFilename, currentSceneFilename, versionId);
+      const content = await restoreVersion(
+        project.path,
+        currentChapterFilename,
+        currentSceneFilename,
+        versionId,
+      );
       // Update editor content
       const html = await toHTML(content);
       setContent(html);
       setExpandedVersionId(null);
     } catch (err) {
-      console.error('Failed to restore version:', err);
+      console.error("Failed to restore version:", err);
     }
   };
 
   const handleDeleteVersion = async (versionId: string) => {
     if (!project || !currentChapterFilename) return;
     try {
-      await deleteVersion(project.path, currentChapterFilename, currentSceneFilename, versionId);
+      await deleteVersion(
+        project.path,
+        currentChapterFilename,
+        currentSceneFilename,
+        versionId,
+      );
       setDeleteConfirmId(null);
       setExpandedVersionId(null);
     } catch (err) {
-      console.error('Failed to delete version:', err);
+      console.error("Failed to delete version:", err);
     }
   };
 
   const formatRelativeTime = (timestamp: number) => {
     const seconds = Math.floor(Date.now() / 1000) - timestamp;
-    if (seconds < 60) return 'just now';
+    if (seconds < 60) return "just now";
     const minutes = Math.floor(seconds / 60);
     if (minutes < 60) return `${minutes}m ago`;
     const hours = Math.floor(minutes / 60);
@@ -329,7 +403,7 @@ export function StatsPanel() {
       // Refresh chapters list after sync
       await refreshChapters();
     } catch (err) {
-      console.error('Sync failed:', err);
+      console.error("Sync failed:", err);
     }
   };
 
@@ -342,27 +416,45 @@ export function StatsPanel() {
           className="p-2 text-neutral-400 hover:text-neutral-200 transition-colors"
           title="Expand panel"
         >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+          <svg
+            className="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M11 19l-7-7 7-7m8 14l-7-7 7-7"
+            />
           </svg>
         </button>
 
         {/* Compact stats */}
         <div className="mt-4 flex flex-col items-center gap-3">
-          <div className="text-xs text-neutral-500 writing-mode-vertical" title={`Daily: ${todayWords}/${dailyGoal}`}>
+          <div
+            className="text-xs text-neutral-500 writing-mode-vertical"
+            title={`Daily: ${todayWords}/${dailyGoal}`}
+          >
             <div
               className="w-1.5 h-16 bg-neutral-700 rounded-full overflow-hidden"
               title={`${Math.round(progressPercent)}% of daily goal`}
             >
               <div
                 className={`w-full transition-all duration-300 ${
-                  progressPercent >= 100 ? 'bg-green-500' : 'bg-blue-500'
+                  progressPercent >= 100 ? "bg-green-500" : "bg-blue-500"
                 }`}
                 style={{ height: `${progressPercent}%` }}
               />
             </div>
           </div>
-          <span className="text-xs text-neutral-500 font-mono" title="Chapter words">{wordCount}</span>
+          <span
+            className="text-xs text-neutral-500 font-mono"
+            title="Chapter words"
+          >
+            {wordCount}
+          </span>
         </div>
       </aside>
     );
@@ -374,7 +466,11 @@ export function StatsPanel() {
       className="relative bg-neutral-800 border-l border-neutral-700 flex flex-col p-4 gap-6 shrink-0"
       style={{ width: statsPanelWidth }}
     >
-      <ResizeHandle side="left" currentWidth={statsPanelWidth} onResize={setStatsPanelWidth} />
+      <ResizeHandle
+        side="left"
+        currentWidth={statsPanelWidth}
+        onResize={setStatsPanelWidth}
+      />
       {/* Collapse button */}
       <div className="flex justify-end -mt-1 -mr-1">
         <button
@@ -382,8 +478,18 @@ export function StatsPanel() {
           className="p-1 text-neutral-500 hover:text-neutral-300 transition-colors"
           title="Collapse panel"
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+          <svg
+            className="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M13 5l7 7-7 7M5 5l7 7-7 7"
+            />
           </svg>
         </button>
       </div>
@@ -421,7 +527,7 @@ export function StatsPanel() {
           <div className="h-2 bg-neutral-700 rounded-full overflow-hidden">
             <div
               className={`h-full transition-all duration-300 ${
-                progressPercent >= 100 ? 'bg-green-500' : 'bg-blue-500'
+                progressPercent >= 100 ? "bg-green-500" : "bg-blue-500"
               }`}
               style={{ width: `${progressPercent}%` }}
             />
@@ -436,7 +542,9 @@ export function StatsPanel() {
         {/* Current chapter word count */}
         <div className="flex justify-between text-sm mb-2">
           <span className="text-neutral-400">Chapter</span>
-          <span className="text-neutral-200">{wordCount.toLocaleString()} words</span>
+          <span className="text-neutral-200">
+            {wordCount.toLocaleString()} words
+          </span>
         </div>
 
         {/* Character counts */}
@@ -446,19 +554,27 @@ export function StatsPanel() {
         </div>
         <div className="flex justify-between text-sm mb-2">
           <span className="text-neutral-400">Chars (no spaces)</span>
-          <span className="text-neutral-200">{charCountNoSpaces.toLocaleString()}</span>
+          <span className="text-neutral-200">
+            {charCountNoSpaces.toLocaleString()}
+          </span>
         </div>
 
         {/* Total */}
         <div className="flex justify-between text-sm">
           <span className="text-neutral-400">Total</span>
-          <span className="text-neutral-200">{totalWords.toLocaleString()} words</span>
+          <span className="text-neutral-200">
+            {totalWords.toLocaleString()} words
+          </span>
         </div>
       </div>
 
       {/* Writing Activity Grid */}
-      {contributionsGridMode !== 'hidden' && (
-        <ContributionsGrid statsHistory={statsHistory} dailyGoal={dailyGoal} gridMode={contributionsGridMode} />
+      {contributionsGridMode !== "hidden" && (
+        <ContributionsGrid
+          statsHistory={statsHistory}
+          dailyGoal={dailyGoal}
+          gridMode={contributionsGridMode}
+        />
       )}
 
       {/* Timer */}
@@ -521,11 +637,19 @@ export function StatsPanel() {
           >
             {isTimerRunning ? (
               <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
+                <path
+                  fillRule="evenodd"
+                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z"
+                  clipRule="evenodd"
+                />
               </svg>
             ) : (
               <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" />
+                <path
+                  fillRule="evenodd"
+                  d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"
+                  clipRule="evenodd"
+                />
               </svg>
             )}
           </button>
@@ -537,8 +661,18 @@ export function StatsPanel() {
             className="p-2 text-neutral-500 hover:text-neutral-300 transition-colors"
             title="Reset timer"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
             </svg>
           </button>
         </div>
@@ -564,8 +698,18 @@ export function StatsPanel() {
             className="w-full mt-2 px-3 py-2 text-sm bg-neutral-700 hover:bg-neutral-600 text-neutral-200 rounded-lg transition-colors flex items-center justify-center gap-2"
             title="Enter distraction-free mode (Esc to exit)"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"
+              />
             </svg>
             Focus Mode
           </button>
@@ -585,7 +729,7 @@ export function StatsPanel() {
               className="text-xs text-blue-400 hover:text-blue-300 disabled:text-neutral-500 transition-colors"
               title="Save current state as a version"
             >
-              {isSavingVersion ? 'Saving...' : '+ Save'}
+              {isSavingVersion ? "Saving..." : "+ Save"}
             </button>
           </div>
 
@@ -598,26 +742,38 @@ export function StatsPanel() {
               {versions.map((version) => (
                 <div key={version.id}>
                   <button
-                    onClick={() => setExpandedVersionId(expandedVersionId === version.id ? null : version.id)}
+                    onClick={() =>
+                      setExpandedVersionId(
+                        expandedVersionId === version.id ? null : version.id,
+                      )
+                    }
                     className={`w-full text-left px-2 py-1.5 rounded text-xs transition-colors ${
                       expandedVersionId === version.id
-                        ? 'bg-neutral-700 text-neutral-100'
-                        : 'text-neutral-400 hover:bg-neutral-700/50 hover:text-neutral-300'
+                        ? "bg-neutral-700 text-neutral-100"
+                        : "text-neutral-400 hover:bg-neutral-700/50 hover:text-neutral-300"
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-medium">v{version.version_number}</span>
-                      <span className="text-neutral-500">{formatRelativeTime(version.created_at)}</span>
+                      <span className="font-medium">
+                        v{version.version_number}
+                      </span>
+                      <span className="text-neutral-500">
+                        {formatRelativeTime(version.created_at)}
+                      </span>
                     </div>
                     {version.label && (
-                      <div className="text-neutral-500 truncate mt-0.5">{version.label}</div>
+                      <div className="text-neutral-500 truncate mt-0.5">
+                        {version.label}
+                      </div>
                     )}
                   </button>
 
                   {/* Expanded version actions */}
                   {expandedVersionId === version.id && (
                     <div className="px-2 py-2 bg-neutral-700/50 rounded-b flex items-center gap-2">
-                      <span className="text-xs text-neutral-500">{version.word_count} words</span>
+                      <span className="text-xs text-neutral-500">
+                        {version.word_count} words
+                      </span>
                       <div className="flex-1" />
                       {deleteConfirmId === version.id ? (
                         <>
@@ -675,8 +831,18 @@ export function StatsPanel() {
                 className="flex items-center gap-2 text-xs text-neutral-400 hover:text-blue-400 transition-colors w-full text-left"
                 title={`Open note: ${link.noteTitle}`}
               >
-                <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                <svg
+                  className="w-3.5 h-3.5 flex-shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                  />
                 </svg>
                 <span className="truncate">{link.noteTitle}</span>
               </button>
@@ -702,25 +868,33 @@ export function StatsPanel() {
             {syncStatusCounts.synced > 0 && (
               <span className="flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-green-500" />
-                <span className="text-neutral-400">{syncStatusCounts.synced} synced</span>
+                <span className="text-neutral-400">
+                  {syncStatusCounts.synced} synced
+                </span>
               </span>
             )}
             {syncStatusCounts.modified > 0 && (
               <span className="flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-orange-500" />
-                <span className="text-neutral-400">{syncStatusCounts.modified} modified</span>
+                <span className="text-neutral-400">
+                  {syncStatusCounts.modified} modified
+                </span>
               </span>
             )}
             {syncStatusCounts.new > 0 && (
               <span className="flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-blue-500" />
-                <span className="text-neutral-400">{syncStatusCounts.new} new</span>
+                <span className="text-neutral-400">
+                  {syncStatusCounts.new} new
+                </span>
               </span>
             )}
             {syncStatusCounts.conflict > 0 && (
               <span className="flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-red-500" />
-                <span className="text-neutral-400">{syncStatusCounts.conflict} conflicts</span>
+                <span className="text-neutral-400">
+                  {syncStatusCounts.conflict} conflicts
+                </span>
               </span>
             )}
           </div>
@@ -733,8 +907,18 @@ export function StatsPanel() {
                 onClick={clearError}
                 className="ml-2 text-red-300 hover:text-red-200"
               >
-                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                <svg
+                  className="w-3 h-3"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
                 </svg>
               </button>
             </div>
@@ -748,16 +932,41 @@ export function StatsPanel() {
           >
             {isSyncing ? (
               <>
-                <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                <svg
+                  className="w-4 h-4 animate-spin"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  />
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  />
                 </svg>
                 Syncing...
               </>
             ) : (
               <>
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  />
                 </svg>
                 Sync Now
               </>

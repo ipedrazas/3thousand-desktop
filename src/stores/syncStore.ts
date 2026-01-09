@@ -1,19 +1,19 @@
-import { create } from 'zustand';
-import { invoke } from '@tauri-apps/api/core';
-import type { SyncStatus } from '../types';
+import { create } from "zustand";
+import { invoke } from "@tauri-apps/api/core";
+import type { SyncStatus } from "../types";
 
 export interface SyncMetadata {
   chapter_filename: string;
   remote_id: string | null;
   remote_version: number;
   last_synced_at: number | null;
-  sync_status: SyncStatus | 'new';
+  sync_status: SyncStatus | "new";
   content_hash: string | null;
 }
 
 export interface SyncResult {
   chapter_filename: string;
-  action: 'created' | 'updated' | 'conflict' | 'unchanged';
+  action: "created" | "updated" | "conflict" | "unchanged";
   remote_id: string | null;
 }
 
@@ -25,7 +25,10 @@ interface SyncState {
 
   // Actions
   pullStories: (projectPath: string) => Promise<SyncResult[]>;
-  pushChapter: (projectPath: string, chapterFilename: string) => Promise<SyncResult>;
+  pushChapter: (
+    projectPath: string,
+    chapterFilename: string,
+  ) => Promise<SyncResult>;
   loadSyncStatus: (projectPath: string) => Promise<void>;
   getSyncStatus: (chapterFilename: string) => SyncMetadata | undefined;
   clearError: () => void;
@@ -42,12 +45,12 @@ export const useSyncStore = create<SyncState>()((set, get) => ({
 
     try {
       // Get access token
-      const accessToken = await invoke<string | null>('get_access_token');
+      const accessToken = await invoke<string | null>("get_access_token");
       if (!accessToken) {
-        throw new Error('Not logged in');
+        throw new Error("Not logged in");
       }
 
-      const results = await invoke<SyncResult[]>('pull_stories', {
+      const results = await invoke<SyncResult[]>("pull_stories", {
         projectPath,
         accessToken,
       });
@@ -62,7 +65,7 @@ export const useSyncStore = create<SyncState>()((set, get) => ({
 
       return results;
     } catch (error) {
-      const errorMessage = typeof error === 'string' ? error : 'Failed to sync';
+      const errorMessage = typeof error === "string" ? error : "Failed to sync";
       set({
         isSyncing: false,
         syncError: errorMessage,
@@ -76,12 +79,12 @@ export const useSyncStore = create<SyncState>()((set, get) => ({
 
     try {
       // Get access token
-      const accessToken = await invoke<string | null>('get_access_token');
+      const accessToken = await invoke<string | null>("get_access_token");
       if (!accessToken) {
-        throw new Error('Not logged in');
+        throw new Error("Not logged in");
       }
 
-      const result = await invoke<SyncResult>('push_chapter', {
+      const result = await invoke<SyncResult>("push_chapter", {
         projectPath,
         chapterFilename,
         accessToken,
@@ -97,7 +100,8 @@ export const useSyncStore = create<SyncState>()((set, get) => ({
 
       return result;
     } catch (error) {
-      const errorMessage = typeof error === 'string' ? error : 'Failed to publish';
+      const errorMessage =
+        typeof error === "string" ? error : "Failed to publish";
       set({
         isSyncing: false,
         syncError: errorMessage,
@@ -108,7 +112,7 @@ export const useSyncStore = create<SyncState>()((set, get) => ({
 
   loadSyncStatus: async (projectPath: string) => {
     try {
-      const metadata = await invoke<SyncMetadata[]>('get_sync_status', {
+      const metadata = await invoke<SyncMetadata[]>("get_sync_status", {
         projectPath,
       });
 
@@ -119,7 +123,7 @@ export const useSyncStore = create<SyncState>()((set, get) => ({
 
       set({ chapterSyncStatus: statusMap });
     } catch (error) {
-      console.error('Failed to load sync status:', error);
+      console.error("Failed to load sync status:", error);
     }
   },
 
@@ -134,12 +138,12 @@ export const useSyncStore = create<SyncState>()((set, get) => ({
 
 // Helper to format last synced time
 export function formatLastSynced(timestamp: number | null): string {
-  if (!timestamp) return 'Never';
+  if (!timestamp) return "Never";
 
   const now = Date.now();
   const diff = now - timestamp;
 
-  if (diff < 60000) return 'Just now';
+  if (diff < 60000) return "Just now";
   if (diff < 3600000) return `${Math.floor(diff / 60000)} min ago`;
   if (diff < 86400000) return `${Math.floor(diff / 3600000)} hours ago`;
   return new Date(timestamp).toLocaleDateString();

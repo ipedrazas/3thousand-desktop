@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef } from "react";
 import {
   DndContext,
   closestCenter,
@@ -7,21 +7,21 @@ import {
   useSensor,
   useSensors,
   DragEndEvent,
-} from '@dnd-kit/core';
+} from "@dnd-kit/core";
 import {
   arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import { useProjectStore } from '../../stores/projectStore';
-import { useEditorStore } from '../../stores/editorStore';
-import { useViewStore } from '../../stores/viewStore';
-import { useSyncStore } from '../../stores/syncStore';
-import { SyncStatusBadge } from '../SyncStatusBadge';
-import type { Chapter, Scene } from '../../types';
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { useProjectStore } from "../../stores/projectStore";
+import { useEditorStore } from "../../stores/editorStore";
+import { useViewStore } from "../../stores/viewStore";
+import { useSyncStore } from "../../stores/syncStore";
+import { SyncStatusBadge } from "../SyncStatusBadge";
+import type { Chapter, Scene } from "../../types";
 
 // Drag handle icon component
 function DragHandle({ className }: { className?: string }) {
@@ -84,8 +84,8 @@ function SortableScene({
       onDoubleClick={onDoubleClick}
       className={`group/scene w-full text-left px-3 py-1 text-sm transition-colors flex items-center gap-2 cursor-pointer ${
         isSelected
-          ? 'bg-blue-600 text-white'
-          : 'text-neutral-400 hover:bg-neutral-700 hover:text-neutral-300'
+          ? "bg-blue-600 text-white"
+          : "text-neutral-400 hover:bg-neutral-700 hover:text-neutral-300"
       }`}
     >
       {/* Drag handle */}
@@ -98,8 +98,18 @@ function SortableScene({
         <DragHandle className="w-3 h-3" />
       </button>
 
-      <svg className="w-3 h-3 flex-shrink-0 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+      <svg
+        className="w-3 h-3 flex-shrink-0 opacity-50"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.5}
+          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+        />
       </svg>
 
       {isEditing ? (
@@ -127,8 +137,18 @@ function SortableScene({
         className="p-0.5 opacity-0 group-hover/scene:opacity-100 hover:bg-red-600/50 rounded transition-opacity"
         title="Delete scene"
       >
-        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+        <svg
+          className="w-3 h-3"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+          />
         </svg>
       </button>
     </div>
@@ -153,7 +173,7 @@ interface SortableChapterProps {
   onEditKeyDown: (e: React.KeyboardEvent) => void;
   children?: React.ReactNode;
   // Cloud sync props
-  syncStatus?: 'new' | 'synced' | 'modified' | 'conflict';
+  syncStatus?: "new" | "synced" | "modified" | "conflict";
   isPublishing?: boolean;
   onPublish?: () => void;
 }
@@ -198,8 +218,8 @@ function SortableChapter({
       <div
         className={`group w-full text-left px-3 py-1.5 text-sm transition-colors flex items-center gap-1 cursor-pointer ${
           isSelected
-            ? 'bg-blue-600 text-white'
-            : 'text-neutral-300 hover:bg-neutral-700'
+            ? "bg-blue-600 text-white"
+            : "text-neutral-300 hover:bg-neutral-700"
         }`}
       >
         {/* Drag handle */}
@@ -222,7 +242,7 @@ function SortableChapter({
             className="p-0.5 hover:bg-neutral-600 rounded"
           >
             <svg
-              className={`w-3 h-3 transition-transform ${isExpanded ? 'rotate-90' : ''}`}
+              className={`w-3 h-3 transition-transform ${isExpanded ? "rotate-90" : ""}`}
               fill="currentColor"
               viewBox="0 0 20 20"
             >
@@ -238,11 +258,26 @@ function SortableChapter({
         )}
 
         {/* Chapter icon */}
-        <svg className="w-4 h-4 flex-shrink-0 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg
+          className="w-4 h-4 flex-shrink-0 opacity-50"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
           {chapter.has_scenes ? (
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={1.5}
+              d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
+            />
           ) : (
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={1.5}
+              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+            />
           )}
         </svg>
 
@@ -275,7 +310,7 @@ function SortableChapter({
         {syncStatus && <SyncStatusBadge status={syncStatus} />}
 
         {/* Publish button for new/modified chapters */}
-        {onPublish && (syncStatus === 'new' || syncStatus === 'modified') && (
+        {onPublish && (syncStatus === "new" || syncStatus === "modified") && (
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -284,19 +319,46 @@ function SortableChapter({
             disabled={isPublishing}
             className={`p-0.5 rounded transition-opacity ${
               isPublishing
-                ? 'opacity-50 cursor-not-allowed'
-                : 'opacity-0 group-hover:opacity-100 hover:bg-blue-600/50'
+                ? "opacity-50 cursor-not-allowed"
+                : "opacity-0 group-hover:opacity-100 hover:bg-blue-600/50"
             }`}
-            title={syncStatus === 'new' ? 'Publish to 3thousand.org' : 'Sync changes'}
+            title={
+              syncStatus === "new" ? "Publish to 3thousand.org" : "Sync changes"
+            }
           >
             {isPublishing ? (
-              <svg className="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+              <svg
+                className="w-3 h-3 animate-spin"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                />
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                />
               </svg>
             ) : (
-              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              <svg
+                className="w-3 h-3"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                />
               </svg>
             )}
           </button>
@@ -311,8 +373,18 @@ function SortableChapter({
           className="p-0.5 opacity-0 group-hover:opacity-100 hover:bg-neutral-600 rounded transition-opacity"
           title="Add scene"
         >
-          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          <svg
+            className="w-3 h-3"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M12 4v16m8-8H4"
+            />
           </svg>
         </button>
 
@@ -325,8 +397,18 @@ function SortableChapter({
           className="p-0.5 opacity-0 group-hover:opacity-100 hover:bg-red-600/50 rounded transition-opacity"
           title="Delete chapter"
         >
-          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          <svg
+            className="w-3 h-3"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+            />
           </svg>
         </button>
       </div>
@@ -353,15 +435,31 @@ export function ChapterList() {
   } = useProjectStore();
   const { loadChapter, isDirty, saveChapter } = useEditorStore();
   const { showEditor, currentView } = useViewStore();
-  const { loadSyncStatus, getSyncStatus, pushChapter, isSyncing } = useSyncStore();
+  const { loadSyncStatus, getSyncStatus, pushChapter, isSyncing } =
+    useSyncStore();
 
-  const [expandedChapters, setExpandedChapters] = useState<Set<string>>(new Set());
-  const [publishingChapter, setPublishingChapter] = useState<string | null>(null);
-  const [editingItem, setEditingItem] = useState<{ type: 'chapter' | 'scene'; chapterFilename: string; sceneFilename?: string } | null>(null);
-  const [editValue, setEditValue] = useState('');
-  const [addingSceneToChapter, setAddingSceneToChapter] = useState<string | null>(null);
-  const [newSceneTitle, setNewSceneTitle] = useState('');
-  const [deleteConfirm, setDeleteConfirm] = useState<{ type: 'chapter' | 'scene'; chapterFilename: string; sceneFilename?: string; title: string } | null>(null);
+  const [expandedChapters, setExpandedChapters] = useState<Set<string>>(
+    new Set(),
+  );
+  const [publishingChapter, setPublishingChapter] = useState<string | null>(
+    null,
+  );
+  const [editingItem, setEditingItem] = useState<{
+    type: "chapter" | "scene";
+    chapterFilename: string;
+    sceneFilename?: string;
+  } | null>(null);
+  const [editValue, setEditValue] = useState("");
+  const [addingSceneToChapter, setAddingSceneToChapter] = useState<
+    string | null
+  >(null);
+  const [newSceneTitle, setNewSceneTitle] = useState("");
+  const [deleteConfirm, setDeleteConfirm] = useState<{
+    type: "chapter" | "scene";
+    chapterFilename: string;
+    sceneFilename?: string;
+    title: string;
+  } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const sensors = useSensors(
@@ -372,7 +470,7 @@ export function ChapterList() {
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
-    })
+    }),
   );
 
   // Focus input when editing starts
@@ -401,7 +499,7 @@ export function ChapterList() {
     try {
       await pushChapter(project.path, chapterFilename);
     } catch (error) {
-      console.error('Failed to publish chapter:', error);
+      console.error("Failed to publish chapter:", error);
     } finally {
       setPublishingChapter(null);
     }
@@ -453,82 +551,102 @@ export function ChapterList() {
   };
 
   const handleDoubleClickChapter = (chapter: Chapter) => {
-    setEditingItem({ type: 'chapter', chapterFilename: chapter.filename });
+    setEditingItem({ type: "chapter", chapterFilename: chapter.filename });
     setEditValue(chapter.title);
   };
 
   const handleDoubleClickScene = (chapter: Chapter, scene: Scene) => {
-    setEditingItem({ type: 'scene', chapterFilename: chapter.filename, sceneFilename: scene.filename });
+    setEditingItem({
+      type: "scene",
+      chapterFilename: chapter.filename,
+      sceneFilename: scene.filename,
+    });
     setEditValue(scene.title);
   };
 
   const handleSaveRename = async () => {
     if (!editingItem || !editValue.trim()) {
       setEditingItem(null);
-      setEditValue('');
+      setEditValue("");
       return;
     }
 
-    if (editingItem.type === 'chapter') {
+    if (editingItem.type === "chapter") {
       await renameChapter(editingItem.chapterFilename, editValue.trim());
-    } else if (editingItem.type === 'scene' && editingItem.sceneFilename) {
-      await renameScene(editingItem.chapterFilename, editingItem.sceneFilename, editValue.trim());
+    } else if (editingItem.type === "scene" && editingItem.sceneFilename) {
+      await renameScene(
+        editingItem.chapterFilename,
+        editingItem.sceneFilename,
+        editValue.trim(),
+      );
     }
 
     setEditingItem(null);
-    setEditValue('');
+    setEditValue("");
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       handleSaveRename();
-    } else if (e.key === 'Escape') {
+    } else if (e.key === "Escape") {
       setEditingItem(null);
-      setEditValue('');
+      setEditValue("");
     }
   };
 
   const handleAddScene = (chapterFilename: string) => {
     setAddingSceneToChapter(chapterFilename);
-    setNewSceneTitle('');
+    setNewSceneTitle("");
   };
 
   const handleSaveNewScene = async () => {
     if (!addingSceneToChapter || !newSceneTitle.trim()) {
       setAddingSceneToChapter(null);
-      setNewSceneTitle('');
+      setNewSceneTitle("");
       return;
     }
 
     await createScene(addingSceneToChapter, newSceneTitle.trim());
     setAddingSceneToChapter(null);
-    setNewSceneTitle('');
+    setNewSceneTitle("");
   };
 
   const handleNewSceneKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       handleSaveNewScene();
-    } else if (e.key === 'Escape') {
+    } else if (e.key === "Escape") {
       setAddingSceneToChapter(null);
-      setNewSceneTitle('');
+      setNewSceneTitle("");
     }
   };
 
   const handleDeleteChapter = (chapter: Chapter) => {
-    setDeleteConfirm({ type: 'chapter', chapterFilename: chapter.filename, title: chapter.title });
+    setDeleteConfirm({
+      type: "chapter",
+      chapterFilename: chapter.filename,
+      title: chapter.title,
+    });
   };
 
   const handleDeleteScene = (chapter: Chapter, scene: Scene) => {
-    setDeleteConfirm({ type: 'scene', chapterFilename: chapter.filename, sceneFilename: scene.filename, title: scene.title });
+    setDeleteConfirm({
+      type: "scene",
+      chapterFilename: chapter.filename,
+      sceneFilename: scene.filename,
+      title: scene.title,
+    });
   };
 
   const confirmDelete = async () => {
     if (!deleteConfirm) return;
 
-    if (deleteConfirm.type === 'chapter') {
+    if (deleteConfirm.type === "chapter") {
       await deleteChapter(deleteConfirm.chapterFilename);
     } else if (deleteConfirm.sceneFilename) {
-      await deleteScene(deleteConfirm.chapterFilename, deleteConfirm.sceneFilename);
+      await deleteScene(
+        deleteConfirm.chapterFilename,
+        deleteConfirm.sceneFilename,
+      );
     }
     setDeleteConfirm(null);
   };
@@ -549,26 +667,32 @@ export function ChapterList() {
   };
 
   // Handle scene drag end for a specific chapter
-  const handleSceneDragEnd = async (chapterFilename: string, event: DragEndEvent) => {
+  const handleSceneDragEnd = async (
+    chapterFilename: string,
+    event: DragEndEvent,
+  ) => {
     const { active, over } = event;
     const chapter = chapters.find((c) => c.filename === chapterFilename);
 
     if (over && active.id !== over.id && chapter) {
-      const oldIndex = chapter.scenes.findIndex((s) => s.filename === active.id);
+      const oldIndex = chapter.scenes.findIndex(
+        (s) => s.filename === active.id,
+      );
       const newIndex = chapter.scenes.findIndex((s) => s.filename === over.id);
 
       if (oldIndex !== -1 && newIndex !== -1) {
         const newOrder = arrayMove(chapter.scenes, oldIndex, newIndex);
-        await reorderScenes(chapterFilename, newOrder.map((s) => s.filename));
+        await reorderScenes(
+          chapterFilename,
+          newOrder.map((s) => s.filename),
+        );
       }
     }
   };
 
   if (chapters.length === 0) {
     return (
-      <div className="px-3 py-2 text-sm text-neutral-500">
-        No chapters yet
-      </div>
+      <div className="px-3 py-2 text-sm text-neutral-500">No chapters yet</div>
     );
   }
 
@@ -576,11 +700,19 @@ export function ChapterList() {
     if (chapter.has_scenes) {
       return false;
     }
-    return selectedChapterId === chapter.filename && !selectedSceneId && currentView === 'editor';
+    return (
+      selectedChapterId === chapter.filename &&
+      !selectedSceneId &&
+      currentView === "editor"
+    );
   };
 
   const isSceneSelected = (chapter: Chapter, scene: Scene) => {
-    return selectedChapterId === chapter.filename && selectedSceneId === scene.filename && currentView === 'editor';
+    return (
+      selectedChapterId === chapter.filename &&
+      selectedSceneId === scene.filename &&
+      currentView === "editor"
+    );
   };
 
   return (
@@ -595,70 +727,134 @@ export function ChapterList() {
           strategy={verticalListSortingStrategy}
         >
           {chapters.map((chapter) => {
-            const chapterSyncStatus = isCloudProject ? getSyncStatus(chapter.filename)?.sync_status : undefined;
+            const chapterSyncStatus = isCloudProject
+              ? getSyncStatus(chapter.filename)?.sync_status
+              : undefined;
             return (
-            <SortableChapter
-              key={chapter.filename}
-              chapter={chapter}
-              isSelected={isChapterSelected(chapter)}
-              isExpanded={expandedChapters.has(chapter.filename)}
-              isEditing={editingItem?.type === 'chapter' && editingItem.chapterFilename === chapter.filename}
-              editValue={editValue}
-              inputRef={inputRef}
-              onSelect={() => handleSelectChapter(chapter)}
-              onDoubleClick={() => handleDoubleClickChapter(chapter)}
-              onToggleExpand={() => toggleChapterExpand(chapter.filename)}
-              onAddScene={() => handleAddScene(chapter.filename)}
-              onDelete={() => handleDeleteChapter(chapter)}
-              onEditChange={setEditValue}
-              onEditSave={handleSaveRename}
-              onEditKeyDown={handleKeyDown}
-              syncStatus={chapterSyncStatus as 'new' | 'synced' | 'modified' | 'conflict' | undefined}
-              isPublishing={publishingChapter === chapter.filename}
-              onPublish={isCloudProject ? () => handlePublishChapter(chapter.filename) : undefined}
-            >
-              {/* Scenes list (if expanded) */}
-              {chapter.has_scenes && expandedChapters.has(chapter.filename) && (
-                <div className="ml-4">
-                  <DndContext
-                    sensors={sensors}
-                    collisionDetection={closestCenter}
-                    onDragEnd={(e) => handleSceneDragEnd(chapter.filename, e)}
-                  >
-                    <SortableContext
-                      items={chapter.scenes.map((s) => s.filename)}
-                      strategy={verticalListSortingStrategy}
-                    >
-                      {chapter.scenes.map((scene) => (
-                        <SortableScene
-                          key={scene.filename}
-                          scene={scene}
-                          chapter={chapter}
-                          isSelected={isSceneSelected(chapter, scene)}
-                          isEditing={
-                            editingItem?.type === 'scene' &&
-                            editingItem.chapterFilename === chapter.filename &&
-                            editingItem.sceneFilename === scene.filename
-                          }
-                          editValue={editValue}
-                          inputRef={inputRef}
-                          onSelect={() => handleSelectScene(chapter, scene)}
-                          onDoubleClick={() => handleDoubleClickScene(chapter, scene)}
-                          onDelete={() => handleDeleteScene(chapter, scene)}
-                          onEditChange={setEditValue}
-                          onEditSave={handleSaveRename}
-                          onEditKeyDown={handleKeyDown}
-                        />
-                      ))}
-                    </SortableContext>
-                  </DndContext>
+              <SortableChapter
+                key={chapter.filename}
+                chapter={chapter}
+                isSelected={isChapterSelected(chapter)}
+                isExpanded={expandedChapters.has(chapter.filename)}
+                isEditing={
+                  editingItem?.type === "chapter" &&
+                  editingItem.chapterFilename === chapter.filename
+                }
+                editValue={editValue}
+                inputRef={inputRef}
+                onSelect={() => handleSelectChapter(chapter)}
+                onDoubleClick={() => handleDoubleClickChapter(chapter)}
+                onToggleExpand={() => toggleChapterExpand(chapter.filename)}
+                onAddScene={() => handleAddScene(chapter.filename)}
+                onDelete={() => handleDeleteChapter(chapter)}
+                onEditChange={setEditValue}
+                onEditSave={handleSaveRename}
+                onEditKeyDown={handleKeyDown}
+                syncStatus={
+                  chapterSyncStatus as
+                    | "new"
+                    | "synced"
+                    | "modified"
+                    | "conflict"
+                    | undefined
+                }
+                isPublishing={publishingChapter === chapter.filename}
+                onPublish={
+                  isCloudProject
+                    ? () => handlePublishChapter(chapter.filename)
+                    : undefined
+                }
+              >
+                {/* Scenes list (if expanded) */}
+                {chapter.has_scenes &&
+                  expandedChapters.has(chapter.filename) && (
+                    <div className="ml-4">
+                      <DndContext
+                        sensors={sensors}
+                        collisionDetection={closestCenter}
+                        onDragEnd={(e) =>
+                          handleSceneDragEnd(chapter.filename, e)
+                        }
+                      >
+                        <SortableContext
+                          items={chapter.scenes.map((s) => s.filename)}
+                          strategy={verticalListSortingStrategy}
+                        >
+                          {chapter.scenes.map((scene) => (
+                            <SortableScene
+                              key={scene.filename}
+                              scene={scene}
+                              chapter={chapter}
+                              isSelected={isSceneSelected(chapter, scene)}
+                              isEditing={
+                                editingItem?.type === "scene" &&
+                                editingItem.chapterFilename ===
+                                  chapter.filename &&
+                                editingItem.sceneFilename === scene.filename
+                              }
+                              editValue={editValue}
+                              inputRef={inputRef}
+                              onSelect={() => handleSelectScene(chapter, scene)}
+                              onDoubleClick={() =>
+                                handleDoubleClickScene(chapter, scene)
+                              }
+                              onDelete={() => handleDeleteScene(chapter, scene)}
+                              onEditChange={setEditValue}
+                              onEditSave={handleSaveRename}
+                              onEditKeyDown={handleKeyDown}
+                            />
+                          ))}
+                        </SortableContext>
+                      </DndContext>
 
-                  {/* Add new scene input (inline) */}
-                  {addingSceneToChapter === chapter.filename && (
-                    <div className="px-3 py-1 flex items-center gap-2">
-                      <div className="w-4" />
-                      <svg className="w-3 h-3 flex-shrink-0 opacity-50 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      {/* Add new scene input (inline) */}
+                      {addingSceneToChapter === chapter.filename && (
+                        <div className="px-3 py-1 flex items-center gap-2">
+                          <div className="w-4" />
+                          <svg
+                            className="w-3 h-3 flex-shrink-0 opacity-50 text-neutral-400"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={1.5}
+                              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                            />
+                          </svg>
+                          <input
+                            ref={inputRef}
+                            type="text"
+                            value={newSceneTitle}
+                            onChange={(e) => setNewSceneTitle(e.target.value)}
+                            onBlur={handleSaveNewScene}
+                            onKeyDown={handleNewSceneKeyDown}
+                            placeholder="Scene title..."
+                            className="flex-1 bg-neutral-900 border border-neutral-600 rounded px-1 py-0.5 text-sm text-neutral-100 focus:outline-none focus:border-blue-500"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                {/* Add scene input for flat chapters (shows inline after chapter) */}
+                {!chapter.has_scenes &&
+                  addingSceneToChapter === chapter.filename && (
+                    <div className="ml-8 px-3 py-1 flex items-center gap-2">
+                      <svg
+                        className="w-3 h-3 flex-shrink-0 opacity-50 text-neutral-400"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={1.5}
+                          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                        />
                       </svg>
                       <input
                         ref={inputRef}
@@ -667,34 +863,13 @@ export function ChapterList() {
                         onChange={(e) => setNewSceneTitle(e.target.value)}
                         onBlur={handleSaveNewScene}
                         onKeyDown={handleNewSceneKeyDown}
-                        placeholder="Scene title..."
+                        placeholder="New scene title..."
                         className="flex-1 bg-neutral-900 border border-neutral-600 rounded px-1 py-0.5 text-sm text-neutral-100 focus:outline-none focus:border-blue-500"
                       />
                     </div>
                   )}
-                </div>
-              )}
-
-              {/* Add scene input for flat chapters (shows inline after chapter) */}
-              {!chapter.has_scenes && addingSceneToChapter === chapter.filename && (
-                <div className="ml-8 px-3 py-1 flex items-center gap-2">
-                  <svg className="w-3 h-3 flex-shrink-0 opacity-50 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                  </svg>
-                  <input
-                    ref={inputRef}
-                    type="text"
-                    value={newSceneTitle}
-                    onChange={(e) => setNewSceneTitle(e.target.value)}
-                    onBlur={handleSaveNewScene}
-                    onKeyDown={handleNewSceneKeyDown}
-                    placeholder="New scene title..."
-                    className="flex-1 bg-neutral-900 border border-neutral-600 rounded px-1 py-0.5 text-sm text-neutral-100 focus:outline-none focus:border-blue-500"
-                  />
-                </div>
-              )}
-            </SortableChapter>
-          );
+              </SortableChapter>
+            );
           })}
         </SortableContext>
       </DndContext>
@@ -710,10 +885,11 @@ export function ChapterList() {
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-sm font-medium text-neutral-200 mb-2">
-              Delete {deleteConfirm.type === 'chapter' ? 'Chapter' : 'Scene'}?
+              Delete {deleteConfirm.type === "chapter" ? "Chapter" : "Scene"}?
             </h3>
             <p className="text-sm text-neutral-400 mb-4">
-              Are you sure you want to delete "{deleteConfirm.title}"? This cannot be undone.
+              Are you sure you want to delete "{deleteConfirm.title}"? This
+              cannot be undone.
             </p>
             <div className="flex justify-end gap-2">
               <button

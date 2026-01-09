@@ -1,8 +1,15 @@
-import { useState, useEffect } from 'react';
-import { invoke } from '@tauri-apps/api/core';
-import { openUrl } from '@tauri-apps/plugin-opener';
-import { useSettingsStore, type Theme, type FontFamily, type EditorMode, type ContributionsGridMode, type StatsScope } from '../stores/settingsStore';
-import { useAuthStore } from '../stores/authStore';
+import { useState, useEffect } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import {
+  useSettingsStore,
+  type Theme,
+  type FontFamily,
+  type EditorMode,
+  type ContributionsGridMode,
+  type StatsScope,
+} from "../stores/settingsStore";
+import { useAuthStore } from "../stores/authStore";
 
 interface AppInfo {
   version: string;
@@ -15,10 +22,16 @@ interface AppSettingsModalProps {
   onClose: () => void;
 }
 
-type SettingsTab = 'general' | 'defaults' | 'appearance' | 'shortcuts' | 'account' | 'about';
+type SettingsTab =
+  | "general"
+  | "defaults"
+  | "appearance"
+  | "shortcuts"
+  | "account"
+  | "about";
 
 export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
-  const [activeTab, setActiveTab] = useState<SettingsTab>('general');
+  const [activeTab, setActiveTab] = useState<SettingsTab>("general");
   const {
     defaultAuthor,
     editorMode,
@@ -45,7 +58,7 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
   const { isLoggedIn, user, logout } = useAuthStore();
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
+    if (e.key === "Escape") {
       onClose();
     }
   };
@@ -69,8 +82,18 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
             onClick={onClose}
             className="text-neutral-400 hover:text-neutral-200 transition-colors"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
             </svg>
           </button>
         </div>
@@ -78,61 +101,61 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
         {/* Tabs */}
         <div className="flex border-b border-neutral-700">
           <button
-            onClick={() => setActiveTab('general')}
+            onClick={() => setActiveTab("general")}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === 'general'
-                ? 'text-blue-400 border-b-2 border-blue-400'
-                : 'text-neutral-400 hover:text-neutral-200'
+              activeTab === "general"
+                ? "text-blue-400 border-b-2 border-blue-400"
+                : "text-neutral-400 hover:text-neutral-200"
             }`}
           >
             General
           </button>
           <button
-            onClick={() => setActiveTab('defaults')}
+            onClick={() => setActiveTab("defaults")}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === 'defaults'
-                ? 'text-blue-400 border-b-2 border-blue-400'
-                : 'text-neutral-400 hover:text-neutral-200'
+              activeTab === "defaults"
+                ? "text-blue-400 border-b-2 border-blue-400"
+                : "text-neutral-400 hover:text-neutral-200"
             }`}
           >
             Defaults
           </button>
           <button
-            onClick={() => setActiveTab('appearance')}
+            onClick={() => setActiveTab("appearance")}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === 'appearance'
-                ? 'text-blue-400 border-b-2 border-blue-400'
-                : 'text-neutral-400 hover:text-neutral-200'
+              activeTab === "appearance"
+                ? "text-blue-400 border-b-2 border-blue-400"
+                : "text-neutral-400 hover:text-neutral-200"
             }`}
           >
             Appearance
           </button>
           <button
-            onClick={() => setActiveTab('shortcuts')}
+            onClick={() => setActiveTab("shortcuts")}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === 'shortcuts'
-                ? 'text-blue-400 border-b-2 border-blue-400'
-                : 'text-neutral-400 hover:text-neutral-200'
+              activeTab === "shortcuts"
+                ? "text-blue-400 border-b-2 border-blue-400"
+                : "text-neutral-400 hover:text-neutral-200"
             }`}
           >
             Shortcuts
           </button>
           <button
-            onClick={() => setActiveTab('account')}
+            onClick={() => setActiveTab("account")}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === 'account'
-                ? 'text-blue-400 border-b-2 border-blue-400'
-                : 'text-neutral-400 hover:text-neutral-200'
+              activeTab === "account"
+                ? "text-blue-400 border-b-2 border-blue-400"
+                : "text-neutral-400 hover:text-neutral-200"
             }`}
           >
             Account
           </button>
           <button
-            onClick={() => setActiveTab('about')}
+            onClick={() => setActiveTab("about")}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === 'about'
-                ? 'text-blue-400 border-b-2 border-blue-400'
-                : 'text-neutral-400 hover:text-neutral-200'
+              activeTab === "about"
+                ? "text-blue-400 border-b-2 border-blue-400"
+                : "text-neutral-400 hover:text-neutral-200"
             }`}
           >
             About
@@ -141,7 +164,7 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-4">
-          {activeTab === 'general' && (
+          {activeTab === "general" && (
             <GeneralSettings
               defaultAuthor={defaultAuthor}
               editorMode={editorMode}
@@ -151,7 +174,7 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
               onShowFocusModeHintChange={setShowFocusModeHint}
             />
           )}
-          {activeTab === 'defaults' && (
+          {activeTab === "defaults" && (
             <DefaultsSettings
               timerDuration={timerDuration}
               dailyWordGoal={dailyWordGoal}
@@ -163,7 +186,7 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
               onStatsScopeChange={setStatsScope}
             />
           )}
-          {activeTab === 'appearance' && (
+          {activeTab === "appearance" && (
             <AppearanceSettings
               theme={theme}
               fontSize={fontSize}
@@ -173,15 +196,15 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
               onFontFamilyChange={setFontFamily}
             />
           )}
-          {activeTab === 'shortcuts' && <ShortcutsSettings />}
-          {activeTab === 'account' && (
+          {activeTab === "shortcuts" && <ShortcutsSettings />}
+          {activeTab === "account" && (
             <AccountSettings
               isLoggedIn={isLoggedIn}
               user={user}
               onLogout={logout}
             />
           )}
-          {activeTab === 'about' && <AboutSettings />}
+          {activeTab === "about" && <AboutSettings />}
         </div>
       </div>
     </div>
@@ -215,28 +238,35 @@ function GeneralSettings({
     onDefaultAuthorChange(author);
   };
 
-  const editorModes: { value: EditorMode; label: string; description: string }[] = [
+  const editorModes: {
+    value: EditorMode;
+    label: string;
+    description: string;
+  }[] = [
     {
-      value: 'wysiwyg',
-      label: 'Rich Text',
-      description: 'No markdown syntax visible. Best for non-technical writers.',
+      value: "wysiwyg",
+      label: "Rich Text",
+      description:
+        "No markdown syntax visible. Best for non-technical writers.",
     },
     {
-      value: 'obsidian',
-      label: 'Hybrid',
-      description: 'Show syntax while editing, render on blur. Like Obsidian.',
+      value: "obsidian",
+      label: "Hybrid",
+      description: "Show syntax while editing, render on blur. Like Obsidian.",
     },
     {
-      value: 'split',
-      label: 'Split View',
-      description: 'Markdown on left, preview on right. For power users.',
+      value: "split",
+      label: "Split View",
+      description: "Markdown on left, preview on right. For power users.",
     },
   ];
 
   return (
     <div className="space-y-6">
       <div>
-        <label className="block text-sm font-medium text-neutral-200 mb-2">Default Author</label>
+        <label className="block text-sm font-medium text-neutral-200 mb-2">
+          Default Author
+        </label>
         <input
           type="text"
           value={author}
@@ -251,15 +281,17 @@ function GeneralSettings({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-neutral-200 mb-2">Editor Mode</label>
+        <label className="block text-sm font-medium text-neutral-200 mb-2">
+          Editor Mode
+        </label>
         <div className="space-y-2">
           {editorModes.map((mode) => (
             <label
               key={mode.value}
               className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
                 editorMode === mode.value
-                  ? 'border-blue-500 bg-blue-500/10'
-                  : 'border-neutral-700 hover:border-neutral-600'
+                  ? "border-blue-500 bg-blue-500/10"
+                  : "border-neutral-700 hover:border-neutral-600"
               }`}
             >
               <input
@@ -271,10 +303,14 @@ function GeneralSettings({
                 className="mt-0.5 text-blue-500 focus:ring-blue-500 bg-neutral-700 border-neutral-600"
               />
               <div>
-                <span className={`text-sm font-medium ${editorMode === mode.value ? 'text-blue-400' : 'text-neutral-200'}`}>
+                <span
+                  className={`text-sm font-medium ${editorMode === mode.value ? "text-blue-400" : "text-neutral-200"}`}
+                >
                   {mode.label}
                 </span>
-                <p className="text-xs text-neutral-500 mt-0.5">{mode.description}</p>
+                <p className="text-xs text-neutral-500 mt-0.5">
+                  {mode.description}
+                </p>
               </div>
             </label>
           ))}
@@ -282,7 +318,9 @@ function GeneralSettings({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-neutral-200 mb-2">Focus Mode</label>
+        <label className="block text-sm font-medium text-neutral-200 mb-2">
+          Focus Mode
+        </label>
         <label className="flex items-center gap-3 cursor-pointer">
           <input
             type="checkbox"
@@ -290,7 +328,9 @@ function GeneralSettings({
             onChange={(e) => onShowFocusModeHintChange(e.target.checked)}
             className="rounded bg-neutral-700 border-neutral-600 text-blue-500 focus:ring-blue-500"
           />
-          <span className="text-sm text-neutral-300">Show exit hint when entering focus mode</span>
+          <span className="text-sm text-neutral-300">
+            Show exit hint when entering focus mode
+          </span>
         </label>
       </div>
     </div>
@@ -347,25 +387,56 @@ function DefaultsSettings({
     }
   };
 
-  const gridModes: { value: ContributionsGridMode; label: string; description: string }[] = [
-    { value: 'january', label: 'January 1st', description: 'Grid starts from January 1 of the current year' },
-    { value: 'rolling', label: 'Rolling Year', description: 'Shows the last 365 days from today' },
-    { value: 'hidden', label: 'Hidden', description: 'Hide the writing activity grid' },
+  const gridModes: {
+    value: ContributionsGridMode;
+    label: string;
+    description: string;
+  }[] = [
+    {
+      value: "january",
+      label: "January 1st",
+      description: "Grid starts from January 1 of the current year",
+    },
+    {
+      value: "rolling",
+      label: "Rolling Year",
+      description: "Shows the last 365 days from today",
+    },
+    {
+      value: "hidden",
+      label: "Hidden",
+      description: "Hide the writing activity grid",
+    },
   ];
 
-  const statsScopes: { value: StatsScope; label: string; description: string }[] = [
-    { value: 'project', label: 'Per Project', description: 'Show stats for the current project only' },
-    { value: 'global', label: 'Global', description: 'Show combined stats across all projects' },
+  const statsScopes: {
+    value: StatsScope;
+    label: string;
+    description: string;
+  }[] = [
+    {
+      value: "project",
+      label: "Per Project",
+      description: "Show stats for the current project only",
+    },
+    {
+      value: "global",
+      label: "Global",
+      description: "Show combined stats across all projects",
+    },
   ];
 
   return (
     <div className="space-y-6">
       <p className="text-sm text-neutral-400">
-        Default values for new writing sessions. These can be overridden per-project.
+        Default values for new writing sessions. These can be overridden
+        per-project.
       </p>
 
       <div>
-        <label className="block text-sm font-medium text-neutral-200 mb-2">Timer Duration</label>
+        <label className="block text-sm font-medium text-neutral-200 mb-2">
+          Timer Duration
+        </label>
         <div className="flex items-center gap-2">
           <input
             type="number"
@@ -384,7 +455,9 @@ function DefaultsSettings({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-neutral-200 mb-2">Daily Word Goal</label>
+        <label className="block text-sm font-medium text-neutral-200 mb-2">
+          Daily Word Goal
+        </label>
         <div className="flex items-center gap-2">
           <input
             type="number"
@@ -412,8 +485,8 @@ function DefaultsSettings({
               key={mode.value}
               className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
                 contributionsGridMode === mode.value
-                  ? 'border-blue-500 bg-blue-500/10'
-                  : 'border-neutral-700 hover:border-neutral-600'
+                  ? "border-blue-500 bg-blue-500/10"
+                  : "border-neutral-700 hover:border-neutral-600"
               }`}
             >
               <input
@@ -425,12 +498,18 @@ function DefaultsSettings({
                 className="mt-0.5 text-blue-500 focus:ring-blue-500 bg-neutral-700 border-neutral-600"
               />
               <div>
-                <span className={`text-sm font-medium ${
-                  contributionsGridMode === mode.value ? 'text-blue-400' : 'text-neutral-200'
-                }`}>
+                <span
+                  className={`text-sm font-medium ${
+                    contributionsGridMode === mode.value
+                      ? "text-blue-400"
+                      : "text-neutral-200"
+                  }`}
+                >
                   {mode.label}
                 </span>
-                <p className="text-xs text-neutral-500 mt-0.5">{mode.description}</p>
+                <p className="text-xs text-neutral-500 mt-0.5">
+                  {mode.description}
+                </p>
               </div>
             </label>
           ))}
@@ -448,8 +527,8 @@ function DefaultsSettings({
               key={scope.value}
               className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
                 statsScope === scope.value
-                  ? 'border-blue-500 bg-blue-500/10'
-                  : 'border-neutral-700 hover:border-neutral-600'
+                  ? "border-blue-500 bg-blue-500/10"
+                  : "border-neutral-700 hover:border-neutral-600"
               }`}
             >
               <input
@@ -461,12 +540,18 @@ function DefaultsSettings({
                 className="mt-0.5 text-blue-500 focus:ring-blue-500 bg-neutral-700 border-neutral-600"
               />
               <div>
-                <span className={`text-sm font-medium ${
-                  statsScope === scope.value ? 'text-blue-400' : 'text-neutral-200'
-                }`}>
+                <span
+                  className={`text-sm font-medium ${
+                    statsScope === scope.value
+                      ? "text-blue-400"
+                      : "text-neutral-200"
+                  }`}
+                >
                   {scope.label}
                 </span>
-                <p className="text-xs text-neutral-500 mt-0.5">{scope.description}</p>
+                <p className="text-xs text-neutral-500 mt-0.5">
+                  {scope.description}
+                </p>
               </div>
             </label>
           ))}
@@ -477,14 +562,14 @@ function DefaultsSettings({
 }
 
 function ShortcutsSettings() {
-  const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
-  const modKey = isMac ? '⌘' : 'Ctrl';
+  const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
+  const modKey = isMac ? "⌘" : "Ctrl";
 
   const shortcuts = [
-    { action: 'Save', keys: `${modKey} + S` },
-    { action: 'Print', keys: `${modKey} + P` },
-    { action: 'Enter Focus Mode', keys: `${modKey} + Shift + F` },
-    { action: 'Exit Focus Mode', keys: 'Esc' },
+    { action: "Save", keys: `${modKey} + S` },
+    { action: "Print", keys: `${modKey} + P` },
+    { action: "Enter Focus Mode", keys: `${modKey} + Shift + F` },
+    { action: "Exit Focus Mode", keys: "Esc" },
   ];
 
   return (
@@ -500,7 +585,9 @@ function ShortcutsSettings() {
               key={shortcut.action}
               className="flex items-center justify-between p-3 bg-neutral-900 rounded-lg border border-neutral-700"
             >
-              <span className="text-sm text-neutral-200">{shortcut.action}</span>
+              <span className="text-sm text-neutral-200">
+                {shortcut.action}
+              </span>
               <kbd className="px-2 py-1 bg-neutral-700 rounded text-xs text-neutral-300 font-mono">
                 {shortcut.keys}
               </kbd>
@@ -535,16 +622,28 @@ function AppearanceSettings({
     <div className="space-y-6">
       {/* Theme */}
       <div>
-        <label className="block text-sm font-medium text-neutral-200 mb-2">Theme</label>
+        <label className="block text-sm font-medium text-neutral-200 mb-2">
+          Theme
+        </label>
         <div className="flex gap-2">
           <ThemeButton
             label="Light"
             value="light"
             currentTheme={theme}
-            onClick={() => onThemeChange('light')}
+            onClick={() => onThemeChange("light")}
             icon={
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
+                />
               </svg>
             }
           />
@@ -552,10 +651,20 @@ function AppearanceSettings({
             label="Dark"
             value="dark"
             currentTheme={theme}
-            onClick={() => onThemeChange('dark')}
+            onClick={() => onThemeChange("dark")}
             icon={
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
+                />
               </svg>
             }
           />
@@ -564,25 +673,27 @@ function AppearanceSettings({
 
       {/* Font Family */}
       <div>
-        <label className="block text-sm font-medium text-neutral-200 mb-2">Editor Font</label>
+        <label className="block text-sm font-medium text-neutral-200 mb-2">
+          Editor Font
+        </label>
         <div className="flex gap-2">
           <FontFamilyButton
             label="Serif"
             value="serif"
             currentFamily={fontFamily}
-            onClick={() => onFontFamilyChange('serif')}
+            onClick={() => onFontFamilyChange("serif")}
           />
           <FontFamilyButton
             label="Sans"
             value="sans"
             currentFamily={fontFamily}
-            onClick={() => onFontFamilyChange('sans')}
+            onClick={() => onFontFamilyChange("sans")}
           />
           <FontFamilyButton
             label="Mono"
             value="mono"
             currentFamily={fontFamily}
-            onClick={() => onFontFamilyChange('mono')}
+            onClick={() => onFontFamilyChange("mono")}
           />
         </div>
       </div>
@@ -610,7 +721,7 @@ function AppearanceSettings({
             <button
               key={size}
               onClick={() => onFontSizeChange(size)}
-              className={`px-1 ${fontSize === size ? 'text-blue-400' : 'hover:text-neutral-300'}`}
+              className={`px-1 ${fontSize === size ? "text-blue-400" : "hover:text-neutral-300"}`}
             >
               {size}
             </button>
@@ -620,15 +731,18 @@ function AppearanceSettings({
 
       {/* Preview */}
       <div>
-        <label className="block text-sm font-medium text-neutral-200 mb-2">Preview</label>
+        <label className="block text-sm font-medium text-neutral-200 mb-2">
+          Preview
+        </label>
         <div
           className="p-4 bg-neutral-900 rounded-lg border border-neutral-700"
           style={{
-            fontFamily: fontFamily === 'serif'
-              ? 'Georgia, Cambria, serif'
-              : fontFamily === 'sans'
-                ? "'Inter', system-ui, sans-serif"
-                : "'JetBrains Mono', 'Fira Code', monospace",
+            fontFamily:
+              fontFamily === "serif"
+                ? "Georgia, Cambria, serif"
+                : fontFamily === "sans"
+                  ? "'Inter', system-ui, sans-serif"
+                  : "'JetBrains Mono', 'Fira Code', monospace",
             fontSize: `${fontSize}px`,
             lineHeight: 1.8,
           }}
@@ -650,15 +764,21 @@ interface ThemeButtonProps {
   icon: React.ReactNode;
 }
 
-function ThemeButton({ label, value, currentTheme, onClick, icon }: ThemeButtonProps) {
+function ThemeButton({
+  label,
+  value,
+  currentTheme,
+  onClick,
+  icon,
+}: ThemeButtonProps) {
   const isActive = value === currentTheme;
   return (
     <button
       onClick={onClick}
       className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg border transition-colors ${
         isActive
-          ? 'border-blue-500 bg-blue-500/10 text-blue-400'
-          : 'border-neutral-600 hover:border-neutral-500 text-neutral-300'
+          ? "border-blue-500 bg-blue-500/10 text-blue-400"
+          : "border-neutral-600 hover:border-neutral-500 text-neutral-300"
       }`}
     >
       {icon}
@@ -674,21 +794,27 @@ interface FontFamilyButtonProps {
   onClick: () => void;
 }
 
-function FontFamilyButton({ label, value, currentFamily, onClick }: FontFamilyButtonProps) {
+function FontFamilyButton({
+  label,
+  value,
+  currentFamily,
+  onClick,
+}: FontFamilyButtonProps) {
   const isActive = value === currentFamily;
-  const fontStyle = value === 'serif'
-    ? 'Georgia, Cambria, serif'
-    : value === 'sans'
-      ? "'Inter', system-ui, sans-serif"
-      : "'JetBrains Mono', 'Fira Code', monospace";
+  const fontStyle =
+    value === "serif"
+      ? "Georgia, Cambria, serif"
+      : value === "sans"
+        ? "'Inter', system-ui, sans-serif"
+        : "'JetBrains Mono', 'Fira Code', monospace";
 
   return (
     <button
       onClick={onClick}
       className={`flex-1 flex flex-col items-center gap-1 px-3 py-2 rounded-lg border transition-colors ${
         isActive
-          ? 'border-blue-500 bg-blue-500/10 text-blue-400'
-          : 'border-neutral-600 hover:border-neutral-500 text-neutral-300'
+          ? "border-blue-500 bg-blue-500/10 text-blue-400"
+          : "border-neutral-600 hover:border-neutral-500 text-neutral-300"
       }`}
     >
       <span style={{ fontFamily: fontStyle }} className="text-lg">
@@ -701,13 +827,18 @@ function FontFamilyButton({ label, value, currentFamily, onClick }: FontFamilyBu
 
 interface AccountSettingsProps {
   isLoggedIn: boolean;
-  user: { id: string; username: string; email: string; display_name?: string } | null;
+  user: {
+    id: string;
+    username: string;
+    email: string;
+    display_name?: string;
+  } | null;
   onLogout: () => Promise<void>;
 }
 
 function AccountSettings({ isLoggedIn, user, onLogout }: AccountSettingsProps) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const { login, isLoading, error, clearError } = useAuthStore();
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -717,8 +848,8 @@ function AccountSettings({ isLoggedIn, user, onLogout }: AccountSettingsProps) {
     try {
       await login(email, password);
       // Clear form on success
-      setEmail('');
-      setPassword('');
+      setEmail("");
+      setPassword("");
     } catch {
       // Error is already set in the store
     }
@@ -729,8 +860,9 @@ function AccountSettings({ isLoggedIn, user, onLogout }: AccountSettingsProps) {
   };
 
   if (isLoggedIn && user) {
-    const displayName = user.display_name || user.username || 'User';
-    const initials = displayName[0]?.toUpperCase() || user.email[0]?.toUpperCase() || '?';
+    const displayName = user.display_name || user.username || "User";
+    const initials =
+      displayName[0]?.toUpperCase() || user.email[0]?.toUpperCase() || "?";
 
     return (
       <div className="space-y-6">
@@ -739,7 +871,9 @@ function AccountSettings({ isLoggedIn, user, onLogout }: AccountSettingsProps) {
             <span className="text-white text-lg font-medium">{initials}</span>
           </div>
           <div className="flex-1">
-            <p className="text-sm font-medium text-neutral-100">{displayName}</p>
+            <p className="text-sm font-medium text-neutral-100">
+              {displayName}
+            </p>
             <p className="text-xs text-neutral-400">{user.email}</p>
           </div>
         </div>
@@ -747,12 +881,26 @@ function AccountSettings({ isLoggedIn, user, onLogout }: AccountSettingsProps) {
         <div className="space-y-3">
           <div className="p-3 bg-neutral-900 rounded-lg border border-neutral-700">
             <div className="flex items-center gap-3">
-              <svg className="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              <svg
+                className="w-5 h-5 text-green-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M5 13l4 4L19 7"
+                />
               </svg>
               <div>
-                <p className="text-sm text-neutral-200">Connected to 3thousand.org</p>
-                <p className="text-xs text-neutral-500">You can sync your stories and notes</p>
+                <p className="text-sm text-neutral-200">
+                  Connected to 3thousand.org
+                </p>
+                <p className="text-xs text-neutral-500">
+                  You can sync your stories and notes
+                </p>
               </div>
             </div>
           </div>
@@ -772,11 +920,23 @@ function AccountSettings({ isLoggedIn, user, onLogout }: AccountSettingsProps) {
     <div className="space-y-6">
       <div className="text-center py-4">
         <div className="w-16 h-16 bg-neutral-700 rounded-full flex items-center justify-center mx-auto mb-4">
-          <svg className="w-8 h-8 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          <svg
+            className="w-8 h-8 text-neutral-400"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+            />
           </svg>
         </div>
-        <h3 className="text-base font-medium text-neutral-200">Sign in to 3thousand</h3>
+        <h3 className="text-base font-medium text-neutral-200">
+          Sign in to 3thousand
+        </h3>
         <p className="text-sm text-neutral-400 mt-1">
           Sync your stories and notes with 3thousand.org
         </p>
@@ -796,7 +956,9 @@ function AccountSettings({ isLoggedIn, user, onLogout }: AccountSettingsProps) {
         </div>
 
         <div>
-          <label className="block text-xs text-neutral-400 mb-1">Password</label>
+          <label className="block text-xs text-neutral-400 mb-1">
+            Password
+          </label>
           <input
             type="password"
             value={password}
@@ -818,12 +980,17 @@ function AccountSettings({ isLoggedIn, user, onLogout }: AccountSettingsProps) {
           disabled={isLoading}
           className="w-full px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
-          {isLoading ? 'Signing in...' : 'Sign In'}
+          {isLoading ? "Signing in..." : "Sign In"}
         </button>
 
         <p className="text-center text-xs text-neutral-500">
-          Don't have an account?{' '}
-          <a href="https://3thousand.org/signup" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">
+          Don't have an account?{" "}
+          <a
+            href="https://3thousand.org/signup"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-400 hover:underline"
+          >
             Sign up
           </a>
         </p>
@@ -838,21 +1005,21 @@ function AboutSettings() {
   useEffect(() => {
     const loadAppInfo = async () => {
       try {
-        const info = await invoke<AppInfo>('get_app_info');
+        const info = await invoke<AppInfo>("get_app_info");
         setAppInfo(info);
       } catch (err) {
-        console.error('Failed to load app info:', err);
+        console.error("Failed to load app info:", err);
       }
     };
     loadAppInfo();
   }, []);
 
   const handleFeedback = async () => {
-    const subject = encodeURIComponent('3thousand Desktop App - Feedback');
+    const subject = encodeURIComponent("3thousand Desktop App - Feedback");
     try {
       await openUrl(`mailto:feedback@3thousand.org?subject=${subject}`);
     } catch (err) {
-      console.error('Failed to open email client:', err);
+      console.error("Failed to open email client:", err);
     }
   };
 
@@ -869,29 +1036,38 @@ function AboutSettings() {
       {/* Description */}
       <div className="p-4 bg-neutral-900 rounded-lg border border-neutral-700">
         <p className="text-sm text-neutral-300 leading-relaxed">
-          3thousand helps you focus on what matters most: your writing. With distraction-free editing,
-          chapter organization, character tracking, and cloud sync, it's designed for writers who want
-          a clean, simple environment to craft their stories.
+          3thousand helps you focus on what matters most: your writing. With
+          distraction-free editing, chapter organization, character tracking,
+          and cloud sync, it's designed for writers who want a clean, simple
+          environment to craft their stories.
         </p>
       </div>
 
       {/* Version Info */}
       <div className="space-y-2">
-        <h3 className="text-sm font-medium text-neutral-200">Version Information</h3>
+        <h3 className="text-sm font-medium text-neutral-200">
+          Version Information
+        </h3>
         <div className="p-4 bg-neutral-900 rounded-lg border border-neutral-700 space-y-2">
           {appInfo ? (
             <>
               <div className="flex justify-between text-sm">
                 <span className="text-neutral-400">Version</span>
-                <span className="text-neutral-200 font-mono">{appInfo.version}</span>
+                <span className="text-neutral-200 font-mono">
+                  {appInfo.version}
+                </span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-neutral-400">Build Date</span>
-                <span className="text-neutral-200 font-mono">{appInfo.build_date}</span>
+                <span className="text-neutral-200 font-mono">
+                  {appInfo.build_date}
+                </span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-neutral-400">Git SHA</span>
-                <span className="text-neutral-200 font-mono">{appInfo.git_sha}</span>
+                <span className="text-neutral-200 font-mono">
+                  {appInfo.git_sha}
+                </span>
               </div>
             </>
           ) : (
@@ -906,13 +1082,24 @@ function AboutSettings() {
           onClick={handleFeedback}
           className="w-full px-4 py-3 text-sm bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors flex items-center justify-center gap-2"
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          <svg
+            className="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+            />
           </svg>
           Send Feedback
         </button>
         <p className="text-xs text-neutral-500 mt-2 text-center">
-          We'd love to hear from you! Share your thoughts, suggestions, or report issues.
+          We'd love to hear from you! Share your thoughts, suggestions, or
+          report issues.
         </p>
       </div>
 

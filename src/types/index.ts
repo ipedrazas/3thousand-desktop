@@ -11,8 +11,8 @@ export interface ProjectConfig {
 
 // Scene type (for chapters with multiple scenes)
 export interface Scene {
-  filename: string;      // e.g., "001-opening.md"
-  title: string;         // e.g., "Opening"
+  filename: string; // e.g., "001-opening.md"
+  title: string; // e.g., "Opening"
   order: number;
   word_count: number;
 }
@@ -23,21 +23,21 @@ export interface Project {
 }
 
 // Sync status for cloud-synced content
-export type SyncStatus = 'new' | 'synced' | 'modified' | 'conflict';
+export type SyncStatus = "new" | "synced" | "modified" | "conflict";
 
 // Chapter types
 export interface Chapter {
-  filename: string;      // e.g., "001-chapter-one.md" or "001-chapter-one" (folder)
+  filename: string; // e.g., "001-chapter-one.md" or "001-chapter-one" (folder)
   title: string;
   order: number;
-  word_count: number;    // total across all scenes if has_scenes
-  has_scenes: boolean;   // true if folder with scenes
-  scenes: Scene[];       // empty array if flat file
+  word_count: number; // total across all scenes if has_scenes
+  has_scenes: boolean; // true if folder with scenes
+  scenes: Scene[]; // empty array if flat file
   // Sync fields (only populated for cloud projects)
-  remote_id?: string;          // Story ID from 3thousand.org
-  sync_status?: SyncStatus;    // Sync state
-  last_synced_at?: number;     // Unix timestamp of last sync
-  remote_version?: number;     // Version number from 3thousand.org
+  remote_id?: string; // Story ID from 3thousand.org
+  sync_status?: SyncStatus; // Sync state
+  last_synced_at?: number; // Unix timestamp of last sync
+  remote_version?: number; // Version number from 3thousand.org
 }
 
 // Character types
@@ -67,7 +67,13 @@ export interface CharacterProfile {
 }
 
 // Character voice sample types
-export type EmotionType = 'angry' | 'happy' | 'sad' | 'afraid' | 'confident' | 'nervous';
+export type EmotionType =
+  | "angry"
+  | "happy"
+  | "sad"
+  | "afraid"
+  | "confident"
+  | "nervous";
 
 export interface CharacterVoiceSample {
   id: string;
@@ -87,7 +93,7 @@ export interface CharacterVerbalPattern {
 }
 
 // Character scenario types
-export type ScenarioType = 'default' | 'custom';
+export type ScenarioType = "default" | "custom";
 
 export interface CharacterScenario {
   id: string;
