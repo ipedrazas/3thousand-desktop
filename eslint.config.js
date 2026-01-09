@@ -4,7 +4,15 @@ import tseslint from "typescript-eslint";
 
 export default [
   {
-    ignores: ["eslint.config.js", "src-tauri", "dist", "build", "node_modules"],
+    ignores: [
+      "eslint.config.js",
+      "src-tauri",
+      "dist",
+      "build",
+      "node_modules",
+      "vite.config.ts",
+      "vitest.config.ts",
+    ],
   },
   eslint.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
