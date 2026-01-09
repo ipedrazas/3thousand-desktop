@@ -777,8 +777,8 @@ fn extract_title(content: &str, filename: &str) -> String {
     // Look for first h1 heading
     for line in content.lines() {
         let trimmed = line.trim();
-        if trimmed.starts_with("# ") {
-            return trimmed[2..].to_string();
+        if let Some(stripped) = trimmed.strip_prefix("# ") {
+            return stripped.to_string();
         }
     }
 

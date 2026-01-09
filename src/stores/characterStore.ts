@@ -361,12 +361,14 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
     await invoke("update_character_profile", {
       projectPath,
       characterId,
-      externalGoal: updates.externalGoal,
-      internalNeed: updates.internalNeed,
-      fear: updates.fear,
-      limitingBelief: updates.limitingBelief,
-      challengeResponse: updates.challengeResponse,
-      underPressure: updates.underPressure,
+      profile: {
+        externalGoal: updates.externalGoal,
+        internalNeed: updates.internalNeed,
+        fear: updates.fear,
+        limitingBelief: updates.limitingBelief,
+        challengeResponse: updates.challengeResponse,
+        underPressure: updates.underPressure,
+      },
     });
     // Reload profile to get updated data
     await get().loadProfile(projectPath, characterId);

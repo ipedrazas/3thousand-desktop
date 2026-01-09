@@ -29,6 +29,17 @@ pub struct CreateCharacterInput {
     pub group_id: Option<String>,
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CharacterProfileUpdate {
+    pub external_goal: Option<String>,
+    pub internal_need: Option<String>,
+    pub fear: Option<String>,
+    pub limiting_belief: Option<String>,
+    pub challenge_response: Option<String>,
+    pub under_pressure: Option<String>,
+}
+
 fn get_db_path(project_path: &str) -> PathBuf {
     PathBuf::from(project_path).join("database.sqlite")
 }
@@ -342,12 +353,7 @@ pub fn get_character_profile(
 pub fn update_character_profile(
     project_path: String,
     character_id: String,
-    external_goal: Option<String>,
-    internal_need: Option<String>,
-    fear: Option<String>,
-    limiting_belief: Option<String>,
-    challenge_response: Option<String>,
-    under_pressure: Option<String>,
+    profile: CharacterProfileUpdate,
 ) -> Result<(), String> {
     let conn = ensure_db(&project_path)?;
     let updated_at = now_timestamp();
@@ -366,12 +372,12 @@ pub fn update_character_profile(
             updated_at = ?8",
         (
             &character_id,
-            &external_goal.unwrap_or_default(),
-            &internal_need.unwrap_or_default(),
-            &fear.unwrap_or_default(),
-            &limiting_belief.unwrap_or_default(),
-            &challenge_response.unwrap_or_default(),
-            &under_pressure.unwrap_or_default(),
+            &profile.external_goal.unwrap_or_default(),
+            &profile.internal_need.unwrap_or_default(),
+            &profile.fear.unwrap_or_default(),
+            &profile.limiting_belief.unwrap_or_default(),
+            &profile.challenge_response.unwrap_or_default(),
+            &profile.under_pressure.unwrap_or_default(),
             updated_at,
         ),
     )
