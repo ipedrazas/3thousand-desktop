@@ -2,7 +2,10 @@ import eslint from "@eslint/js";
 import stylistic from "@stylistic/eslint-plugin";
 import tseslint from "typescript-eslint";
 
-export default tseslint.config(
+export default [
+  {
+    ignores: ["eslint.config.js", "src-tauri", "dist", "build", "node_modules"],
+  },
   eslint.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,
@@ -26,4 +29,4 @@ export default tseslint.config(
   {
     rules: {},
   },
-);
+];
