@@ -40,6 +40,7 @@
 - Add tests.
 - when creating a new scene, we should open it up in the middle panel. When I create a new scene now, I need to click on it in order to display it in the panel.
 - The writing activity doesn't work very well, it seems it's not counting... the one in Claude Code looks good. It could be an issue of running the app with bun or using the installed app.
+- When creating a note, the autosaving is not triggered until the note is saved.
 
 ### Lower Priority
 

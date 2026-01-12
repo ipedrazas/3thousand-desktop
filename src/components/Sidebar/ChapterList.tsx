@@ -620,6 +620,16 @@ export function ChapterList() {
     }
 
     await createScene(addingSceneToChapter, newSceneTitle.trim());
+
+    // After createScene, the store has updated selectedChapterId and selectedSceneId
+    // Get the current state to load the newly created scene
+    const { selectedChapterId, selectedSceneId } = useProjectStore.getState();
+
+    if (project && selectedChapterId && selectedSceneId) {
+      await loadChapter(project.path, selectedChapterId, selectedSceneId);
+      showEditor();
+    }
+
     setAddingSceneToChapter(null);
     setNewSceneTitle("");
   };
