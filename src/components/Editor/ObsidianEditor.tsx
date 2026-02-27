@@ -5,6 +5,8 @@ import Image from "@tiptap/extension-image";
 import { useEditorStore } from "../../stores/editorStore";
 import { SyntaxReveal } from "./extensions/SyntaxReveal";
 import { Emoji, createEmojiSuggestion } from "./extensions/Emoji";
+import { SearchHighlight } from "./extensions/SearchHighlight";
+import { useFindInEditor } from "../../hooks/useFindInEditor";
 
 export function ObsidianEditor() {
   const {
@@ -32,6 +34,7 @@ export function ObsidianEditor() {
       Emoji.configure({
         suggestion: emojiSuggestionConfig,
       }),
+      SearchHighlight,
     ],
     content,
     autofocus: "end",
@@ -45,6 +48,8 @@ export function ObsidianEditor() {
       },
     },
   });
+
+  useFindInEditor(editor);
 
   // Sync content when it changes externally (e.g., loading a new chapter)
   useEffect(() => {

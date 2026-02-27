@@ -4,6 +4,8 @@ import { useViewStore } from "./stores/viewStore";
 import { useEditorStore } from "./stores/editorStore";
 import { initializeSettings, useSettingsStore } from "./stores/settingsStore";
 import { initializeAuth } from "./stores/authStore";
+import { useFindStore } from "./stores/findStore";
+import { FindBar } from "./components/FindBar";
 import { Sidebar } from "./components/Sidebar";
 import { Editor } from "./components/Editor";
 import { StatsPanel } from "./components/StatsPanel";
@@ -47,6 +49,7 @@ function App() {
   const { project } = useProjectStore();
   const { focusMode, toggleFocusMode } = useEditorStore();
   const { showFocusModeHint } = useSettingsStore();
+  const { isOpen: isFindOpen, openFind, closeFind } = useFindStore();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isPrintOpen, setIsPrintOpen] = useState(false);
   const [showHint, setShowHint] = useState(false);
@@ -86,17 +89,31 @@ function App() {
     }
   }, [focusMode, showFocusModeHint]);
 
-  // Keyboard shortcuts: Escape to exit focus mode, Cmd+Shift+F to enter, Cmd+P to print
+  // Keyboard shortcuts: Escape to exit focus mode, Cmd+Shift+F to enter, Cmd+F to find, Cmd+P to print
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Escape to exit focus mode
-      if (e.key === "Escape" && focusMode) {
-        toggleFocusMode();
+      // Escape: close find bar first, then exit focus mode
+      if (e.key === "Escape") {
+        if (isFindOpen) {
+          closeFind();
+          return;
+        }
+        if (focusMode) {
+          toggleFocusMode();
+        }
       }
       // Cmd/Ctrl+Shift+F to toggle focus mode
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === "f") {
         e.preventDefault();
         toggleFocusMode();
+      }
+      // Cmd/Ctrl+F to open find bar (without Shift)
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === "f") {
+        e.preventDefault();
+        // Pre-populate with selected text if any
+        const selection = window.getSelection();
+        const selectedText = selection?.toString().trim();
+        openFind(selectedText || undefined);
       }
       // Cmd/Ctrl+P to open print dialog (only when project is open)
       if ((e.metaKey || e.ctrlKey) && e.key === "p" && project) {
@@ -109,7 +126,7 @@ function App() {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [focusMode, toggleFocusMode, project]);
+  }, [focusMode, toggleFocusMode, project, isFindOpen, closeFind, openFind]);
 
   // Show splash screen on app load
   if (showSplash) {
@@ -213,7 +230,10 @@ function App() {
       {/* Main content area */}
       <div className="flex-1 flex overflow-hidden">
         {!focusMode && <Sidebar />}
-        <MainContent />
+        <div className="flex-1 flex relative overflow-hidden">
+          <MainContent />
+          <FindBar />
+        </div>
         {!focusMode && <StatsPanel />}
       </div>
 

@@ -103,16 +103,13 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
   }, [noteId, isNew, notes]);
 
   // Handle content changes and track dirty state
-  const handleContentChange = useCallback(
-    (newContent: string) => {
-      setContent(newContent);
-      // Only mark dirty for existing notes (new notes are always "dirty" until first save)
-      if (!isNew && newContent !== initialContentRef.current) {
-        setIsDirty(true);
-      }
-    },
-    [isNew],
-  );
+  const handleContentChange = useCallback((newContent: string) => {
+    setContent(newContent);
+    // Track dirty state for both new and existing notes
+    if (newContent !== initialContentRef.current) {
+      setIsDirty(true);
+    }
+  }, []);
 
   const handleSave = useCallback(async () => {
     const title = getTitleFromContent(content);
@@ -177,9 +174,18 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
     };
   }, [handleSave]);
 
-  // Auto-save with debounce (for existing notes only)
+  // Auto-save with debounce (for both new and existing notes)
   useEffect(() => {
-    if (isNew || !isDirty || !noteId) return;
+    if (!isDirty) return;
+
+    // For new notes, require valid title before auto-saving
+    if (isNew) {
+      const title = getTitleFromContent(content);
+      if (!title || title === "Untitled") return;
+    }
+
+    // For existing notes, require noteId
+    if (!isNew && !noteId) return;
 
     const timer = setTimeout(() => {
       void handleSave();
@@ -324,12 +330,16 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
           />
         </div>
 
-        {/* Save indicator for existing notes */}
-        {!isNew && (
-          <div className="fixed bottom-4 right-72 text-xs text-neutral-500">
-            {isSaving ? "Saving..." : isDirty ? "Unsaved changes..." : "Saved"}
-          </div>
-        )}
+        {/* Save indicator */}
+        <div className="fixed bottom-4 right-72 text-xs text-neutral-500">
+          {isSaving
+            ? "Saving..."
+            : isDirty
+              ? "Unsaved changes..."
+              : isNew
+                ? ""
+                : "Saved"}
+        </div>
       </div>
     </div>
   );

@@ -29,18 +29,15 @@
 
 - Wizard helping users how to use different parts of the UI.
 - Select text in Scene and add a note "Google Docs Style". This could create a Notes in Notes? It's to help with the review process. Perhaps a "Review Mode" would be best? Investigate/Research?.
+- Canvas to add nodes and relationships
 
 ### Medium Priority
 
-- Add Total word count (including notes)
 - Delete Chapters with scenes (ask for confirmation)
 - Plot grid should have 3 columns by default: chapter/scene,
 - Example project
-- Notes should autosave too.
 - Add tests.
-- when creating a new scene, we should open it up in the middle panel. When I create a new scene now, I need to click on it in order to display it in the panel.
 - The writing activity doesn't work very well, it seems it's not counting... the one in Claude Code looks good. It could be an issue of running the app with bun or using the installed app.
-- When creating a note, the autosaving is not triggered until the note is saved.
 
 ### Lower Priority
 

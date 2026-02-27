@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useEditorStore } from "../../stores/editorStore";
+import { useFindStore } from "../../stores/findStore";
 import { toHTML, toMarkdown } from "../../lib/markdown";
 
 export function SplitEditor() {
@@ -74,6 +75,98 @@ export function SplitEditor() {
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [saveChapter]);
+
+  // Find in textarea support
+  const {
+    isOpen: isFindOpen,
+    query: findQuery,
+    caseSensitive,
+    setMatchInfo,
+    registerNavigationCallbacks,
+    unregisterNavigationCallbacks,
+  } = useFindStore();
+  const matchPositionsRef = useRef<{ start: number; end: number }[]>([]);
+  const currentIndexRef = useRef(0);
+
+  // Compute match positions and select the current match
+  useEffect(() => {
+    if (!isFindOpen || !findQuery || !textareaRef.current) {
+      matchPositionsRef.current = [];
+      if (isFindOpen) setMatchInfo(0, 0);
+      return;
+    }
+
+    const text = caseSensitive ? markdown : markdown.toLowerCase();
+    const search = caseSensitive ? findQuery : findQuery.toLowerCase();
+    const positions: { start: number; end: number }[] = [];
+    let idx = 0;
+
+    while (idx < text.length) {
+      const found = text.indexOf(search, idx);
+      if (found === -1) break;
+      positions.push({ start: found, end: found + search.length });
+      idx = found + 1;
+    }
+
+    matchPositionsRef.current = positions;
+    const total = positions.length;
+
+    if (total > 0) {
+      const current = currentIndexRef.current % total;
+      currentIndexRef.current = current;
+      setMatchInfo(total, current);
+
+      // Select the current match in the textarea
+      const textarea = textareaRef.current;
+      const pos = positions[current];
+      textarea.focus();
+      textarea.setSelectionRange(pos.start, pos.end);
+    } else {
+      currentIndexRef.current = 0;
+      setMatchInfo(0, 0);
+    }
+  }, [isFindOpen, findQuery, caseSensitive, markdown, setMatchInfo]);
+
+  // Navigation callbacks for textarea find
+  const goToNextTextarea = useCallback(() => {
+    const positions = matchPositionsRef.current;
+    if (positions.length === 0) return;
+    currentIndexRef.current = (currentIndexRef.current + 1) % positions.length;
+    const pos = positions[currentIndexRef.current];
+    setMatchInfo(positions.length, currentIndexRef.current);
+    if (textareaRef.current) {
+      textareaRef.current.focus();
+      textareaRef.current.setSelectionRange(pos.start, pos.end);
+    }
+  }, [setMatchInfo]);
+
+  const goToPrevTextarea = useCallback(() => {
+    const positions = matchPositionsRef.current;
+    if (positions.length === 0) return;
+    currentIndexRef.current =
+      (currentIndexRef.current - 1 + positions.length) % positions.length;
+    const pos = positions[currentIndexRef.current];
+    setMatchInfo(positions.length, currentIndexRef.current);
+    if (textareaRef.current) {
+      textareaRef.current.focus();
+      textareaRef.current.setSelectionRange(pos.start, pos.end);
+    }
+  }, [setMatchInfo]);
+
+  useEffect(() => {
+    if (isFindOpen) {
+      registerNavigationCallbacks(goToNextTextarea, goToPrevTextarea);
+      return () => {
+        unregisterNavigationCallbacks();
+      };
+    }
+  }, [
+    isFindOpen,
+    registerNavigationCallbacks,
+    unregisterNavigationCallbacks,
+    goToNextTextarea,
+    goToPrevTextarea,
+  ]);
 
   const handleMarkdownChange = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement>) => {

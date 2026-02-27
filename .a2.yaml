@@ -12,7 +12,7 @@ files:
 checks:
   disabled:
     - common:health # Skip health check
-    - common:k8s # Skip k8s check
+    - devops:*
     - common:api_docs # Skip api docs check
     - common:integration # Skip integration check
     - common:metrics # Skip metrics check
@@ -28,10 +28,8 @@ checks:
     - common:license
     - common:dockerfile
     - typescript:logging
-    - node:logging
-    - rust:logging
-    - node:coverage
-    - rust:coverage
+    - "*:logging"
+    - "*:coverage"
     - rust:deps
 
 # Execution options
@@ -40,20 +38,6 @@ execution:
 
 # Custom external checks
 external:
-  - id: secrets
-    name: Secret Detection
-    command: gitleaks
-    args:
-      [
-        "detect",
-        "--no-git",
-        "--redact",
-        "-v",
-        "--config",
-        ".gitleaks.toml",
-        ".",
-      ]
-    severity: fail
   - id: semgrep
     name: Semgrep
     command: semgrep

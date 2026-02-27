@@ -11,6 +11,8 @@ import {
   createWikilinkSuggestion,
 } from "./Editor/extensions/Wikilink";
 import { Emoji, createEmojiSuggestion } from "./Editor/extensions/Emoji";
+import { SearchHighlight } from "./Editor/extensions/SearchHighlight";
+import { useFindInEditor } from "../hooks/useFindInEditor";
 import { useWikilinksStore, LinkTarget } from "../stores/wikilinksStore";
 import { useViewStore } from "../stores/viewStore";
 import { useEditorStore } from "../stores/editorStore";
@@ -250,6 +252,7 @@ export function NoteEditor({
       Emoji.configure({
         suggestion: emojiSuggestionConfig,
       }),
+      SearchHighlight,
     ],
     content: displayContent,
     autofocus: autoFocus ? "end" : false,
@@ -338,6 +341,8 @@ export function NoteEditor({
       },
     },
   });
+
+  useFindInEditor(editor);
 
   // Sync editor content when displayContent changes
   useEffect(() => {

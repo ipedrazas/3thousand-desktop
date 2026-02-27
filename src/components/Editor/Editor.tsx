@@ -4,6 +4,8 @@ import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import { useEditorStore } from "../../stores/editorStore";
 import { Emoji, createEmojiSuggestion } from "./extensions/Emoji";
+import { SearchHighlight } from "./extensions/SearchHighlight";
+import { useFindInEditor } from "../../hooks/useFindInEditor";
 
 export function Editor() {
   const {
@@ -30,6 +32,7 @@ export function Editor() {
       Emoji.configure({
         suggestion: emojiSuggestionConfig,
       }),
+      SearchHighlight,
     ],
     content,
     autofocus: "end",
@@ -43,6 +46,8 @@ export function Editor() {
       },
     },
   });
+
+  useFindInEditor(editor);
 
   // Sync content when it changes externally (e.g., loading a new chapter)
   useEffect(() => {
