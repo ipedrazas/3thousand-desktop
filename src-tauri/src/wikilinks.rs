@@ -288,39 +288,22 @@ pub fn sync_note_links(
     note_id: String,
     content: String,
 ) -> Result<Vec<NoteLink>, String> {
-    let conn = ensure_db(&project_path)?;
     let now = now_timestamp();
 
-    // Delete existing links for this note
-    conn.execute(
-        "DELETE FROM note_links WHERE source_note_id = ?1",
-        [&note_id],
-    )
-    .map_err(|e| e.to_string())?;
-
-    // Parse wikilinks from content using regex
+    // Parse and resolve all wikilinks before touching the database so the
+    // delete + reinsert below is one short transaction
     let wikilink_regex = Regex::new(r"\[\[([^\]]+)\]\]").map_err(|e| e.to_string())?;
 
     let mut links = Vec::new();
-
     for cap in wikilink_regex.captures_iter(&content) {
         let display_text = cap.get(1).map(|m| m.as_str()).unwrap_or("");
         if display_text.is_empty() {
             continue;
         }
 
-        // Resolve the wikilink to a target
         if let Ok(Some(target)) = resolve_wikilink(project_path.clone(), display_text.to_string()) {
-            let id = generate_id();
-
-            conn.execute(
-                "INSERT OR IGNORE INTO note_links (id, source_note_id, target_type, target_id, target_scene_id, display_text, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                (&id, &note_id, &target.target_type, &target.target_id, &target.target_scene_id, display_text, now),
-            )
-            .map_err(|e| e.to_string())?;
-
             links.push(NoteLink {
-                id,
+                id: generate_id(),
                 source_note_id: note_id.clone(),
                 target_type: target.target_type,
                 target_id: target.target_id,
@@ -330,6 +313,25 @@ pub fn sync_note_links(
             });
         }
     }
+
+    // Replace the note's links atomically: a failure keeps the previous set
+    let mut conn = ensure_db(&project_path)?;
+    let tx = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(|e| e.to_string())?;
+    tx.execute(
+        "DELETE FROM note_links WHERE source_note_id = ?1",
+        [&note_id],
+    )
+    .map_err(|e| e.to_string())?;
+    for link in &links {
+        tx.execute(
+            "INSERT OR IGNORE INTO note_links (id, source_note_id, target_type, target_id, target_scene_id, display_text, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            (&link.id, &link.source_note_id, &link.target_type, &link.target_id, &link.target_scene_id, &link.display_text, link.created_at),
+        )
+        .map_err(|e| e.to_string())?;
+    }
+    tx.commit().map_err(|e| e.to_string())?;
 
     Ok(links)
 }

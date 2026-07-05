@@ -587,20 +587,24 @@ const DEFAULT_SCENARIOS: &[(&str, &str, &str)] = &[
 
 #[tauri::command]
 pub fn seed_default_scenarios(project_path: String, character_id: String) -> Result<(), String> {
-    let conn = ensure_db(&project_path)?;
+    let mut conn = ensure_db(&project_path)?;
     let now = now_timestamp();
 
+    // All-or-nothing: a partial seed would leave a character with a
+    // confusing subset of default scenarios
+    let tx = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(|e| e.to_string())?;
     for (key, title, _description) in DEFAULT_SCENARIOS {
         let id = generate_id();
-        conn.execute(
+        tx.execute(
             "INSERT OR IGNORE INTO character_scenarios (id, character_id, scenario_type, scenario_key, scenario_title, response, created_at, updated_at)
              VALUES (?1, ?2, 'default', ?3, ?4, '', ?5, ?6)",
             (&id, &character_id, key, title, now, now),
         )
         .map_err(|e| e.to_string())?;
     }
-
-    Ok(())
+    tx.commit().map_err(|e| e.to_string())
 }
 
 #[tauri::command]
