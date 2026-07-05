@@ -876,30 +876,40 @@ pub fn create_version(
     let content = fs::read_to_string(&content_path).map_err(|e| e.to_string())?;
     let word_count = content.split_whitespace().count() as u32;
 
-    // Get database connection and find next version number
-    let conn = get_db_connection(&project_path)?;
+    // BEGIN IMMEDIATE serializes concurrent version creation so two calls
+    // can't allocate the same version number
+    let mut conn = get_db_connection(&project_path)?;
+    let tx = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(|e| e.to_string())?;
 
-    let version_number: u32 = conn.query_row(
+    let version_number: u32 = tx.query_row(
         "SELECT COALESCE(MAX(version_number), 0) + 1 FROM scene_versions WHERE chapter_filename = ?1 AND (scene_filename = ?2 OR (?2 IS NULL AND scene_filename IS NULL))",
         rusqlite::params![&chapter_filename, &scene_filename],
         |row| row.get(0),
     ).map_err(|e| e.to_string())?;
 
-    // Create versions directory
+    // Write the version file before the record commits, so the database
+    // can never reference a file that failed to write
     fs::create_dir_all(&versions_dir).map_err(|e| e.to_string())?;
-
-    // Create version file
     let timestamp = now_timestamp();
     let version_filename = format!("v{}_{}.md", version_number, timestamp);
     let version_path = versions_dir.join(&version_filename);
     fs::write(&version_path, &content).map_err(|e| e.to_string())?;
 
-    // Insert database record
     let id = generate_id();
-    conn.execute(
-        "INSERT INTO scene_versions (id, chapter_filename, scene_filename, version_number, created_at, word_count, label) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-        rusqlite::params![&id, &chapter_filename, &scene_filename, version_number, timestamp, word_count, &label],
-    ).map_err(|e| e.to_string())?;
+    let insert_and_commit = tx
+        .execute(
+            "INSERT INTO scene_versions (id, chapter_filename, scene_filename, version_number, created_at, word_count, label) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            rusqlite::params![&id, &chapter_filename, &scene_filename, version_number, timestamp, word_count, &label],
+        )
+        .map_err(|e| e.to_string())
+        .and_then(|_| tx.commit().map_err(|e| e.to_string()));
+    if let Err(e) = insert_and_commit {
+        // Don't leave a version file the database knows nothing about
+        let _ = fs::remove_file(&version_path);
+        return Err(e);
+    }
 
     Ok(VersionInfo {
         id,
@@ -986,15 +996,8 @@ pub fn restore_version(
     scene_filename: Option<String>,
     version_id: String,
 ) -> Result<String, String> {
-    // First, auto-save current content as a new version
-    create_version(
-        project_path.clone(),
-        chapter_filename.clone(),
-        scene_filename.clone(),
-        Some("Auto-saved before restore".to_string()),
-    )?;
-
-    // Get the version content to restore
+    // Read the content to restore first: if the version is missing, fail
+    // before creating the auto-save version
     let content = get_version_content(
         project_path.clone(),
         chapter_filename.clone(),
@@ -1002,12 +1005,40 @@ pub fn restore_version(
         version_id,
     )?;
 
-    // Write to current file
+    // Auto-save current content as a new version
+    let autosave = create_version(
+        project_path.clone(),
+        chapter_filename.clone(),
+        scene_filename.clone(),
+        Some("Auto-saved before restore".to_string()),
+    )?;
+
+    // Write via temp file + rename so a failure can't truncate the chapter;
+    // if it still fails, remove the auto-save so history is unchanged by
+    // the failed restore attempt
     let content_path =
         get_content_path(&project_path, &chapter_filename, scene_filename.as_deref());
-    fs::write(&content_path, &content).map_err(|e| e.to_string())?;
+    if let Err(e) = write_file_atomic(&content_path, &content) {
+        let _ = delete_version(
+            project_path.clone(),
+            chapter_filename.clone(),
+            scene_filename.clone(),
+            autosave.id,
+        );
+        return Err(e);
+    }
 
     Ok(content)
+}
+
+/// Write a file via temp + rename so an interrupted write can't truncate
+/// the destination
+fn write_file_atomic(path: &std::path::Path, content: &str) -> Result<(), String> {
+    let mut tmp_name = path.as_os_str().to_owned();
+    tmp_name.push(".tmp");
+    let tmp = PathBuf::from(tmp_name);
+    fs::write(&tmp, content).map_err(|e| e.to_string())?;
+    fs::rename(&tmp, path).map_err(|e| e.to_string())
 }
 
 /// Delete a version
@@ -1029,22 +1060,22 @@ pub fn delete_version(
         )
         .map_err(|e| e.to_string())?;
 
-    // Delete version file
     let versions_dir =
         get_versions_dir(&project_path, &chapter_filename, scene_filename.as_deref());
     let version_filename = format!("v{}_{}.md", version_number, created_at);
     let version_path = versions_dir.join(&version_filename);
 
-    if version_path.exists() {
-        fs::remove_file(&version_path).map_err(|e| e.to_string())?;
-    }
-
-    // Delete database record
+    // Delete the record first: a stray file is invisible, but a record
+    // whose file is gone breaks preview/restore
     conn.execute(
         "DELETE FROM scene_versions WHERE id = ?1",
         rusqlite::params![&version_id],
     )
     .map_err(|e| e.to_string())?;
+
+    if version_path.exists() {
+        let _ = fs::remove_file(&version_path);
+    }
 
     Ok(())
 }
@@ -1429,6 +1460,117 @@ mod tests {
 
         assert_eq!(versions.len(), 1);
         assert_eq!(versions[0].id, version.id);
+    }
+
+    #[test]
+    fn test_restore_version_round_trip_with_autosave() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+        let chapter = "001-chapter-one.md".to_string();
+
+        // Snapshot the original content, then change the chapter
+        let original = fs::read_to_string(project_path.join("chapters").join(&chapter)).unwrap();
+        let v1 = create_version(path_str.clone(), chapter.clone(), None, None).unwrap();
+        save_chapter(
+            path_str.clone(),
+            chapter.clone(),
+            "# Chapter One\n\nRewritten.".to_string(),
+        )
+        .unwrap();
+
+        let restored = restore_version(path_str.clone(), chapter.clone(), None, v1.id).unwrap();
+        assert_eq!(restored, original);
+        assert_eq!(
+            fs::read_to_string(project_path.join("chapters").join(&chapter)).unwrap(),
+            original
+        );
+
+        // The pre-restore content was auto-saved as a new version
+        let versions = list_versions(path_str, chapter, None).unwrap();
+        assert_eq!(versions.len(), 2);
+        assert_eq!(
+            versions[0].label.as_deref(),
+            Some("Auto-saved before restore")
+        );
+    }
+
+    #[test]
+    fn test_restore_missing_version_leaves_history_untouched() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+        let chapter = "001-chapter-one.md".to_string();
+
+        let result = restore_version(
+            path_str.clone(),
+            chapter.clone(),
+            None,
+            "no-such-version".to_string(),
+        );
+        assert!(result.is_err());
+
+        // No auto-save version may be created for a restore that never ran
+        let versions = list_versions(path_str, chapter, None).unwrap();
+        assert!(
+            versions.is_empty(),
+            "failed restore must not add an auto-save version"
+        );
+    }
+
+    #[test]
+    fn test_failed_version_file_write_leaves_no_record() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+        let chapter = "001-chapter-one.md".to_string();
+
+        // Block the versions directory with a plain file so the version
+        // file write fails after the transaction has started
+        fs::write(project_path.join("chapters").join(".versions"), "block").unwrap();
+
+        let result = create_version(path_str.clone(), chapter.clone(), None, None);
+        assert!(result.is_err());
+
+        // The transaction must have rolled back: no orphaned record
+        let versions = list_versions(path_str, chapter, None).unwrap();
+        assert!(
+            versions.is_empty(),
+            "failed file write must not leave a version record"
+        );
+    }
+
+    #[test]
+    fn test_concurrent_version_creation_allocates_distinct_numbers() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+
+        let handles: Vec<_> = (0..4)
+            .map(|_| {
+                let path = path_str.clone();
+                std::thread::spawn(move || {
+                    create_version(path, "001-chapter-one.md".to_string(), None, None)
+                        .map(|v| v.version_number)
+                })
+            })
+            .collect();
+
+        let mut numbers: Vec<u32> = handles
+            .into_iter()
+            .map(|h| h.join().unwrap().expect("version creation should succeed"))
+            .collect();
+        numbers.sort_unstable();
+        numbers.dedup();
+        assert_eq!(
+            numbers.len(),
+            4,
+            "concurrent version creation must allocate distinct numbers"
+        );
     }
 
     #[test]

@@ -196,17 +196,20 @@ pub fn reorder_plot_grid_columns(
     project_path: String,
     column_ids: Vec<String>,
 ) -> Result<(), String> {
-    let conn = ensure_db(&project_path)?;
+    let mut conn = ensure_db(&project_path)?;
 
+    // All-or-nothing: a partial reorder leaves duplicate sort positions
+    let tx = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(|e| e.to_string())?;
     for (index, id) in column_ids.iter().enumerate() {
-        conn.execute(
+        tx.execute(
             "UPDATE plot_grid_columns SET sort_order = ?1 WHERE id = ?2",
             (index as i32, id),
         )
         .map_err(|e| e.to_string())?;
     }
-
-    Ok(())
+    tx.commit().map_err(|e| e.to_string())
 }
 
 // ============ Row CRUD ============
@@ -384,17 +387,20 @@ pub fn create_scene_row(
 
 #[tauri::command]
 pub fn reorder_plot_grid_rows(project_path: String, row_ids: Vec<String>) -> Result<(), String> {
-    let conn = ensure_db(&project_path)?;
+    let mut conn = ensure_db(&project_path)?;
 
+    // All-or-nothing: a partial reorder leaves duplicate sort positions
+    let tx = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(|e| e.to_string())?;
     for (index, id) in row_ids.iter().enumerate() {
-        conn.execute(
+        tx.execute(
             "UPDATE plot_grid_rows SET sort_order = ?1 WHERE id = ?2",
             (index as i32, id),
         )
         .map_err(|e| e.to_string())?;
     }
-
-    Ok(())
+    tx.commit().map_err(|e| e.to_string())
 }
 
 // ============ Cell CRUD ============
