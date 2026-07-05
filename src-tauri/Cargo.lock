@@ -4892,6 +4892,7 @@ dependencies = [
  "tauri-plugin-sql",
  "tempfile",
  "tokio",
+ "uuid",
 ]
 
 [[package]]

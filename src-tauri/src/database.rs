@@ -2,8 +2,9 @@ use rusqlite::Connection;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Current schema version. Bump when appending a migration in run_migrations.
-const SCHEMA_VERSION: i64 = 2;
+/// Current schema version: must equal the last MIGRATIONS entry's version
+/// (asserted in tests). Bump when appending a migration.
+const SCHEMA_VERSION: i64 = 3;
 
 /// Open a project's database with integrity pragmas applied (foreign keys,
 /// WAL, busy timeout) and schema/migrations up to date. This is the only
@@ -245,10 +246,61 @@ fn create_schema(conn: &Connection) -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 
-/// Run database migrations for schema updates
+type MigrationFn = fn(&rusqlite::Connection) -> Result<(), String>;
+
+/// Ordered schema migrations, applied sequentially by apply_migrations.
+///
+/// APPEND ONLY: never edit or renumber a shipped step — ship fixes as new
+/// versions and bump SCHEMA_VERSION to the last entry's version. Each step
+/// runs inside its own transaction with user_version set in that same
+/// transaction, so a failed step rolls back completely and is retried on
+/// the next open. Steps must tolerate already-migrated data (older
+/// databases may have had equivalent fixes applied under previous
+/// numbering).
+const MIGRATIONS: &[(i64, &str, MigrationFn)] = &[
+    (1, "correct daily_stats dates", migrate_v1_daily_stats_dates),
+    (
+        2,
+        "rebuild plot_grid_rows for per-scene rows",
+        migrate_v2_plot_grid_rows,
+    ),
+    (3, "remove orphaned child rows", migrate_v3_cleanup_orphans),
+];
+
+/// Run all pending database migrations
 fn run_migrations(conn: &rusqlite::Connection) -> Result<(), String> {
-    // Check if the constraint needs to be updated
-    // We check the table's SQL to see if it has the old UNIQUE(chapter_filename) constraint
+    apply_migrations(conn, MIGRATIONS)
+}
+
+/// Apply every migration whose version is above the database's
+/// user_version, each in its own transaction
+fn apply_migrations(
+    conn: &rusqlite::Connection,
+    migrations: &[(i64, &str, MigrationFn)],
+) -> Result<(), String> {
+    for (version, name, migrate) in migrations {
+        let current: i64 = conn
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .map_err(|e| e.to_string())?;
+        if current >= *version {
+            continue;
+        }
+
+        let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
+        migrate(&tx).map_err(|e| format!("migration v{version} ({name}) failed: {e}"))?;
+        tx.execute_batch(&format!("PRAGMA user_version = {version}"))
+            .map_err(|e| e.to_string())?;
+        tx.commit().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// v2: rebuild plot_grid_rows with the UNIQUE(chapter_filename,
+/// scene_filename) constraint. Detection is part of the migration because
+/// this rebuild originally shipped unversioned — databases at any prior
+/// version may or may not already have the new shape.
+fn migrate_v2_plot_grid_rows(conn: &rusqlite::Connection) -> Result<(), String> {
+    // Old constraint: UNIQUE(chapter_filename) without scene_filename
     let table_sql: Option<String> = conn
         .query_row(
             "SELECT sql FROM sqlite_master WHERE type='table' AND name='plot_grid_rows'",
@@ -260,13 +312,11 @@ fn run_migrations(conn: &rusqlite::Connection) -> Result<(), String> {
     let needs_constraint_migration = table_sql
         .as_ref()
         .map(|sql| {
-            // Old constraint: UNIQUE(chapter_filename) without scene_filename
             sql.contains("UNIQUE(chapter_filename)")
                 && !sql.contains("UNIQUE(chapter_filename, scene_filename)")
         })
         .unwrap_or(false);
 
-    // Also check if scene_filename column exists
     let has_scene_filename = conn
         .prepare("PRAGMA table_info(plot_grid_rows)")
         .map_err(|e| e.to_string())?
@@ -278,68 +328,48 @@ fn run_migrations(conn: &rusqlite::Connection) -> Result<(), String> {
         .filter_map(|r| r.ok())
         .any(|name| name == "scene_filename");
 
-    // Versioned migrations, tracked via PRAGMA user_version.
-    // Version 1: correct daily_stats dates written by the old leap-year-unaware
-    // date algorithm (see migrate_daily_stats_dates).
-    let user_version: i64 = conn
-        .query_row("PRAGMA user_version", [], |row| row.get(0))
-        .map_err(|e| e.to_string())?;
-
-    if user_version < 1 {
-        migrate_daily_stats_dates(conn)?;
-        conn.execute_batch("PRAGMA user_version = 1")
-            .map_err(|e| e.to_string())?;
+    if has_scene_filename && !needs_constraint_migration {
+        return Ok(());
     }
 
-    if !has_scene_filename || needs_constraint_migration {
-        // Need to recreate the table to update the UNIQUE constraint
-        // SQLite doesn't support ALTER TABLE for constraints
-        conn.execute_batch(
-            r#"
-            -- Create new table with updated schema
-            CREATE TABLE IF NOT EXISTS plot_grid_rows_new (
-                id TEXT PRIMARY KEY,
-                row_type TEXT NOT NULL,
-                chapter_filename TEXT,
-                scene_filename TEXT,
-                label TEXT,
-                sort_order INTEGER NOT NULL,
-                created_at INTEGER NOT NULL,
-                UNIQUE(chapter_filename, scene_filename)
-            );
+    // A table without the column can't be SELECTed for it
+    let scene_column = if has_scene_filename {
+        "scene_filename"
+    } else {
+        "NULL"
+    };
 
-            -- Copy existing data (scene_filename will be NULL for existing rows)
-            INSERT OR IGNORE INTO plot_grid_rows_new (id, row_type, chapter_filename, scene_filename, label, sort_order, created_at)
-            SELECT id, row_type, chapter_filename, scene_filename, label, sort_order, created_at
-            FROM plot_grid_rows;
+    // SQLite doesn't support ALTER TABLE for constraints, so rebuild
+    conn.execute_batch(&format!(
+        r#"
+        CREATE TABLE IF NOT EXISTS plot_grid_rows_new (
+            id TEXT PRIMARY KEY,
+            row_type TEXT NOT NULL,
+            chapter_filename TEXT,
+            scene_filename TEXT,
+            label TEXT,
+            sort_order INTEGER NOT NULL,
+            created_at INTEGER NOT NULL,
+            UNIQUE(chapter_filename, scene_filename)
+        );
 
-            -- Drop old table
-            DROP TABLE plot_grid_rows;
+        INSERT OR IGNORE INTO plot_grid_rows_new (id, row_type, chapter_filename, scene_filename, label, sort_order, created_at)
+        SELECT id, row_type, chapter_filename, {scene_column}, label, sort_order, created_at
+        FROM plot_grid_rows;
 
-            -- Rename new table
-            ALTER TABLE plot_grid_rows_new RENAME TO plot_grid_rows;
-            "#,
-        )
-        .map_err(|e| e.to_string())?;
-    }
+        DROP TABLE plot_grid_rows;
 
-    // Version 2: remove orphaned child rows left behind from the era before
-    // foreign keys were enforced, so enabling enforcement can't reject
-    // writes against pre-existing data.
-    if user_version < 2 {
-        cleanup_orphaned_rows(conn)?;
-        conn.execute_batch("PRAGMA user_version = 2")
-            .map_err(|e| e.to_string())?;
-    }
-
-    Ok(())
+        ALTER TABLE plot_grid_rows_new RENAME TO plot_grid_rows;
+        "#
+    ))
+    .map_err(|e| e.to_string())
 }
 
-/// Delete child rows whose parent rows no longer exist. Cascades never fired
-/// before foreign keys were enforced, so old databases accumulate these.
-fn cleanup_orphaned_rows(conn: &rusqlite::Connection) -> Result<(), String> {
-    let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
-    tx.execute_batch(
+/// v3: delete child rows whose parent rows no longer exist. Cascades never
+/// fired reliably before foreign keys were explicitly enforced, so old
+/// databases accumulate these. Idempotent.
+fn migrate_v3_cleanup_orphans(conn: &rusqlite::Connection) -> Result<(), String> {
+    conn.execute_batch(
         r#"
         UPDATE characters SET group_id = NULL
             WHERE group_id IS NOT NULL
@@ -365,8 +395,7 @@ fn cleanup_orphaned_rows(conn: &rusqlite::Connection) -> Result<(), String> {
             WHERE note_id NOT IN (SELECT id FROM notes);
         "#,
     )
-    .map_err(|e| e.to_string())?;
-    tx.commit().map_err(|e| e.to_string())
+    .map_err(|e| e.to_string())
 }
 
 /// Month lengths used by the pre-fix date algorithm (never leap-aware).
@@ -403,12 +432,11 @@ fn invert_broken_date(date: &str) -> Option<String> {
     Some(real.format("%Y-%m-%d").to_string())
 }
 
-/// Rewrite every daily_stats row's date from the old broken calendar to the
-/// real one. Runs once, guarded by PRAGMA user_version in run_migrations.
-/// Rows whose dates don't parse as broken-algorithm output are kept as-is;
-/// if two rows land on the same corrected date, words are summed and the
-/// higher goal kept.
-fn migrate_daily_stats_dates(conn: &rusqlite::Connection) -> Result<(), String> {
+/// v1: rewrite every daily_stats row's date from the old broken calendar to
+/// the real one. Rows whose dates don't parse as broken-algorithm output are
+/// kept as-is; if two rows land on the same corrected date, words are summed
+/// and the higher goal kept.
+fn migrate_v1_daily_stats_dates(conn: &rusqlite::Connection) -> Result<(), String> {
     let mut stmt = conn
         .prepare("SELECT date, words_written, goal FROM daily_stats")
         .map_err(|e| e.to_string())?;
@@ -432,29 +460,24 @@ fn migrate_daily_stats_dates(conn: &rusqlite::Connection) -> Result<(), String> 
         entry.1 = entry.1.max(goal);
     }
 
-    let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
-    tx.execute("DELETE FROM daily_stats", [])
+    // apply_migrations wraps each step in a transaction
+    conn.execute("DELETE FROM daily_stats", [])
         .map_err(|e| e.to_string())?;
     for (date, (words, goal)) in &merged {
-        tx.execute(
+        conn.execute(
             "INSERT INTO daily_stats (date, words_written, goal) VALUES (?1, ?2, ?3)",
             (date, words, goal),
         )
         .map_err(|e| e.to_string())?;
     }
-    tx.commit().map_err(|e| e.to_string())?;
 
     Ok(())
 }
 
-/// Generate a simple UUID-like ID
+/// Generate a UUIDv7 ID: time-sortable like the old timestamp-hex IDs, but
+/// collision-safe. Old-format IDs remain valid; IDs are opaque strings.
 pub fn generate_id() -> String {
-    use std::time::{SystemTime, UNIX_EPOCH};
-    let timestamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos();
-    format!("{:x}", timestamp)
+    uuid::Uuid::now_v7().to_string()
 }
 
 /// Get current timestamp as seconds since epoch
@@ -471,28 +494,189 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_generate_id_returns_hex_string() {
+    fn test_generate_id_is_uuid_v7() {
         let id = generate_id();
-        // Should be a non-empty hex string
-        assert!(!id.is_empty());
-        assert!(id.chars().all(|c| c.is_ascii_hexdigit()));
+        let parsed = uuid::Uuid::parse_str(&id).expect("id should be a valid UUID");
+        assert_eq!(parsed.get_version_num(), 7);
     }
 
     #[test]
-    fn test_generate_id_uniqueness() {
+    fn test_generate_id_time_sortable() {
         let id1 = generate_id();
-        // Small delay to ensure different timestamps
-        std::thread::sleep(std::time::Duration::from_nanos(1));
+        std::thread::sleep(std::time::Duration::from_millis(2));
         let id2 = generate_id();
-        assert_ne!(id1, id2, "Generated IDs should be unique");
+        assert!(id2 > id1, "UUIDv7 string order should follow time order");
     }
 
     #[test]
-    fn test_generate_id_length() {
-        let id = generate_id();
-        // Nanosecond timestamp as hex should be reasonable length
-        assert!(id.len() >= 10, "ID should be at least 10 chars");
-        assert!(id.len() <= 20, "ID should be at most 20 chars");
+    fn test_generate_id_unique_under_concurrency() {
+        let handles: Vec<_> = (0..4)
+            .map(|_| std::thread::spawn(|| (0..1000).map(|_| generate_id()).collect::<Vec<_>>()))
+            .collect();
+        let mut all: Vec<String> = handles
+            .into_iter()
+            .flat_map(|h| h.join().unwrap())
+            .collect();
+        let total = all.len();
+        all.sort();
+        all.dedup();
+        assert_eq!(all.len(), total, "IDs must be unique across threads");
+    }
+
+    #[test]
+    fn test_migration_list_is_ordered_and_matches_schema_version() {
+        let versions: Vec<i64> = MIGRATIONS.iter().map(|(v, _, _)| *v).collect();
+        let mut sorted = versions.clone();
+        sorted.sort();
+        sorted.dedup();
+        assert_eq!(
+            versions, sorted,
+            "migration versions must strictly increase"
+        );
+        assert_eq!(
+            *versions.last().unwrap(),
+            SCHEMA_VERSION,
+            "SCHEMA_VERSION must equal the last migration's version"
+        );
+    }
+
+    #[test]
+    fn test_failed_migration_rolls_back_completely() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let db_path = temp_dir.path().join("test.sqlite");
+        let conn = open_db_at_path(&db_path).unwrap();
+        conn.execute(
+            "INSERT INTO notes (id, title, created_at, updated_at) VALUES ('n1', 'keep', 0, 0)",
+            [],
+        )
+        .unwrap();
+
+        fn destructive_then_fail(conn: &rusqlite::Connection) -> Result<(), String> {
+            conn.execute("DELETE FROM notes", [])
+                .map_err(|e| e.to_string())?;
+            Err("boom".to_string())
+        }
+
+        let result = apply_migrations(&conn, &[(99, "destructive failure", destructive_then_fail)]);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("v99"));
+
+        // The deletion must have been rolled back and version untouched
+        let count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM notes", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(count, 1, "failed migration must roll back its writes");
+        let version: i64 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, SCHEMA_VERSION, "user_version must be unchanged");
+    }
+
+    #[test]
+    fn test_migrations_at_or_below_current_version_are_skipped() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let conn = open_db_at_path(&temp_dir.path().join("test.sqlite")).unwrap();
+
+        fn must_not_run(_conn: &rusqlite::Connection) -> Result<(), String> {
+            Err("should have been skipped".to_string())
+        }
+
+        // DB is at SCHEMA_VERSION; a step at that version must be skipped
+        apply_migrations(&conn, &[(SCHEMA_VERSION, "already applied", must_not_run)])
+            .expect("steps at or below the current version must not run");
+    }
+
+    #[test]
+    fn test_v0_database_upgrades_through_all_versions_in_one_open() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let db_path = temp_dir.path().join("database.sqlite");
+
+        // Build a genuinely legacy database: old plot_grid_rows shape,
+        // drifted stats dates, orphaned children, user_version 0
+        {
+            let raw = rusqlite::Connection::open(&db_path).unwrap();
+            raw.execute_batch(
+                r#"
+                PRAGMA foreign_keys = OFF;
+                CREATE TABLE daily_stats (
+                    date TEXT PRIMARY KEY,
+                    words_written INTEGER DEFAULT 0,
+                    goal INTEGER DEFAULT 500
+                );
+                INSERT INTO daily_stats VALUES ('2026-07-19', 100, 500);
+
+                CREATE TABLE plot_grid_rows (
+                    id TEXT PRIMARY KEY,
+                    row_type TEXT NOT NULL,
+                    chapter_filename TEXT,
+                    label TEXT,
+                    sort_order INTEGER NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    UNIQUE(chapter_filename)
+                );
+                INSERT INTO plot_grid_rows VALUES ('r1', 'chapter', '001-ch.md', NULL, 0, 0);
+
+                CREATE TABLE characters (
+                    id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    description TEXT DEFAULT '',
+                    color TEXT DEFAULT '#6366f1',
+                    group_id TEXT,
+                    created_at INTEGER NOT NULL
+                );
+                CREATE TABLE chapter_characters (
+                    chapter_filename TEXT NOT NULL,
+                    character_id TEXT NOT NULL,
+                    PRIMARY KEY (chapter_filename, character_id)
+                );
+                INSERT INTO chapter_characters VALUES ('001-ch.md', 'missing-char');
+                "#,
+            )
+            .unwrap();
+        }
+
+        let conn = open_db_at_path(&db_path).unwrap();
+
+        // All three migrations applied in one open
+        let version: i64 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, SCHEMA_VERSION);
+
+        // v1: stats date corrected (2026-07-19 -> 2026-07-05)
+        let words: i64 = conn
+            .query_row(
+                "SELECT words_written FROM daily_stats WHERE date = '2026-07-05'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(words, 100);
+
+        // v2: plot_grid_rows rebuilt with scene_filename, data preserved
+        let (row_type, chapter): (String, String) = conn
+            .query_row(
+                "SELECT row_type, chapter_filename FROM plot_grid_rows WHERE id = 'r1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(row_type, "chapter");
+        assert_eq!(chapter, "001-ch.md");
+        let has_scene: bool = conn
+            .prepare("PRAGMA table_info(plot_grid_rows)")
+            .unwrap()
+            .query_map([], |row| row.get::<_, String>(1))
+            .unwrap()
+            .filter_map(|r| r.ok())
+            .any(|name| name == "scene_filename");
+        assert!(has_scene);
+
+        // v3: orphaned association removed
+        let orphans: i64 = conn
+            .query_row("SELECT COUNT(*) FROM chapter_characters", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(orphans, 0);
     }
 
     #[test]
