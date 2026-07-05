@@ -358,12 +358,30 @@ pub fn rename_chapter(
     let new_filename = format!("{}-{}.md", prefix, slug);
     let new_path = chapters_dir.join(&new_filename);
 
-    // Write to new file
-    fs::write(&new_path, &new_content).map_err(|e| e.to_string())?;
+    if old_filename == new_filename {
+        // Title changed but the slug is identical: only the heading moves
+        fs::write(&old_path, &new_content).map_err(|e| e.to_string())?;
+        return Ok(new_filename);
+    }
 
-    // Remove old file if filename changed
-    if old_filename != new_filename {
-        fs::remove_file(&old_path).map_err(|e| e.to_string())?;
+    // Filesystem first: content file, then the flat-chapter versions dir
+    fs::write(&new_path, &new_content).map_err(|e| e.to_string())?;
+    fs::remove_file(&old_path).map_err(|e| e.to_string())?;
+    if let Err(e) = rename_flat_versions_dir(&project_path, &old_filename, &new_filename) {
+        let _ = fs::write(&old_path, &content);
+        let _ = fs::remove_file(&new_path);
+        return Err(e);
+    }
+
+    // Then re-key all dependent rows; revert the filesystem if that fails
+    if let Err(e) = cascade_chapter_renames_tx(
+        &project_path,
+        &[(old_filename.clone(), new_filename.clone())],
+    ) {
+        let _ = rename_flat_versions_dir(&project_path, &new_filename, &old_filename);
+        let _ = fs::write(&old_path, &content);
+        let _ = fs::remove_file(&new_path);
+        return Err(e);
     }
 
     Ok(new_filename)
@@ -610,26 +628,24 @@ pub fn reorder_chapters(
     let chapters_dir = PathBuf::from(&project_path).join("chapters");
     let mut new_filenames: Vec<String> = Vec::new();
 
-    // First pass: rename to temporary names to avoid conflicts
-    let mut temp_names: Vec<(PathBuf, PathBuf)> = Vec::new();
+    // First pass: rename chapter entries and their flat-chapter versions
+    // dirs to temporary names, so chapters sharing a slug can't collide
+    let mut temped: Vec<String> = Vec::new();
     for filename in &filenames {
-        let old_path = chapters_dir.join(filename);
-        let temp_name = format!("__temp__{}", filename);
-        let temp_path = chapters_dir.join(&temp_name);
-        if old_path.exists() {
-            fs::rename(&old_path, &temp_path).map_err(|e| e.to_string())?;
-            temp_names.push((temp_path, chapters_dir.join(filename)));
+        if chapters_dir.join(filename).exists() {
+            rename_chapter_entry(
+                &chapters_dir,
+                &project_path,
+                filename,
+                &format!("__temp__{filename}"),
+            )?;
+            temped.push(filename.clone());
         }
     }
 
     // Second pass: rename with new numeric prefixes
-    for (index, (temp_path, _)) in temp_names.iter().enumerate() {
-        let original_filename = temp_path
-            .file_name()
-            .unwrap_or_default()
-            .to_string_lossy()
-            .replace("__temp__", "");
-
+    let mut renames: Vec<(String, String)> = Vec::new();
+    for (index, original_filename) in temped.iter().enumerate() {
         // Extract the name part (after the numeric prefix)
         let name_part = original_filename
             .split('-')
@@ -638,10 +654,11 @@ pub fn reorder_chapters(
             .join("-");
 
         // Handle both files (.md) and folders
+        let temp_name = format!("__temp__{original_filename}");
         let new_prefix = format!("{:03}", index + 1);
         let new_filename = if name_part.is_empty() {
             // Fallback if no name part found
-            if temp_path.is_dir() {
+            if chapters_dir.join(&temp_name).is_dir() {
                 format!("{}-chapter", new_prefix)
             } else {
                 format!("{}-chapter.md", new_prefix)
@@ -650,9 +667,35 @@ pub fn reorder_chapters(
             format!("{}-{}", new_prefix, name_part)
         };
 
-        let new_path = chapters_dir.join(&new_filename);
-        fs::rename(temp_path, &new_path).map_err(|e| e.to_string())?;
+        rename_chapter_entry(&chapters_dir, &project_path, &temp_name, &new_filename)?;
+        renames.push((original_filename.clone(), new_filename.clone()));
         new_filenames.push(new_filename);
+    }
+
+    // Re-key all dependent rows in one transaction; on failure revert the
+    // filesystem (via temps again, since old and new name sets can overlap)
+    if let Err(e) = cascade_chapter_renames_tx(&project_path, &renames) {
+        for (old, new) in &renames {
+            if old != new {
+                let _ = rename_chapter_entry(
+                    &chapters_dir,
+                    &project_path,
+                    new,
+                    &format!("__temp__{old}"),
+                );
+            }
+        }
+        for (old, new) in &renames {
+            if old != new {
+                let _ = rename_chapter_entry(
+                    &chapters_dir,
+                    &project_path,
+                    &format!("__temp__{old}"),
+                    old,
+                );
+            }
+        }
+        return Err(e);
     }
 
     Ok(new_filenames)
@@ -857,6 +900,96 @@ fn get_content_path(
 /// Helper to ensure database is initialized and get connection
 fn get_db_connection(project_path: &str) -> Result<rusqlite::Connection, String> {
     crate::database::open_project_db(project_path)
+}
+
+/// Every table that keys rows by chapter filename. note_links stores the
+/// chapter's filename in target_id for both chapter and scene targets.
+const CHAPTER_RENAME_SQL: &[&str] = &[
+    "UPDATE chapter_characters SET chapter_filename = ?2 WHERE chapter_filename = ?1",
+    "UPDATE chapter_plot_threads SET chapter_filename = ?2 WHERE chapter_filename = ?1",
+    "UPDATE scene_versions SET chapter_filename = ?2 WHERE chapter_filename = ?1",
+    "UPDATE sync_metadata SET chapter_filename = ?2 WHERE chapter_filename = ?1",
+    "UPDATE plot_grid_rows SET chapter_filename = ?2 WHERE chapter_filename = ?1",
+    "UPDATE note_links SET target_id = ?2 WHERE target_id = ?1 AND target_type IN ('chapter', 'scene')",
+];
+
+/// Re-key all dependent rows for a set of chapter renames. Uses two passes
+/// through temporary names (like the filesystem side of reorder) so that
+/// permutations can't collide on primary keys mid-update. Caller provides
+/// the transaction.
+fn cascade_chapter_renames(
+    conn: &rusqlite::Connection,
+    renames: &[(String, String)],
+) -> Result<(), String> {
+    for (old, new) in renames {
+        if old == new {
+            continue;
+        }
+        let temp = format!("__temp__{new}");
+        for sql in CHAPTER_RENAME_SQL {
+            conn.execute(sql, (old, &temp)).map_err(|e| e.to_string())?;
+        }
+    }
+    for (old, new) in renames {
+        if old == new {
+            continue;
+        }
+        let temp = format!("__temp__{new}");
+        for sql in CHAPTER_RENAME_SQL {
+            conn.execute(sql, (&temp, new)).map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
+}
+
+/// Run a set of chapter renames' database cascade in one transaction
+fn cascade_chapter_renames_tx(
+    project_path: &str,
+    renames: &[(String, String)],
+) -> Result<(), String> {
+    if renames.iter().all(|(old, new)| old == new) {
+        return Ok(());
+    }
+    let mut conn = get_db_connection(project_path)?;
+    let tx = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(|e| e.to_string())?;
+    cascade_chapter_renames(&tx, renames)?;
+    tx.commit().map_err(|e| e.to_string())
+}
+
+/// A flat chapter's versions live at chapters/.versions/{stem}; the folder
+/// must follow the chapter when it is renamed. Folder chapters keep their
+/// versions inside the folder, which moves as one unit.
+fn rename_flat_versions_dir(
+    project_path: &str,
+    old_filename: &str,
+    new_filename: &str,
+) -> Result<(), String> {
+    if !old_filename.ends_with(".md") || old_filename == new_filename {
+        return Ok(());
+    }
+    let versions_base = PathBuf::from(project_path)
+        .join("chapters")
+        .join(".versions");
+    let old_dir = versions_base.join(old_filename.trim_end_matches(".md"));
+    if old_dir.exists() {
+        let new_dir = versions_base.join(new_filename.trim_end_matches(".md"));
+        fs::rename(&old_dir, &new_dir).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// Rename a chapter entry (flat file or folder) together with its
+/// flat-chapter versions dir
+fn rename_chapter_entry(
+    chapters_dir: &std::path::Path,
+    project_path: &str,
+    from: &str,
+    to: &str,
+) -> Result<(), String> {
+    fs::rename(chapters_dir.join(from), chapters_dir.join(to)).map_err(|e| e.to_string())?;
+    rename_flat_versions_dir(project_path, from, to)
 }
 
 /// Create a new version of a chapter or scene
@@ -1460,6 +1593,140 @@ mod tests {
 
         assert_eq!(versions.len(), 1);
         assert_eq!(versions[0].id, version.id);
+    }
+
+    /// Seed one row in every table that references a chapter by filename
+    fn seed_chapter_associations(path_str: &str, chapter: &str) {
+        let conn = get_db_connection(path_str).unwrap();
+        conn.execute_batch(&format!(
+            r#"
+            INSERT INTO characters (id, name, created_at) VALUES ('c1', 'Alice', 0);
+            INSERT INTO chapter_characters VALUES ('{chapter}', 'c1');
+            INSERT INTO plot_threads (id, name, created_at) VALUES ('p1', 'Arc', 0);
+            INSERT INTO chapter_plot_threads VALUES ('{chapter}', 'p1');
+            INSERT INTO sync_metadata (chapter_filename) VALUES ('{chapter}');
+            INSERT INTO plot_grid_rows (id, row_type, chapter_filename, sort_order, created_at)
+                VALUES ('r1', 'chapter', '{chapter}', 0, 0);
+            INSERT INTO notes (id, title, created_at, updated_at) VALUES ('n1', 'Note', 0, 0);
+            INSERT INTO note_links (id, source_note_id, target_type, target_id, display_text, created_at)
+                VALUES ('l1', 'n1', 'chapter', '{chapter}', 'x', 0);
+            "#
+        ))
+        .unwrap();
+    }
+
+    /// Count rows referencing a chapter filename in each dependent table
+    fn count_chapter_refs(path_str: &str, chapter: &str) -> Vec<i64> {
+        let conn = get_db_connection(path_str).unwrap();
+        [
+            "SELECT COUNT(*) FROM chapter_characters WHERE chapter_filename = ?1",
+            "SELECT COUNT(*) FROM chapter_plot_threads WHERE chapter_filename = ?1",
+            "SELECT COUNT(*) FROM scene_versions WHERE chapter_filename = ?1",
+            "SELECT COUNT(*) FROM sync_metadata WHERE chapter_filename = ?1",
+            "SELECT COUNT(*) FROM plot_grid_rows WHERE chapter_filename = ?1",
+            "SELECT COUNT(*) FROM note_links WHERE target_id = ?1",
+        ]
+        .iter()
+        .map(|sql| conn.query_row(sql, [chapter], |r| r.get(0)).unwrap())
+        .collect()
+    }
+
+    #[test]
+    fn test_rename_chapter_cascades_all_references() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+        let chapter = "001-chapter-one.md".to_string();
+
+        let version = create_version(path_str.clone(), chapter.clone(), None, None).unwrap();
+        seed_chapter_associations(&path_str, &chapter);
+
+        let new_filename =
+            rename_chapter(path_str.clone(), chapter.clone(), "Renamed".to_string()).unwrap();
+        assert_eq!(new_filename, "001-renamed.md");
+
+        // Every dependent table follows the rename
+        assert_eq!(count_chapter_refs(&path_str, &new_filename), vec![1; 6]);
+        assert_eq!(count_chapter_refs(&path_str, &chapter), vec![0; 6]);
+
+        // Old versions remain listed and restorable under the new name
+        let versions = list_versions(path_str.clone(), new_filename.clone(), None).unwrap();
+        assert_eq!(versions.len(), 1);
+        let content = get_version_content(path_str, new_filename, None, version.id).unwrap();
+        assert!(content.contains("Chapter One"));
+    }
+
+    #[test]
+    fn test_reorder_chapters_cascades_all_references() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+        let chapters_dir = project_path.join("chapters");
+        fs::write(chapters_dir.join("002-second.md"), "# Second\n\ntext").unwrap();
+        fs::write(chapters_dir.join("003-third.md"), "# Third\n\ntext").unwrap();
+
+        let chapter = "001-chapter-one.md".to_string();
+        let version = create_version(path_str.clone(), chapter.clone(), None, None).unwrap();
+        seed_chapter_associations(&path_str, &chapter);
+
+        // Move chapter one to the middle: it becomes 002-chapter-one.md
+        let new_names = reorder_chapters(
+            path_str.clone(),
+            vec![
+                "003-third.md".to_string(),
+                "001-chapter-one.md".to_string(),
+                "002-second.md".to_string(),
+            ],
+        )
+        .unwrap();
+        assert_eq!(new_names[1], "002-chapter-one.md");
+
+        assert_eq!(
+            count_chapter_refs(&path_str, "002-chapter-one.md"),
+            vec![1; 6]
+        );
+        assert_eq!(count_chapter_refs(&path_str, &chapter), vec![0; 6]);
+
+        // Version history survives the prefix rename
+        let versions =
+            list_versions(path_str.clone(), "002-chapter-one.md".to_string(), None).unwrap();
+        assert_eq!(versions.len(), 1);
+        get_version_content(path_str, "002-chapter-one.md".to_string(), None, version.id).unwrap();
+    }
+
+    #[test]
+    fn test_failed_cascade_reverts_filesystem_rename() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+        let chapter = "001-chapter-one.md".to_string();
+        create_version(path_str.clone(), chapter.clone(), None, None).unwrap();
+
+        // Hold an exclusive write lock so the cascade transaction times out
+        let blocker = get_db_connection(&path_str).unwrap();
+        blocker.execute_batch("BEGIN EXCLUSIVE").unwrap();
+
+        let result = rename_chapter(path_str.clone(), chapter.clone(), "Renamed".to_string());
+        assert!(result.is_err(), "cascade should fail while DB is locked");
+
+        blocker.execute_batch("ROLLBACK").unwrap();
+
+        // Filesystem must be back in its original state
+        let chapters_dir = project_path.join("chapters");
+        assert!(chapters_dir.join(&chapter).exists());
+        assert!(!chapters_dir.join("001-renamed.md").exists());
+        assert!(chapters_dir
+            .join(".versions")
+            .join("001-chapter-one")
+            .exists());
+        assert!(!chapters_dir.join(".versions").join("001-renamed").exists());
+
+        // And the version is still reachable under the original name
+        let versions = list_versions(path_str, chapter, None).unwrap();
+        assert_eq!(versions.len(), 1);
     }
 
     #[test]
