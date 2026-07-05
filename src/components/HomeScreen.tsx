@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useProjectStore } from "../stores/projectStore";
 import { useSettingsStore } from "../stores/settingsStore";
+import { toastError } from "../stores/toastStore";
+import { errorMessage } from "../lib/errors";
 import type { RecentProject } from "../types";
 
 interface HomeScreenProps {
@@ -65,6 +67,7 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
     } catch (err) {
       console.error("Failed to create project:", err);
       setLocalError(String(err));
+      toastError(`Failed to create project: ${errorMessage(err)}`);
     }
   };
 
@@ -82,6 +85,7 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
       }
     } catch (err) {
       console.error("Failed to open project:", err);
+      toastError(`Failed to open project: ${errorMessage(err)}`);
     }
   };
 
@@ -97,6 +101,9 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
       setDeleteConfirm(null);
     } catch (err) {
       console.error("Failed to remove from recent:", err);
+      toastError(
+        `Failed to remove project from recent list: ${errorMessage(err)}`,
+      );
     }
   };
 
@@ -113,6 +120,7 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
     } catch (err) {
       console.error("Failed to delete project:", err);
       setLocalError(String(err));
+      toastError(`Failed to delete project: ${errorMessage(err)}`);
     }
   };
 

@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import { useWikilinksStore } from "./wikilinksStore";
+import { toastError } from "./toastStore";
+import { errorMessage } from "../lib/errors";
 
 export interface Note {
   id: string;
@@ -69,6 +71,7 @@ export const useNotesStore = create<NotesState>((set, get) => ({
       set({ notes, isLoading: false });
     } catch (err) {
       console.error("Failed to load notes:", err);
+      toastError(`Failed to load notes: ${errorMessage(err)}`);
       set({ isLoading: false });
     }
   },
@@ -81,6 +84,7 @@ export const useNotesStore = create<NotesState>((set, get) => ({
       set({ categories });
     } catch (err) {
       console.error("Failed to load categories:", err);
+      toastError(`Failed to load note categories: ${errorMessage(err)}`);
     }
   },
 

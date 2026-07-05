@@ -18,6 +18,8 @@ import { NoteForm } from "./components/NoteForm";
 import { SharedStoryViewer } from "./components/SharedStoryViewer";
 import { AppSettingsModal } from "./components/AppSettingsModal";
 import { PrintModal } from "./components/PrintModal";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { Toasts } from "./components/Toasts";
 import splashImage from "./assets/3thousand-splash.png";
 
 function MainContent() {
@@ -166,6 +168,7 @@ function App() {
             setIsSettingsOpen(false);
           }}
         />
+        <Toasts />
       </div>
     );
   }
@@ -239,7 +242,9 @@ function App() {
       <div className="flex-1 flex overflow-hidden">
         {!focusMode && <Sidebar />}
         <div className="flex-1 flex relative overflow-hidden">
-          <MainContent />
+          <ErrorBoundary>
+            <MainContent />
+          </ErrorBoundary>
           <FindBar />
         </div>
         {!focusMode && <StatsPanel />}
@@ -268,6 +273,7 @@ function App() {
           setIsPrintOpen(false);
         }}
       />
+      <Toasts />
     </div>
   );
 }

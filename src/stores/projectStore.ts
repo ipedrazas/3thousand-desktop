@@ -2,6 +2,8 @@ import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import type { Project, ProjectConfig, Chapter, RecentProject } from "../types";
 import { useEditorStore } from "./editorStore";
+import { toastError } from "./toastStore";
+import { errorMessage } from "../lib/errors";
 
 interface ProjectState {
   // Current project
@@ -151,6 +153,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       set({ recentProjects: projects });
     } catch (err) {
       console.error("Failed to load recent projects:", err);
+      toastError(`Failed to load recent projects: ${errorMessage(err)}`);
     }
   },
 
@@ -169,6 +172,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       set({ chapters });
     } catch (err) {
       console.error("Failed to refresh chapters:", err);
+      toastError(`Failed to refresh chapters: ${errorMessage(err)}`);
     }
   },
 
@@ -195,6 +199,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       set({ selectedChapterId: filename });
     } catch (err) {
       console.error("Failed to create chapter:", err);
+      toastError(`Failed to create chapter: ${errorMessage(err)}`);
     }
   },
 
@@ -216,6 +221,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       }
     } catch (err) {
       console.error("Failed to rename chapter:", err);
+      toastError(`Failed to rename chapter: ${errorMessage(err)}`);
     }
   },
 
@@ -237,6 +243,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       }
     } catch (err) {
       console.error("Failed to delete chapter:", err);
+      toastError(`Failed to delete chapter: ${errorMessage(err)}`);
     }
   },
 
@@ -256,6 +263,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       });
     } catch (err) {
       console.error("Failed to update project config:", err);
+      toastError(`Failed to update project settings: ${errorMessage(err)}`);
     }
   },
 
@@ -282,6 +290,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       set({ selectedChapterId: folderName, selectedSceneId: newSceneFilename });
     } catch (err) {
       console.error("Failed to create scene:", err);
+      toastError(`Failed to create scene: ${errorMessage(err)}`);
     }
   },
 
@@ -304,6 +313,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       }
     } catch (err) {
       console.error("Failed to rename scene:", err);
+      toastError(`Failed to rename scene: ${errorMessage(err)}`);
     }
   },
 
@@ -327,6 +337,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       }
     } catch (err) {
       console.error("Failed to delete scene:", err);
+      toastError(`Failed to delete scene: ${errorMessage(err)}`);
     }
   },
 
@@ -351,6 +362,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       }
     } catch (err) {
       console.error("Failed to reorder chapters:", err);
+      toastError(`Failed to reorder chapters: ${errorMessage(err)}`);
     }
   },
 
@@ -375,6 +387,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       }
     } catch (err) {
       console.error("Failed to reorder scenes:", err);
+      toastError(`Failed to reorder scenes: ${errorMessage(err)}`);
     }
   },
 }));

@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import type { Version } from "../types";
+import { toastError } from "./toastStore";
+import { errorMessage } from "../lib/errors";
 
 interface VersionsState {
   versions: Version[];
@@ -64,6 +66,7 @@ export const useVersionsStore = create<VersionsState>((set, get) => ({
       set({ versions, isLoading: false });
     } catch (err) {
       console.error("Failed to load versions:", err);
+      toastError(`Failed to load versions: ${errorMessage(err)}`);
       set({ versions: [], isLoading: false });
     }
   },

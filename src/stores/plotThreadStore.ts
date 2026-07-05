@@ -1,5 +1,7 @@
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
+import { toastError } from "./toastStore";
+import { errorMessage } from "../lib/errors";
 
 export interface PlotThread {
   id: string;
@@ -62,6 +64,7 @@ export const usePlotThreadStore = create<PlotThreadState>((set, get) => ({
       set({ plotThreads, isLoading: false });
     } catch (err) {
       console.error("Failed to load plot threads:", err);
+      toastError(`Failed to load plot threads: ${errorMessage(err)}`);
       set({ isLoading: false });
     }
   },

@@ -23,34 +23,9 @@ fn ensure_db(project_path: &str) -> Result<Connection, String> {
     Connection::open(&db_path).map_err(|e| e.to_string())
 }
 
-/// Get today's date in YYYY-MM-DD format
+/// Get today's date in YYYY-MM-DD format, in the user's local timezone
 fn today() -> String {
-    use std::time::{SystemTime, UNIX_EPOCH};
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs();
-
-    // Simple date calculation (not accounting for timezones perfectly, but good enough)
-    let days = secs / 86400;
-    let years = (days / 365) + 1970;
-    let remaining_days = days % 365;
-
-    // Approximate month/day (simplified)
-    let month_days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    let mut month = 1;
-    let mut day = remaining_days as i32 + 1;
-
-    for (i, &days_in_month) in month_days.iter().enumerate() {
-        if day <= days_in_month {
-            month = i + 1;
-            break;
-        }
-        day -= days_in_month;
-        month = i + 2;
-    }
-
-    format!("{:04}-{:02}-{:02}", years, month.min(12), day.clamp(1, 31))
+    chrono::Local::now().format("%Y-%m-%d").to_string()
 }
 
 /// Get stats for today
@@ -235,6 +210,15 @@ mod tests {
         let year: i32 = date[0..4].parse().unwrap();
         assert!(year >= 2024);
         assert!(year <= 2100);
+    }
+
+    #[test]
+    fn test_today_is_valid_calendar_date() {
+        // The old algorithm produced dates ~2 weeks in the future; the fix
+        // must agree with the real local calendar.
+        let expected = chrono::Local::now().format("%Y-%m-%d").to_string();
+        assert_eq!(today(), expected);
+        assert!(chrono::NaiveDate::parse_from_str(&today(), "%Y-%m-%d").is_ok());
     }
 
     #[test]

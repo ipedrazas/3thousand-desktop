@@ -1,5 +1,7 @@
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
+import { toastError } from "./toastStore";
+import { errorMessage } from "../lib/errors";
 
 export interface DailyStats {
   date: string;
@@ -73,6 +75,7 @@ export const useStatsStore = create<StatsState>((set, get) => ({
       await get().loadTodayStats(projectPath);
     } catch (err) {
       console.error("Failed to set daily goal:", err);
+      toastError(`Failed to set daily goal: ${errorMessage(err)}`);
     }
   },
 
