@@ -1,6 +1,6 @@
 [package]
 name = "the3thousand"
-version = "0.1.2"
+version = "0.2.0"
 description = "Desktop Application for the 3Thousand"
 authors = ["Ivan Pedrazas"]
 edition = "2021"
@@ -37,4 +37,3 @@ chrono = "0.4"
 [dev-dependencies]
 tempfile = "3"
 mockito = "1"
-
