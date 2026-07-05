@@ -7,6 +7,7 @@ import { useSettingsStore } from "../../stores/settingsStore";
 import { useVersionsStore } from "../../stores/versionsStore";
 import { useAuthStore } from "../../stores/authStore";
 import { useSyncStore, formatLastSynced } from "../../stores/syncStore";
+import { CLOUD_SYNC_ENABLED } from "../../lib/featureFlags";
 import { useWikilinksStore, Backlink } from "../../stores/wikilinksStore";
 import { useViewStore } from "../../stores/viewStore";
 import { toHTML } from "../../lib/markdown";
@@ -102,7 +103,7 @@ export function StatsPanel() {
 
   // Cloud sync state
   const isCloudProject = project?.config.is_cloud_project ?? false;
-  const showCloudSync = isLoggedIn && isCloudProject;
+  const showCloudSync = CLOUD_SYNC_ENABLED && isLoggedIn && isCloudProject;
 
   // Calculate sync status counts
   const syncStatusCounts = useMemo(() => {

@@ -4,6 +4,7 @@ import { useViewStore } from "./stores/viewStore";
 import { useEditorStore } from "./stores/editorStore";
 import { initializeSettings, useSettingsStore } from "./stores/settingsStore";
 import { initializeAuth } from "./stores/authStore";
+import { CLOUD_SYNC_ENABLED } from "./lib/featureFlags";
 import { useFindStore } from "./stores/findStore";
 import { FindBar } from "./components/FindBar";
 import { Sidebar } from "./components/Sidebar";
@@ -59,7 +60,9 @@ function App() {
   // Initialize settings and auth on app load
   useEffect(() => {
     initializeSettings();
-    void initializeAuth();
+    if (CLOUD_SYNC_ENABLED) {
+      void initializeAuth();
+    }
   }, []);
 
   // Splash screen timer
@@ -113,7 +116,12 @@ function App() {
         // Pre-populate with selected text if any
         const selection = window.getSelection();
         const selectedText = selection?.toString().trim();
-        openFind(selectedText || undefined);
+        // Empty selection keeps the previous query (openFind(undefined))
+        if (selectedText) {
+          openFind(selectedText);
+        } else {
+          openFind();
+        }
       }
       // Cmd/Ctrl+P to open print dialog (only when project is open)
       if ((e.metaKey || e.ctrlKey) && e.key === "p" && project) {

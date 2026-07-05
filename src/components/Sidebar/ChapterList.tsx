@@ -20,6 +20,7 @@ import { useProjectStore } from "../../stores/projectStore";
 import { useEditorStore } from "../../stores/editorStore";
 import { useViewStore } from "../../stores/viewStore";
 import { useSyncStore } from "../../stores/syncStore";
+import { CLOUD_SYNC_ENABLED } from "../../lib/featureFlags";
 import { SyncStatusBadge } from "../SyncStatusBadge";
 import type { Chapter, Scene } from "../../types";
 
@@ -495,13 +496,18 @@ export function ChapterList() {
 
   // Load sync status for cloud projects
   useEffect(() => {
-    if (project?.config.is_cloud_project && project.path) {
+    if (
+      CLOUD_SYNC_ENABLED &&
+      project?.config.is_cloud_project &&
+      project.path
+    ) {
       void loadSyncStatus(project.path);
     }
   }, [project?.path, project?.config.is_cloud_project, loadSyncStatus]);
 
   // Check if this is a cloud project
-  const isCloudProject = project?.config.is_cloud_project ?? false;
+  const isCloudProject =
+    CLOUD_SYNC_ENABLED && (project?.config.is_cloud_project ?? false);
 
   // Handle publishing a chapter
   const handlePublishChapter = async (chapterFilename: string) => {

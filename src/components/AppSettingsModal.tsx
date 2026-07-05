@@ -10,6 +10,7 @@ import {
   type StatsScope,
 } from "../stores/settingsStore";
 import { useAuthStore } from "../stores/authStore";
+import { CLOUD_SYNC_ENABLED } from "../lib/featureFlags";
 
 interface AppInfo {
   version: string;
@@ -150,18 +151,20 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
           >
             Shortcuts
           </button>
-          <button
-            onClick={() => {
-              setActiveTab("account");
-            }}
-            className={`px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === "account"
-                ? "text-blue-400 border-b-2 border-blue-400"
-                : "text-neutral-400 hover:text-neutral-200"
-            }`}
-          >
-            Account
-          </button>
+          {CLOUD_SYNC_ENABLED && (
+            <button
+              onClick={() => {
+                setActiveTab("account");
+              }}
+              className={`px-4 py-2 text-sm font-medium transition-colors ${
+                activeTab === "account"
+                  ? "text-blue-400 border-b-2 border-blue-400"
+                  : "text-neutral-400 hover:text-neutral-200"
+              }`}
+            >
+              Account
+            </button>
+          )}
           <button
             onClick={() => {
               setActiveTab("about");
@@ -211,7 +214,7 @@ export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
             />
           )}
           {activeTab === "shortcuts" && <ShortcutsSettings />}
-          {activeTab === "account" && (
+          {CLOUD_SYNC_ENABLED && activeTab === "account" && (
             <AccountSettings
               isLoggedIn={isLoggedIn}
               user={user}
