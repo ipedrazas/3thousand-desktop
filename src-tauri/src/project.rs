@@ -506,6 +506,55 @@ pub fn create_scene(
         // Remove original file
         fs::remove_file(&chapter_path).map_err(|e| e.to_string())?;
 
+        // The chapter's history follows its content into the first scene:
+        // chapters/.versions/{stem} -> chapters/{folder}/.versions/{scene stem}
+        let flat_versions_dir = chapters_dir.join(".versions").join(folder_name);
+        let scene_versions_dir = folder_path
+            .join(".versions")
+            .join(first_scene_filename.trim_end_matches(".md"));
+        let revert_fs = |versions_moved: bool| {
+            if versions_moved {
+                let _ = fs::rename(&scene_versions_dir, &flat_versions_dir);
+            }
+            let _ = fs::write(&chapter_path, &existing_content);
+            let _ = fs::remove_dir_all(&folder_path);
+        };
+        let mut versions_moved = false;
+        if flat_versions_dir.exists() {
+            let parent = scene_versions_dir.parent().unwrap().to_path_buf();
+            if let Err(e) = fs::create_dir_all(&parent)
+                .map_err(|e| e.to_string())
+                .and_then(|_| {
+                    fs::rename(&flat_versions_dir, &scene_versions_dir).map_err(|e| e.to_string())
+                })
+            {
+                revert_fs(false);
+                return Err(e);
+            }
+            versions_moved = true;
+        }
+
+        // The chapter's filename changes (001-x.md -> folder 001-x):
+        // re-key every chapter reference, and attach the chapter's old
+        // versions to the first scene, in one transaction
+        let db_result = (|| {
+            let mut conn = get_db_connection(&project_path)?;
+            let tx = conn
+                .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+                .map_err(|e| e.to_string())?;
+            cascade_chapter_renames(&tx, &[(chapter_filename.clone(), folder_name.to_string())])?;
+            tx.execute(
+                "UPDATE scene_versions SET scene_filename = ?2 WHERE chapter_filename = ?1 AND scene_filename IS NULL",
+                (folder_name, &first_scene_filename),
+            )
+            .map_err(|e| e.to_string())?;
+            tx.commit().map_err(|e| e.to_string())
+        })();
+        if let Err(e) = db_result {
+            revert_fs(versions_moved);
+            return Err(e);
+        }
+
         Ok(new_scene_filename)
     } else {
         Err("Invalid chapter".to_string())
@@ -593,12 +642,41 @@ pub fn rename_scene(
     let new_filename = format!("{}-{}.md", prefix, slug);
     let new_path = chapter_dir.join(&new_filename);
 
-    // Write to new file
-    fs::write(&new_path, &new_content).map_err(|e| e.to_string())?;
+    if old_scene_filename == new_filename {
+        // Title changed but the slug is identical: only the heading moves
+        fs::write(&old_path, &new_content).map_err(|e| e.to_string())?;
+        return Ok(new_filename);
+    }
 
-    // Remove old file if filename changed
-    if old_scene_filename != new_filename {
-        fs::remove_file(&old_path).map_err(|e| e.to_string())?;
+    // Filesystem first: scene file, then its versions dir
+    fs::write(&new_path, &new_content).map_err(|e| e.to_string())?;
+    fs::remove_file(&old_path).map_err(|e| e.to_string())?;
+    if let Err(e) = rename_scene_versions_dir(
+        &project_path,
+        &chapter_filename,
+        &old_scene_filename,
+        &new_filename,
+    ) {
+        let _ = fs::write(&old_path, &content);
+        let _ = fs::remove_file(&new_path);
+        return Err(e);
+    }
+
+    // Then re-key all dependent rows; revert the filesystem if that fails
+    if let Err(e) = cascade_scene_renames_tx(
+        &project_path,
+        &chapter_filename,
+        &[(old_scene_filename.clone(), new_filename.clone())],
+    ) {
+        let _ = rename_scene_versions_dir(
+            &project_path,
+            &chapter_filename,
+            &new_filename,
+            &old_scene_filename,
+        );
+        let _ = fs::write(&old_path, &content);
+        let _ = fs::remove_file(&new_path);
+        return Err(e);
     }
 
     Ok(new_filename)
@@ -611,12 +689,35 @@ pub fn delete_scene(
     chapter_filename: String,
     scene_filename: String,
 ) -> Result<(), String> {
-    let scene_path = PathBuf::from(&project_path)
+    let chapter_dir = PathBuf::from(&project_path)
         .join("chapters")
-        .join(&chapter_filename)
-        .join(&scene_filename);
+        .join(&chapter_filename);
+    let scene_path = chapter_dir.join(&scene_filename);
 
-    fs::remove_file(&scene_path).map_err(|e| e.to_string())
+    // Rows first: a leftover file just reappears in the list and the
+    // delete can be retried, but rows without their scene are orphans
+    let mut conn = get_db_connection(&project_path)?;
+    let tx = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(|e| e.to_string())?;
+    for sql in [
+        "DELETE FROM scene_versions WHERE chapter_filename = ?1 AND scene_filename = ?2",
+        "DELETE FROM plot_grid_rows WHERE chapter_filename = ?1 AND scene_filename = ?2",
+        "DELETE FROM note_links WHERE target_id = ?1 AND target_scene_id = ?2 AND target_type = 'scene'",
+    ] {
+        tx.execute(sql, (&chapter_filename, &scene_filename))
+            .map_err(|e| e.to_string())?;
+    }
+    tx.commit().map_err(|e| e.to_string())?;
+
+    fs::remove_file(&scene_path).map_err(|e| e.to_string())?;
+    let versions_dir = chapter_dir
+        .join(".versions")
+        .join(scene_filename.trim_end_matches(".md"));
+    if versions_dir.exists() {
+        let _ = fs::remove_dir_all(&versions_dir);
+    }
+    Ok(())
 }
 
 /// Reorder chapters by renaming with new numeric prefixes
@@ -718,26 +819,25 @@ pub fn reorder_scenes(
 
     let mut new_filenames: Vec<String> = Vec::new();
 
-    // First pass: rename to temporary names to avoid conflicts
-    let mut temp_names: Vec<PathBuf> = Vec::new();
+    // First pass: rename scene files and their versions dirs to temporary
+    // names, so scenes sharing a slug can't collide
+    let mut temped: Vec<String> = Vec::new();
     for filename in &scene_filenames {
-        let old_path = chapter_dir.join(filename);
-        let temp_name = format!("__temp__{}", filename);
-        let temp_path = chapter_dir.join(&temp_name);
-        if old_path.exists() {
-            fs::rename(&old_path, &temp_path).map_err(|e| e.to_string())?;
-            temp_names.push(temp_path);
+        if chapter_dir.join(filename).exists() {
+            rename_scene_entry(
+                &chapter_dir,
+                &project_path,
+                &chapter_filename,
+                filename,
+                &format!("__temp__{filename}"),
+            )?;
+            temped.push(filename.clone());
         }
     }
 
     // Second pass: rename with new numeric prefixes
-    for (index, temp_path) in temp_names.iter().enumerate() {
-        let original_filename = temp_path
-            .file_name()
-            .unwrap_or_default()
-            .to_string_lossy()
-            .replace("__temp__", "");
-
+    let mut renames: Vec<(String, String)> = Vec::new();
+    for (index, original_filename) in temped.iter().enumerate() {
         // Extract the name part (after the numeric prefix, before .md)
         let name_without_ext = original_filename.trim_end_matches(".md");
         let name_part = name_without_ext
@@ -753,9 +853,43 @@ pub fn reorder_scenes(
             format!("{}-{}.md", new_prefix, name_part)
         };
 
-        let new_path = chapter_dir.join(&new_filename);
-        fs::rename(temp_path, &new_path).map_err(|e| e.to_string())?;
+        rename_scene_entry(
+            &chapter_dir,
+            &project_path,
+            &chapter_filename,
+            &format!("__temp__{original_filename}"),
+            &new_filename,
+        )?;
+        renames.push((original_filename.clone(), new_filename.clone()));
         new_filenames.push(new_filename);
+    }
+
+    // Re-key all dependent rows in one transaction; on failure revert the
+    // filesystem (via temps again, since old and new name sets can overlap)
+    if let Err(e) = cascade_scene_renames_tx(&project_path, &chapter_filename, &renames) {
+        for (old, new) in &renames {
+            if old != new {
+                let _ = rename_scene_entry(
+                    &chapter_dir,
+                    &project_path,
+                    &chapter_filename,
+                    new,
+                    &format!("__temp__{old}"),
+                );
+            }
+        }
+        for (old, new) in &renames {
+            if old != new {
+                let _ = rename_scene_entry(
+                    &chapter_dir,
+                    &project_path,
+                    &chapter_filename,
+                    &format!("__temp__{old}"),
+                    old,
+                );
+            }
+        }
+        return Err(e);
     }
 
     Ok(new_filenames)
@@ -990,6 +1124,88 @@ fn rename_chapter_entry(
 ) -> Result<(), String> {
     fs::rename(chapters_dir.join(from), chapters_dir.join(to)).map_err(|e| e.to_string())?;
     rename_flat_versions_dir(project_path, from, to)
+}
+
+/// Every table that keys rows by scene filename within a chapter.
+/// note_links stores the chapter filename in target_id and the scene
+/// filename in target_scene_id for scene targets.
+const SCENE_RENAME_SQL: &[&str] = &[
+    "UPDATE scene_versions SET scene_filename = ?3 WHERE chapter_filename = ?1 AND scene_filename = ?2",
+    "UPDATE plot_grid_rows SET scene_filename = ?3 WHERE chapter_filename = ?1 AND scene_filename = ?2",
+    "UPDATE note_links SET target_scene_id = ?3 WHERE target_id = ?1 AND target_scene_id = ?2 AND target_type = 'scene'",
+];
+
+/// Re-key all dependent rows for a set of scene renames within one chapter,
+/// in one transaction. Two passes through temporary names so permutations
+/// (reorders) can't collide on the plot_grid_rows unique constraint.
+fn cascade_scene_renames_tx(
+    project_path: &str,
+    chapter_filename: &str,
+    renames: &[(String, String)],
+) -> Result<(), String> {
+    if renames.iter().all(|(old, new)| old == new) {
+        return Ok(());
+    }
+    let mut conn = get_db_connection(project_path)?;
+    let tx = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(|e| e.to_string())?;
+    for (old, new) in renames {
+        if old == new {
+            continue;
+        }
+        let temp = format!("__temp__{new}");
+        for sql in SCENE_RENAME_SQL {
+            tx.execute(sql, (chapter_filename, old, &temp))
+                .map_err(|e| e.to_string())?;
+        }
+    }
+    for (old, new) in renames {
+        if old == new {
+            continue;
+        }
+        let temp = format!("__temp__{new}");
+        for sql in SCENE_RENAME_SQL {
+            tx.execute(sql, (chapter_filename, &temp, new))
+                .map_err(|e| e.to_string())?;
+        }
+    }
+    tx.commit().map_err(|e| e.to_string())
+}
+
+/// A scene's versions live at chapters/{chapter}/.versions/{scene stem};
+/// the folder must follow the scene when it is renamed
+fn rename_scene_versions_dir(
+    project_path: &str,
+    chapter_filename: &str,
+    old_scene: &str,
+    new_scene: &str,
+) -> Result<(), String> {
+    if old_scene == new_scene {
+        return Ok(());
+    }
+    let versions_base = PathBuf::from(project_path)
+        .join("chapters")
+        .join(chapter_filename)
+        .join(".versions");
+    let old_dir = versions_base.join(old_scene.trim_end_matches(".md"));
+    if old_dir.exists() {
+        let new_dir = versions_base.join(new_scene.trim_end_matches(".md"));
+        fs::rename(&old_dir, &new_dir).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// Rename a scene file together with its versions dir
+fn rename_scene_entry(
+    chapter_dir: &std::path::Path,
+    project_path: &str,
+    chapter_filename: &str,
+    from: &str,
+    to: &str,
+) -> Result<(), String> {
+    fs::rename(chapter_dir.join(from), chapter_dir.join(to)).map_err(|e| e.to_string())?;
+    rename_scene_versions_dir(project_path, chapter_filename, from, to)
 }
 
 /// Create a new version of a chapter or scene
@@ -1727,6 +1943,177 @@ mod tests {
         // And the version is still reachable under the original name
         let versions = list_versions(path_str, chapter, None).unwrap();
         assert_eq!(versions.len(), 1);
+    }
+
+    /// Seed one row in every table that references a scene by filename
+    fn seed_scene_associations(path_str: &str, chapter: &str, scene: &str) {
+        let conn = get_db_connection(path_str).unwrap();
+        conn.execute_batch(&format!(
+            r#"
+            INSERT INTO plot_grid_rows (id, row_type, chapter_filename, scene_filename, sort_order, created_at)
+                VALUES ('sr1', 'scene', '{chapter}', '{scene}', 0, 0);
+            INSERT INTO notes (id, title, created_at, updated_at) VALUES ('sn1', 'Note', 0, 0);
+            INSERT INTO note_links (id, source_note_id, target_type, target_id, target_scene_id, display_text, created_at)
+                VALUES ('sl1', 'sn1', 'scene', '{chapter}', '{scene}', 'x', 0);
+            "#
+        ))
+        .unwrap();
+    }
+
+    /// Count rows referencing a scene in each scene-keyed table
+    fn count_scene_refs(path_str: &str, chapter: &str, scene: &str) -> Vec<i64> {
+        let conn = get_db_connection(path_str).unwrap();
+        [
+            "SELECT COUNT(*) FROM scene_versions WHERE chapter_filename = ?1 AND scene_filename = ?2",
+            "SELECT COUNT(*) FROM plot_grid_rows WHERE chapter_filename = ?1 AND scene_filename = ?2",
+            "SELECT COUNT(*) FROM note_links WHERE target_id = ?1 AND target_scene_id = ?2",
+        ]
+        .iter()
+        .map(|sql| {
+            conn.query_row(sql, (chapter, scene), |r| r.get(0))
+                .unwrap()
+        })
+        .collect()
+    }
+
+    /// Create a project whose first chapter is converted to a folder with
+    /// two scenes; returns (path, folder_name, scene1, scene2)
+    fn setup_folder_chapter(temp_dir: &tempfile::TempDir) -> (String, String, String, String) {
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+        let scene2 = create_scene(
+            path_str.clone(),
+            "001-chapter-one.md".to_string(),
+            "Second Scene".to_string(),
+        )
+        .unwrap();
+        (
+            path_str,
+            "001-chapter-one".to_string(),
+            "001-chapter-one.md".to_string(),
+            scene2,
+        )
+    }
+
+    #[test]
+    fn test_create_scene_conversion_cascades_chapter_references() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+        let chapter = "001-chapter-one.md".to_string();
+
+        // Chapter-level version + associations before conversion
+        let version = create_version(path_str.clone(), chapter.clone(), None, None).unwrap();
+        seed_chapter_associations(&path_str, &chapter);
+
+        create_scene(
+            path_str.clone(),
+            chapter.clone(),
+            "Second Scene".to_string(),
+        )
+        .unwrap();
+
+        // All references re-keyed from 001-chapter-one.md to the folder
+        assert_eq!(count_chapter_refs(&path_str, "001-chapter-one"), vec![1; 6]);
+        assert_eq!(count_chapter_refs(&path_str, &chapter), vec![0; 6]);
+
+        // The chapter's pre-conversion versions are now the first scene's
+        // history, and still restorable
+        let versions = list_versions(
+            path_str.clone(),
+            "001-chapter-one".to_string(),
+            Some("001-chapter-one.md".to_string()),
+        )
+        .unwrap();
+        assert_eq!(versions.len(), 1);
+        let content = get_version_content(
+            path_str,
+            "001-chapter-one".to_string(),
+            Some("001-chapter-one.md".to_string()),
+            version.id,
+        )
+        .unwrap();
+        assert!(content.contains("Chapter One"));
+    }
+
+    #[test]
+    fn test_rename_scene_cascades_all_references() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let (path_str, folder, _scene1, scene2) = setup_folder_chapter(&temp_dir);
+
+        let version =
+            create_version(path_str.clone(), folder.clone(), Some(scene2.clone()), None).unwrap();
+        seed_scene_associations(&path_str, &folder, &scene2);
+
+        let new_scene = rename_scene(
+            path_str.clone(),
+            folder.clone(),
+            scene2.clone(),
+            "Renamed Scene".to_string(),
+        )
+        .unwrap();
+        assert_eq!(new_scene, "002-renamed-scene.md");
+
+        assert_eq!(count_scene_refs(&path_str, &folder, &new_scene), vec![1; 3]);
+        assert_eq!(count_scene_refs(&path_str, &folder, &scene2), vec![0; 3]);
+
+        // Scene versions dir followed: content still readable
+        get_version_content(path_str, folder, Some(new_scene), version.id).unwrap();
+    }
+
+    #[test]
+    fn test_reorder_scenes_cascades_all_references() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let (path_str, folder, scene1, scene2) = setup_folder_chapter(&temp_dir);
+
+        let version =
+            create_version(path_str.clone(), folder.clone(), Some(scene2.clone()), None).unwrap();
+        seed_scene_associations(&path_str, &folder, &scene2);
+
+        // Swap the two scenes: scene2 becomes 001-second-scene.md
+        let new_names = reorder_scenes(
+            path_str.clone(),
+            folder.clone(),
+            vec![scene2.clone(), scene1.clone()],
+        )
+        .unwrap();
+        assert_eq!(new_names[0], "001-second-scene.md");
+
+        assert_eq!(
+            count_scene_refs(&path_str, &folder, "001-second-scene.md"),
+            vec![1; 3]
+        );
+        assert_eq!(count_scene_refs(&path_str, &folder, &scene2), vec![0; 3]);
+        get_version_content(
+            path_str,
+            folder,
+            Some("001-second-scene.md".to_string()),
+            version.id,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn test_delete_scene_cleans_dependent_rows() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let (path_str, folder, _scene1, scene2) = setup_folder_chapter(&temp_dir);
+
+        create_version(path_str.clone(), folder.clone(), Some(scene2.clone()), None).unwrap();
+        seed_scene_associations(&path_str, &folder, &scene2);
+
+        delete_scene(path_str.clone(), folder.clone(), scene2.clone()).unwrap();
+
+        assert_eq!(count_scene_refs(&path_str, &folder, &scene2), vec![0; 3]);
+        let scene_versions_dir = temp_dir
+            .path()
+            .join("test-novel")
+            .join("chapters")
+            .join(&folder)
+            .join(".versions")
+            .join(scene2.trim_end_matches(".md"));
+        assert!(!scene_versions_dir.exists());
     }
 
     #[test]
