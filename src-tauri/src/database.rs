@@ -1,16 +1,55 @@
+use rusqlite::Connection;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-/// Initialize the SQLite database with schema
-pub fn init_database(db_path: &Path) -> Result<(), String> {
+/// Current schema version. Bump when appending a migration in run_migrations.
+const SCHEMA_VERSION: i64 = 2;
+
+/// Open a project's database with integrity pragmas applied (foreign keys,
+/// WAL, busy timeout) and schema/migrations up to date. This is the only
+/// supported way for command modules to obtain a connection to a project's
+/// database.sqlite.
+pub fn open_project_db(project_path: &str) -> Result<Connection, String> {
+    open_db_at_path(&PathBuf::from(project_path).join("database.sqlite"))
+}
+
+/// Open a database file directly. Prefer open_project_db.
+pub fn open_db_at_path(db_path: &Path) -> Result<Connection, String> {
     // Ensure parent directory exists
     if let Some(parent) = db_path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
 
-    let conn = rusqlite::Connection::open(db_path).map_err(|e| e.to_string())?;
+    let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+    conn.busy_timeout(std::time::Duration::from_millis(5000))
+        .map_err(|e| e.to_string())?;
+    // journal_mode returns a result row, so it must be queried, not executed
+    let _mode: String = conn
+        .query_row("PRAGMA journal_mode = WAL", [], |row| row.get(0))
+        .map_err(|e| e.to_string())?;
 
-    // Create tables
+    // Schema creation and migrations run with foreign keys explicitly OFF
+    // (the bundled SQLite defaults them ON): the legacy plot_grid_rows
+    // rebuild drops a table that plot_grid_cells references, which under
+    // enforcement would cascade-delete every cell.
+    let version: i64 = conn
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .map_err(|e| e.to_string())?;
+    if version < SCHEMA_VERSION {
+        conn.pragma_update(None, "foreign_keys", "OFF")
+            .map_err(|e| e.to_string())?;
+        create_schema(&conn)?;
+        run_migrations(&conn)?;
+    }
+
+    conn.pragma_update(None, "foreign_keys", "ON")
+        .map_err(|e| e.to_string())?;
+
+    Ok(conn)
+}
+
+/// Create all tables for a new database (no-ops on existing ones)
+fn create_schema(conn: &Connection) -> Result<(), String> {
     conn.execute_batch(
         r#"
         -- Character groups (e.g., "Bennet Family", "Antagonists")
@@ -203,12 +242,7 @@ pub fn init_database(db_path: &Path) -> Result<(), String> {
             ON note_links(source_note_id);
         "#,
     )
-    .map_err(|e| e.to_string())?;
-
-    // Run migrations for existing databases
-    run_migrations(&conn)?;
-
-    Ok(())
+    .map_err(|e| e.to_string())
 }
 
 /// Run database migrations for schema updates
@@ -289,7 +323,50 @@ fn run_migrations(conn: &rusqlite::Connection) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     }
 
+    // Version 2: remove orphaned child rows left behind from the era before
+    // foreign keys were enforced, so enabling enforcement can't reject
+    // writes against pre-existing data.
+    if user_version < 2 {
+        cleanup_orphaned_rows(conn)?;
+        conn.execute_batch("PRAGMA user_version = 2")
+            .map_err(|e| e.to_string())?;
+    }
+
     Ok(())
+}
+
+/// Delete child rows whose parent rows no longer exist. Cascades never fired
+/// before foreign keys were enforced, so old databases accumulate these.
+fn cleanup_orphaned_rows(conn: &rusqlite::Connection) -> Result<(), String> {
+    let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
+    tx.execute_batch(
+        r#"
+        UPDATE characters SET group_id = NULL
+            WHERE group_id IS NOT NULL
+              AND group_id NOT IN (SELECT id FROM character_groups);
+        DELETE FROM chapter_characters
+            WHERE character_id NOT IN (SELECT id FROM characters);
+        DELETE FROM chapter_plot_threads
+            WHERE plot_thread_id NOT IN (SELECT id FROM plot_threads);
+        DELETE FROM character_profiles
+            WHERE character_id NOT IN (SELECT id FROM characters);
+        DELETE FROM character_voice_samples
+            WHERE character_id NOT IN (SELECT id FROM characters);
+        DELETE FROM character_verbal_patterns
+            WHERE character_id NOT IN (SELECT id FROM characters);
+        DELETE FROM character_scenarios
+            WHERE character_id NOT IN (SELECT id FROM characters);
+        DELETE FROM plot_grid_cells
+            WHERE row_id NOT IN (SELECT id FROM plot_grid_rows)
+               OR column_id NOT IN (SELECT id FROM plot_grid_columns);
+        DELETE FROM note_links
+            WHERE source_note_id NOT IN (SELECT id FROM notes);
+        DELETE FROM notes_sync_metadata
+            WHERE note_id NOT IN (SELECT id FROM notes);
+        "#,
+    )
+    .map_err(|e| e.to_string())?;
+    tx.commit().map_err(|e| e.to_string())
 }
 
 /// Month lengths used by the pre-fix date algorithm (never leap-aware).
@@ -477,7 +554,7 @@ mod tests {
             .unwrap();
         }
 
-        init_database(&db_path).unwrap();
+        open_db_at_path(&db_path).unwrap();
 
         let conn = rusqlite::Connection::open(&db_path).unwrap();
         let words_jul5: i64 = conn
@@ -500,11 +577,11 @@ mod tests {
         let version: i64 = conn
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .unwrap();
-        assert_eq!(version, 1);
+        assert_eq!(version, SCHEMA_VERSION);
 
         // Re-running init must NOT shift the corrected dates again
         drop(conn);
-        init_database(&db_path).unwrap();
+        open_db_at_path(&db_path).unwrap();
         let conn = rusqlite::Connection::open(&db_path).unwrap();
         let count: i64 = conn
             .query_row(
@@ -521,13 +598,13 @@ mod tests {
         let temp_dir = tempfile::tempdir().unwrap();
         let db_path = temp_dir.path().join("test.sqlite");
 
-        init_database(&db_path).unwrap();
+        open_db_at_path(&db_path).unwrap();
 
         let conn = rusqlite::Connection::open(&db_path).unwrap();
         let version: i64 = conn
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .unwrap();
-        assert_eq!(version, 1);
+        assert_eq!(version, SCHEMA_VERSION);
         let count: i64 = conn
             .query_row("SELECT COUNT(*) FROM daily_stats", [], |row| row.get(0))
             .unwrap();
@@ -535,12 +612,177 @@ mod tests {
     }
 
     #[test]
-    fn test_init_database_creates_tables() {
+    fn test_open_project_db_applies_pragmas() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let conn = open_project_db(temp_dir.path().to_str().unwrap()).unwrap();
+
+        let fk: i64 = conn
+            .query_row("PRAGMA foreign_keys", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(fk, 1, "foreign keys must be enforced");
+
+        let mode: String = conn
+            .query_row("PRAGMA journal_mode", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(mode.to_lowercase(), "wal");
+
+        let timeout: i64 = conn
+            .query_row("PRAGMA busy_timeout", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(timeout, 5000);
+    }
+
+    #[test]
+    fn test_cascades_fire_with_enforcement_on() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let conn = open_project_db(temp_dir.path().to_str().unwrap()).unwrap();
+
+        conn.execute_batch(
+            r#"
+            INSERT INTO character_groups VALUES ('g1', 'Group', 0);
+            INSERT INTO characters (id, name, group_id, created_at)
+                VALUES ('c1', 'Alice', 'g1', 0);
+            INSERT INTO character_profiles (character_id, updated_at)
+                VALUES ('c1', 0);
+            INSERT INTO character_voice_samples
+                VALUES ('v1', 'c1', 'angry', '', 0, 0);
+            INSERT INTO chapter_characters VALUES ('001-ch.md', 'c1');
+            INSERT INTO notes (id, title, created_at, updated_at)
+                VALUES ('n1', 'Note', 0, 0);
+            INSERT INTO note_links (id, source_note_id, target_type, target_id, display_text, created_at)
+                VALUES ('l1', 'n1', 'character', 'c1', 'Alice', 0);
+            "#,
+        )
+        .unwrap();
+
+        // Deleting the group nulls the character's group_id (ON DELETE SET NULL)
+        conn.execute("DELETE FROM character_groups WHERE id = 'g1'", [])
+            .unwrap();
+        let group_id: Option<String> = conn
+            .query_row("SELECT group_id FROM characters WHERE id = 'c1'", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert!(group_id.is_none());
+
+        // Deleting the character cascades to profile, voice samples, associations
+        conn.execute("DELETE FROM characters WHERE id = 'c1'", [])
+            .unwrap();
+        for (table, count_sql) in [
+            (
+                "character_profiles",
+                "SELECT COUNT(*) FROM character_profiles",
+            ),
+            (
+                "character_voice_samples",
+                "SELECT COUNT(*) FROM character_voice_samples",
+            ),
+            (
+                "chapter_characters",
+                "SELECT COUNT(*) FROM chapter_characters",
+            ),
+        ] {
+            let count: i64 = conn.query_row(count_sql, [], |r| r.get(0)).unwrap();
+            assert_eq!(count, 0, "{table} should cascade on character delete");
+        }
+
+        // Deleting the note cascades to its links
+        conn.execute("DELETE FROM notes WHERE id = 'n1'", [])
+            .unwrap();
+        let links: i64 = conn
+            .query_row("SELECT COUNT(*) FROM note_links", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(links, 0, "note_links should cascade on note delete");
+    }
+
+    #[test]
+    fn test_orphan_cleanup_migration() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let path_str = temp_dir.path().to_str().unwrap().to_string();
+        let db_path = temp_dir.path().join("database.sqlite");
+
+        // Create a current database, then simulate a pre-enforcement one:
+        // orphaned children inserted with FK off, version rolled back to 1
+        drop(open_project_db(&path_str).unwrap());
+        {
+            let raw = rusqlite::Connection::open(&db_path).unwrap();
+            raw.execute_batch(
+                r#"
+                PRAGMA foreign_keys = OFF;
+                INSERT INTO characters (id, name, group_id, created_at)
+                    VALUES ('c1', 'Ghost-grouped', 'missing-group', 0);
+                INSERT INTO chapter_characters VALUES ('001-ch.md', 'missing-char');
+                INSERT INTO character_profiles (character_id, updated_at)
+                    VALUES ('missing-char', 0);
+                INSERT INTO note_links (id, source_note_id, target_type, target_id, display_text, created_at)
+                    VALUES ('l1', 'missing-note', 'character', 'c1', 'x', 0);
+                PRAGMA user_version = 1;
+                "#,
+            )
+            .unwrap();
+        }
+
+        let conn = open_project_db(&path_str).unwrap();
+
+        let group_id: Option<String> = conn
+            .query_row("SELECT group_id FROM characters WHERE id = 'c1'", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert!(group_id.is_none(), "dangling group_id should be nulled");
+        for sql in [
+            "SELECT COUNT(*) FROM chapter_characters",
+            "SELECT COUNT(*) FROM character_profiles",
+            "SELECT COUNT(*) FROM note_links",
+        ] {
+            let count: i64 = conn.query_row(sql, [], |r| r.get(0)).unwrap();
+            assert_eq!(count, 0, "orphans should be removed: {sql}");
+        }
+
+        // Writes referencing valid parents work under enforcement
+        conn.execute(
+            "INSERT INTO character_profiles (character_id, updated_at) VALUES ('c1', 0)",
+            [],
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn test_busy_timeout_allows_concurrent_writers() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let path_str = temp_dir.path().to_str().unwrap().to_string();
+
+        let conn1 = open_project_db(&path_str).unwrap();
+        conn1
+            .execute_batch("BEGIN IMMEDIATE; INSERT INTO notes (id, title, created_at, updated_at) VALUES ('n1', 'a', 0, 0);")
+            .unwrap();
+
+        // Second writer should wait for the lock rather than failing
+        let path_clone = path_str.clone();
+        let writer = std::thread::spawn(move || {
+            let conn2 = open_project_db(&path_clone).unwrap();
+            conn2.execute(
+                "INSERT INTO notes (id, title, created_at, updated_at) VALUES ('n2', 'b', 0, 0)",
+                [],
+            )
+        });
+
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        conn1.execute_batch("COMMIT").unwrap();
+
+        writer
+            .join()
+            .unwrap()
+            .expect("second writer should succeed after lock release");
+    }
+
+    #[test]
+    fn test_open_db_creates_tables() {
         let temp_dir = tempfile::tempdir().unwrap();
         let db_path = temp_dir.path().join("test.sqlite");
 
-        let result = init_database(&db_path);
-        assert!(result.is_ok(), "init_database should succeed");
+        let result = open_db_at_path(&db_path).map(|_| ());
+        assert!(result.is_ok(), "open_db_at_path should succeed");
 
         // Verify database file was created
         assert!(db_path.exists(), "Database file should exist");
@@ -562,24 +804,24 @@ mod tests {
     }
 
     #[test]
-    fn test_init_database_idempotent() {
+    fn test_open_db_idempotent() {
         let temp_dir = tempfile::tempdir().unwrap();
         let db_path = temp_dir.path().join("test.sqlite");
 
         // Initialize twice should work
-        let result1 = init_database(&db_path);
-        let result2 = init_database(&db_path);
+        let result1 = open_db_at_path(&db_path).map(|_| ());
+        let result2 = open_db_at_path(&db_path).map(|_| ());
 
         assert!(result1.is_ok());
         assert!(result2.is_ok());
     }
 
     #[test]
-    fn test_init_database_creates_parent_dirs() {
+    fn test_open_db_creates_parent_dirs() {
         let temp_dir = tempfile::tempdir().unwrap();
         let db_path = temp_dir.path().join("nested/dir/test.sqlite");
 
-        let result = init_database(&db_path);
+        let result = open_db_at_path(&db_path).map(|_| ());
         assert!(result.is_ok());
         assert!(db_path.exists());
     }

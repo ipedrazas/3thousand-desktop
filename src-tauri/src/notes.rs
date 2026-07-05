@@ -1,8 +1,7 @@
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
 
-use crate::database::{generate_id, init_database, now_timestamp};
+use crate::database::{generate_id, now_timestamp};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Note {
@@ -21,14 +20,8 @@ pub struct CreateNoteInput {
     pub category: Option<String>,
 }
 
-fn get_db_path(project_path: &str) -> PathBuf {
-    PathBuf::from(project_path).join("database.sqlite")
-}
-
 fn ensure_db(project_path: &str) -> Result<Connection, String> {
-    let db_path = get_db_path(project_path);
-    init_database(&db_path)?;
-    Connection::open(&db_path).map_err(|e| e.to_string())
+    crate::database::open_project_db(project_path)
 }
 
 /// Create a new note
@@ -193,13 +186,14 @@ pub fn list_note_categories(project_path: String) -> Result<Vec<String>, String>
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::database::open_db_at_path;
 
     fn setup_test_project() -> (tempfile::TempDir, String) {
         let temp_dir = tempfile::tempdir().unwrap();
         let path = temp_dir.path().to_string_lossy().to_string();
         // Initialize database
         let db_path = temp_dir.path().join("database.sqlite");
-        init_database(&db_path).unwrap();
+        open_db_at_path(&db_path).unwrap();
         (temp_dir, path)
     }
 

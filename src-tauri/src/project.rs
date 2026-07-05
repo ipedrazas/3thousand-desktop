@@ -1,4 +1,4 @@
-use crate::database::{generate_id, init_database, now_timestamp};
+use crate::database::{generate_id, now_timestamp};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
@@ -856,9 +856,7 @@ fn get_content_path(
 
 /// Helper to ensure database is initialized and get connection
 fn get_db_connection(project_path: &str) -> Result<rusqlite::Connection, String> {
-    let db_path = PathBuf::from(project_path).join("database.sqlite");
-    init_database(&db_path)?;
-    rusqlite::Connection::open(&db_path).map_err(|e| e.to_string())
+    crate::database::open_project_db(project_path)
 }
 
 /// Create a new version of a chapter or scene

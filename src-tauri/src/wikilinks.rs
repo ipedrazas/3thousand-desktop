@@ -3,7 +3,7 @@ use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-use crate::database::{generate_id, init_database, now_timestamp};
+use crate::database::{generate_id, now_timestamp};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct NoteLink {
@@ -32,14 +32,8 @@ pub struct Backlink {
     pub display_text: String,
 }
 
-fn get_db_path(project_path: &str) -> PathBuf {
-    PathBuf::from(project_path).join("database.sqlite")
-}
-
 fn ensure_db(project_path: &str) -> Result<Connection, String> {
-    let db_path = get_db_path(project_path);
-    init_database(&db_path)?;
-    Connection::open(&db_path).map_err(|e| e.to_string())
+    crate::database::open_project_db(project_path)
 }
 
 /// Extract title from chapter/scene filename (e.g., "001-chapter-one.md" -> "Chapter One")

@@ -1,4 +1,4 @@
-use crate::database::{init_database, now_timestamp};
+use crate::database::now_timestamp;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
@@ -89,9 +89,6 @@ pub async fn pull_stories(
     let chapters_dir = project_path.join("chapters");
     let db_path = project_path.join("database.sqlite");
 
-    // Initialize database if needed
-    init_database(&db_path)?;
-
     // Fetch stories from API
     let client = reqwest::Client::new();
     let response = client
@@ -111,7 +108,7 @@ pub async fn pull_stories(
         .map_err(|e| format!("Failed to parse stories: {}", e))?;
 
     // Open database connection
-    let conn = rusqlite::Connection::open(&db_path).map_err(|e| e.to_string())?;
+    let conn = crate::database::open_db_at_path(&db_path)?;
 
     // Get existing sync metadata
     let mut existing_metadata: HashMap<String, SyncMetadata> = HashMap::new();
@@ -248,7 +245,7 @@ pub async fn push_chapter(
         .to_string();
 
     // Check if already synced
-    let conn = rusqlite::Connection::open(&db_path).map_err(|e| e.to_string())?;
+    let conn = crate::database::open_db_at_path(&db_path)?;
     let existing: Option<(String, String)> = conn
         .query_row(
             "SELECT remote_id, sync_status FROM sync_metadata WHERE chapter_filename = ?1",
@@ -339,10 +336,7 @@ pub fn get_sync_status(project_path: String) -> Result<Vec<SyncMetadata>, String
     let db_path = project_path.join("database.sqlite");
     let chapters_dir = project_path.join("chapters");
 
-    // Initialize database if needed
-    init_database(&db_path)?;
-
-    let conn = rusqlite::Connection::open(&db_path).map_err(|e| e.to_string())?;
+    let conn = crate::database::open_db_at_path(&db_path)?;
 
     // Get all sync metadata
     let mut metadata: HashMap<String, SyncMetadata> = HashMap::new();
@@ -413,7 +407,7 @@ pub fn mark_chapter_modified(project_path: String, chapter_filename: String) -> 
     let project_path = PathBuf::from(&project_path);
     let db_path = project_path.join("database.sqlite");
 
-    let conn = rusqlite::Connection::open(&db_path).map_err(|e| e.to_string())?;
+    let conn = crate::database::open_db_at_path(&db_path)?;
 
     // Only mark as modified if it was previously synced
     conn.execute(
@@ -470,9 +464,6 @@ pub async fn pull_notes(
     let project_path = PathBuf::from(&project_path);
     let db_path = project_path.join("database.sqlite");
 
-    // Initialize database if needed
-    init_database(&db_path)?;
-
     // Fetch notes from API
     let client = reqwest::Client::new();
     let response = client
@@ -491,7 +482,7 @@ pub async fn pull_notes(
         .await
         .map_err(|e| format!("Failed to parse notes: {}", e))?;
 
-    let conn = rusqlite::Connection::open(&db_path).map_err(|e| e.to_string())?;
+    let conn = crate::database::open_db_at_path(&db_path)?;
 
     // Get existing notes sync metadata by remote_id
     let mut existing_by_remote: HashMap<String, NoteSyncMetadata> = HashMap::new();
@@ -568,7 +559,7 @@ pub async fn push_note(
     let project_path = PathBuf::from(&project_path);
     let db_path = project_path.join("database.sqlite");
 
-    let conn = rusqlite::Connection::open(&db_path).map_err(|e| e.to_string())?;
+    let conn = crate::database::open_db_at_path(&db_path)?;
 
     // Get the note
     let note: (String, String, String) = conn
@@ -731,9 +722,7 @@ pub fn get_notes_sync_status(project_path: String) -> Result<Vec<NoteSyncMetadat
     let project_path = PathBuf::from(&project_path);
     let db_path = project_path.join("database.sqlite");
 
-    init_database(&db_path)?;
-
-    let conn = rusqlite::Connection::open(&db_path).map_err(|e| e.to_string())?;
+    let conn = crate::database::open_db_at_path(&db_path)?;
 
     // Get all notes with their sync status
     let mut stmt = conn
