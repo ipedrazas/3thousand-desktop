@@ -244,6 +244,19 @@ fn run_migrations(conn: &rusqlite::Connection) -> Result<(), String> {
         .filter_map(|r| r.ok())
         .any(|name| name == "scene_filename");
 
+    // Versioned migrations, tracked via PRAGMA user_version.
+    // Version 1: correct daily_stats dates written by the old leap-year-unaware
+    // date algorithm (see migrate_daily_stats_dates).
+    let user_version: i64 = conn
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .map_err(|e| e.to_string())?;
+
+    if user_version < 1 {
+        migrate_daily_stats_dates(conn)?;
+        conn.execute_batch("PRAGMA user_version = 1")
+            .map_err(|e| e.to_string())?;
+    }
+
     if !has_scene_filename || needs_constraint_migration {
         // Need to recreate the table to update the UNIQUE constraint
         // SQLite doesn't support ALTER TABLE for constraints
@@ -275,6 +288,84 @@ fn run_migrations(conn: &rusqlite::Connection) -> Result<(), String> {
         )
         .map_err(|e| e.to_string())?;
     }
+
+    Ok(())
+}
+
+/// Month lengths used by the pre-fix date algorithm (never leap-aware).
+const BROKEN_MONTH_DAYS: [i64; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+/// Invert a date produced by the old `today()` algorithm back to the real
+/// calendar date it was recorded on (UTC).
+///
+/// The old algorithm mapped days-since-epoch D to a date via `year = D/365`
+/// and a non-leap month table, so stored dates ran ahead of the calendar by
+/// one day per leap year since 1970 (~2 weeks by 2026). The mapping is
+/// injective, so it can be inverted exactly: recover D from the stored
+/// (year, month, day), then resolve D on the real calendar.
+fn invert_broken_date(date: &str) -> Option<String> {
+    let mut parts = date.split('-');
+    let year: i64 = parts.next()?.parse().ok()?;
+    let month: usize = parts.next()?.parse().ok()?;
+    let day: i64 = parts.next()?.parse().ok()?;
+    if parts.next().is_some() {
+        return None;
+    }
+    if !(1970..=2100).contains(&year) || !(1..=12).contains(&month) {
+        return None;
+    }
+    if day < 1 || day > BROKEN_MONTH_DAYS[month - 1] {
+        return None;
+    }
+
+    let day_of_year: i64 = BROKEN_MONTH_DAYS[..month - 1].iter().sum::<i64>() + day - 1;
+    let days_since_epoch = (year - 1970) * 365 + day_of_year;
+
+    let real = chrono::NaiveDate::from_ymd_opt(1970, 1, 1)?
+        .checked_add_days(chrono::Days::new(days_since_epoch as u64))?;
+    Some(real.format("%Y-%m-%d").to_string())
+}
+
+/// Rewrite every daily_stats row's date from the old broken calendar to the
+/// real one. Runs once, guarded by PRAGMA user_version in run_migrations.
+/// Rows whose dates don't parse as broken-algorithm output are kept as-is;
+/// if two rows land on the same corrected date, words are summed and the
+/// higher goal kept.
+fn migrate_daily_stats_dates(conn: &rusqlite::Connection) -> Result<(), String> {
+    let mut stmt = conn
+        .prepare("SELECT date, words_written, goal FROM daily_stats")
+        .map_err(|e| e.to_string())?;
+    let rows: Vec<(String, i64, i64)> = stmt
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+        .map_err(|e| e.to_string())?
+        .filter_map(|r| r.ok())
+        .collect();
+    drop(stmt);
+
+    if rows.is_empty() {
+        return Ok(());
+    }
+
+    let mut merged: std::collections::BTreeMap<String, (i64, i64)> =
+        std::collections::BTreeMap::new();
+    for (date, words, goal) in rows {
+        let corrected = invert_broken_date(&date).unwrap_or(date);
+        let entry = merged.entry(corrected).or_insert((0, 0));
+        entry.0 += words;
+        entry.1 = entry.1.max(goal);
+    }
+
+    let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
+    tx.execute("DELETE FROM daily_stats", [])
+        .map_err(|e| e.to_string())?;
+    for (date, (words, goal)) in &merged {
+        tx.execute(
+            "INSERT INTO daily_stats (date, words_written, goal) VALUES (?1, ?2, ?3)",
+            (date, words, goal),
+        )
+        .map_err(|e| e.to_string())?;
+    }
+    tx.commit().map_err(|e| e.to_string())?;
 
     Ok(())
 }
@@ -342,6 +433,105 @@ mod tests {
         std::thread::sleep(std::time::Duration::from_millis(10));
         let ts2 = now_timestamp();
         assert!(ts2 >= ts1, "Timestamps should not decrease");
+    }
+
+    #[test]
+    fn test_invert_broken_date_known_pairs() {
+        // Real 2026-07-05 UTC was stored as 2026-07-19 by the old algorithm
+        assert_eq!(invert_broken_date("2026-07-19").unwrap(), "2026-07-05");
+        assert_eq!(invert_broken_date("2026-07-18").unwrap(), "2026-07-04");
+        // At the epoch there was no drift yet
+        assert_eq!(invert_broken_date("1970-01-01").unwrap(), "1970-01-01");
+    }
+
+    #[test]
+    fn test_invert_broken_date_rejects_non_algorithm_output() {
+        assert!(invert_broken_date("not-a-date").is_none());
+        assert!(invert_broken_date("2026-13-01").is_none());
+        // The old algorithm never emitted Feb 29
+        assert!(invert_broken_date("2024-02-29").is_none());
+        assert!(invert_broken_date("").is_none());
+        assert!(invert_broken_date("2026-07-19-extra").is_none());
+    }
+
+    #[test]
+    fn test_daily_stats_migration_corrects_dates_once() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let db_path = temp_dir.path().join("test.sqlite");
+
+        // Simulate a pre-fix database: daily_stats rows with drifted dates,
+        // user_version 0
+        {
+            let conn = rusqlite::Connection::open(&db_path).unwrap();
+            conn.execute_batch(
+                r#"
+                CREATE TABLE daily_stats (
+                    date TEXT PRIMARY KEY,
+                    words_written INTEGER NOT NULL DEFAULT 0,
+                    goal INTEGER NOT NULL DEFAULT 500
+                );
+                INSERT INTO daily_stats VALUES ('2026-07-19', 100, 500);
+                INSERT INTO daily_stats VALUES ('2026-07-18', 50, 800);
+                "#,
+            )
+            .unwrap();
+        }
+
+        init_database(&db_path).unwrap();
+
+        let conn = rusqlite::Connection::open(&db_path).unwrap();
+        let words_jul5: i64 = conn
+            .query_row(
+                "SELECT words_written FROM daily_stats WHERE date = '2026-07-05'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(words_jul5, 100);
+        let goal_jul4: i64 = conn
+            .query_row(
+                "SELECT goal FROM daily_stats WHERE date = '2026-07-04'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(goal_jul4, 800);
+
+        let version: i64 = conn
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, 1);
+
+        // Re-running init must NOT shift the corrected dates again
+        drop(conn);
+        init_database(&db_path).unwrap();
+        let conn = rusqlite::Connection::open(&db_path).unwrap();
+        let count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM daily_stats WHERE date = '2026-07-05'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(count, 1);
+    }
+
+    #[test]
+    fn test_fresh_database_gets_user_version_without_touching_stats() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let db_path = temp_dir.path().join("test.sqlite");
+
+        init_database(&db_path).unwrap();
+
+        let conn = rusqlite::Connection::open(&db_path).unwrap();
+        let version: i64 = conn
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, 1);
+        let count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM daily_stats", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(count, 0);
     }
 
     #[test]

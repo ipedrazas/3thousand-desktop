@@ -1,5 +1,7 @@
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
+import { toastError } from "./toastStore";
+import { errorMessage } from "../lib/errors";
 
 // ============ Types ============
 
@@ -121,6 +123,7 @@ export const usePlotGridStore = create<PlotGridState>((set, get) => ({
       });
     } catch (err) {
       console.error("Failed to load plot grid:", err);
+      toastError(`Failed to load plot grid: ${errorMessage(err)}`);
       set({ isLoading: false });
     }
   },
@@ -226,6 +229,7 @@ export const usePlotGridStore = create<PlotGridState>((set, get) => ({
       await invoke("reorder_plot_grid_rows", { projectPath, rowIds });
     } catch (err) {
       console.error("Reorder failed:", err);
+      toastError(`Failed to reorder rows: ${errorMessage(err)}`);
       // Reload original data on failure
       const data = await invoke<PlotGridData>("load_plot_grid", {
         projectPath,

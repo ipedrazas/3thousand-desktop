@@ -7,6 +7,8 @@ import type {
   CharacterScenario,
   EmotionType,
 } from "../types";
+import { toastError } from "./toastStore";
+import { errorMessage } from "../lib/errors";
 
 export interface Character {
   id: string;
@@ -245,6 +247,7 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
       set({ characters, isLoading: false });
     } catch (err) {
       console.error("Failed to load characters:", err);
+      toastError(`Failed to load characters: ${errorMessage(err)}`);
       set({ isLoading: false });
     }
   },
@@ -297,6 +300,7 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
       set({ groups });
     } catch (err) {
       console.error("Failed to load character groups:", err);
+      toastError(`Failed to load character groups: ${errorMessage(err)}`);
     }
   },
 

@@ -3,6 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { useProjectStore } from "./projectStore";
 import { toMarkdown, toHTML, isHTML } from "../lib/markdown";
 import { computeTextStats } from "../lib/textStats";
+import { toastError } from "./toastStore";
+import { errorMessage } from "../lib/errors";
 
 interface EditorState {
   // Content
@@ -86,6 +88,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       });
     } catch (err) {
       console.error("Failed to load chapter/scene:", err);
+      toastError(`Failed to load chapter: ${errorMessage(err)}`);
     }
   },
 
@@ -128,6 +131,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       await useProjectStore.getState().refreshChapters();
     } catch (err) {
       console.error("Failed to save chapter/scene:", err);
+      toastError(`Failed to save your work: ${errorMessage(err)}`);
     }
   },
 

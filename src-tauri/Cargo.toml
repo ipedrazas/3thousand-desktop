@@ -32,6 +32,7 @@ tokio = { version = "1", features = ["full"] }
 dirs = "5"
 base64 = "0.22"
 regex = "1"
+chrono = "0.4"
 
 [dev-dependencies]
 tempfile = "3"
