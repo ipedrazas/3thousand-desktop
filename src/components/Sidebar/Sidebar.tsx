@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useProjectStore } from "../../stores/projectStore";
 import { useAuthStore } from "../../stores/authStore";
+import { CLOUD_SYNC_ENABLED } from "../../lib/featureFlags";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { ResizeHandle } from "../ResizeHandle";
 import { ChapterList } from "./ChapterList";
@@ -281,18 +282,20 @@ export function Sidebar() {
         </div>
 
         {/* Shared stories section - only for cloud projects */}
-        {isLoggedIn && project.config.is_cloud_project && (
-          <div className="border-b border-neutral-700">
-            <SectionHeader
-              title="Shared with me"
-              isExpanded={expandedSections.shared}
-              onToggle={() => {
-                toggleSection("shared");
-              }}
-            />
-            {expandedSections.shared && <SharedStoriesList />}
-          </div>
-        )}
+        {CLOUD_SYNC_ENABLED &&
+          isLoggedIn &&
+          project.config.is_cloud_project && (
+            <div className="border-b border-neutral-700">
+              <SectionHeader
+                title="Shared with me"
+                isExpanded={expandedSections.shared}
+                onToggle={() => {
+                  toggleSection("shared");
+                }}
+              />
+              {expandedSections.shared && <SharedStoriesList />}
+            </div>
+          )}
       </div>
 
       <AddChapterModal
