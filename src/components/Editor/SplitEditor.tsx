@@ -2,10 +2,10 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useEditorStore } from "../../stores/editorStore";
 import { useFindStore } from "../../stores/findStore";
 import { toHTML, toMarkdown } from "../../lib/markdown";
+import { useAutosaveAndSaveShortcut, SaveIndicator } from "./shared";
 
 export function SplitEditor() {
-  const { content, setContent, saveChapter, isDirty, focusMode } =
-    useEditorStore();
+  const { content, setContent, focusMode } = useEditorStore();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isInternalUpdate = useRef(false);
   const lastExternalContent = useRef(content);
@@ -48,33 +48,7 @@ export function SplitEditor() {
     };
   }, [markdown, content, setContent]);
 
-  // Auto-save with debounce
-  useEffect(() => {
-    if (!isDirty) return;
-
-    const timer = setTimeout(() => {
-      void saveChapter();
-    }, 2000);
-
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [content, isDirty, saveChapter]);
-
-  // Keyboard shortcut for manual save
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "s") {
-        e.preventDefault();
-        void saveChapter();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [saveChapter]);
+  useAutosaveAndSaveShortcut();
 
   // Find in textarea support
   const {
@@ -212,10 +186,7 @@ export function SplitEditor() {
         </div>
       </div>
 
-      {/* Save indicator */}
-      <div className="fixed bottom-4 right-72 text-xs text-neutral-500">
-        {isDirty ? "Unsaved changes..." : "Saved"}
-      </div>
+      <SaveIndicator />
     </div>
   );
 }

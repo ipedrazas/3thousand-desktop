@@ -16,6 +16,12 @@ import { useFindInEditor } from "../hooks/useFindInEditor";
 import { useWikilinksStore, LinkTarget } from "../stores/wikilinksStore";
 import { useViewStore } from "../stores/viewStore";
 import { useEditorStore } from "../stores/editorStore";
+import {
+  getMimeType,
+  bytesToBase64,
+  convertToDisplayContent,
+  convertToStorageContent,
+} from "../lib/editorImages";
 
 interface NoteEditorProps {
   content: string;
@@ -23,59 +29,6 @@ interface NoteEditorProps {
   projectPath: string;
   placeholder?: string;
   autoFocus?: boolean;
-}
-
-// Get MIME type from extension
-function getMimeType(ext: string): string {
-  const types: Record<string, string> = {
-    png: "image/png",
-    jpg: "image/jpeg",
-    jpeg: "image/jpeg",
-    gif: "image/gif",
-    webp: "image/webp",
-    svg: "image/svg+xml",
-  };
-  return types[ext.toLowerCase()] ?? "image/png";
-}
-
-// Convert relative image paths to data URLs for display
-async function convertToDisplayContent(
-  content: string,
-  projectPath: string,
-): Promise<string> {
-  if (!content.includes('src="images/')) return content;
-
-  // Find all image paths
-  const imgRegex = /src="(images\/[^"]+)"/g;
-  const matches = [...content.matchAll(imgRegex)];
-
-  let result = content;
-  for (const match of matches) {
-    const relativePath = match[1];
-    const fullPath = `${projectPath}/${relativePath}`;
-    const ext = relativePath.split(".").pop() ?? "png";
-
-    try {
-      const fileData = await readFile(fullPath);
-      const base64 = btoa(String.fromCharCode(...fileData));
-      const dataUrl = `data:${getMimeType(ext)};base64,${base64}`;
-      result = result.replace(
-        `src="${relativePath}"`,
-        `src="${dataUrl}" data-path="${relativePath}"`,
-      );
-    } catch (err) {
-      console.error("Failed to load image:", relativePath, err);
-    }
-  }
-
-  return result;
-}
-
-// Convert data URLs back to relative paths for storage
-function convertToStorageContent(content: string): string {
-  if (!content) return content;
-  // Replace data URLs with their original paths
-  return content.replace(/src="data:[^"]+" data-path="([^"]+)"/g, 'src="$1"');
 }
 
 export function NoteEditor({
@@ -374,7 +327,7 @@ export function NoteEditor({
             if (["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(ext)) {
               try {
                 const fileData = await readFile(filePath);
-                const base64 = btoa(String.fromCharCode(...fileData));
+                const base64 = bytesToBase64(fileData);
                 const relativePath = await saveImage(base64, ext);
 
                 if (relativePath) {
@@ -431,7 +384,7 @@ export function NoteEditor({
         const ext = selected.split(".").pop()?.toLowerCase() ?? "png";
 
         // Convert to base64
-        const base64 = btoa(String.fromCharCode(...fileData));
+        const base64 = bytesToBase64(fileData);
 
         // Save to project folder
         const relativePath = await saveImage(base64, ext);
