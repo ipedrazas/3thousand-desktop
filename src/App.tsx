@@ -18,6 +18,7 @@ import { NoteForm } from "./components/NoteForm";
 import { SharedStoryViewer } from "./components/SharedStoryViewer";
 import { AppSettingsModal } from "./components/AppSettingsModal";
 import { PrintModal } from "./components/PrintModal";
+import { ExportModal } from "./components/ExportModal";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Toasts } from "./components/Toasts";
 import splashImage from "./assets/3thousand-splash.png";
@@ -55,6 +56,7 @@ function App() {
   const { isOpen: isFindOpen, openFind, closeFind } = useFindStore();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isPrintOpen, setIsPrintOpen] = useState(false);
+  const [isExportOpen, setIsExportOpen] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [splashFading, setSplashFading] = useState(false);
@@ -129,6 +131,11 @@ function App() {
       if ((e.metaKey || e.ctrlKey) && e.key === "p" && project) {
         e.preventDefault();
         setIsPrintOpen(true);
+      }
+      // Cmd/Ctrl+E to open export dialog (only when project is open)
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === "e" && project) {
+        e.preventDefault();
+        setIsExportOpen(true);
       }
     };
 
@@ -208,6 +215,27 @@ function App() {
           <div className="flex items-center gap-3">
             <button
               onClick={() => {
+                setIsExportOpen(true);
+              }}
+              className="text-neutral-400 hover:text-neutral-200 transition-colors"
+              title="Export manuscript (⌘E)"
+            >
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"
+                />
+              </svg>
+            </button>
+            <button
+              onClick={() => {
                 setIsSettingsOpen(true);
               }}
               className="text-neutral-400 hover:text-neutral-200 transition-colors"
@@ -271,6 +299,12 @@ function App() {
         isOpen={isPrintOpen}
         onClose={() => {
           setIsPrintOpen(false);
+        }}
+      />
+      <ExportModal
+        isOpen={isExportOpen}
+        onClose={() => {
+          setIsExportOpen(false);
         }}
       />
       <Toasts />

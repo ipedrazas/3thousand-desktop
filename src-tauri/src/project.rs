@@ -404,6 +404,11 @@ pub fn list_chapters(project_path: String) -> Result<Vec<ChapterInfo>, String> {
                     .to_string_lossy()
                     .to_string();
 
+                // Skip hidden entries (.versions) and interrupted-rename leftovers
+                if filename.starts_with('.') || filename.starts_with("__temp__") {
+                    continue;
+                }
+
                 if path.is_dir() {
                     // Chapter folder with scenes
                     let scenes = list_scenes_in_folder(&path);
@@ -441,6 +446,89 @@ pub fn list_chapters(project_path: String) -> Result<Vec<ChapterInfo>, String> {
     chapters.sort_by(|a, b| a.filename.cmp(&b.filename));
 
     Ok(chapters)
+}
+
+/// Drop a leading `# ` heading line, returning the trimmed remainder
+fn strip_leading_heading(content: &str) -> String {
+    let trimmed = content.trim_start();
+    if trimmed.starts_with("# ") {
+        match trimmed.split_once('\n') {
+            Some((_, rest)) => rest.trim().to_string(),
+            None => String::new(),
+        }
+    } else {
+        content.trim().to_string()
+    }
+}
+
+/// Demote a leading `# ` heading to `## ` so scene titles nest under
+/// chapter headings in the compiled document
+fn demote_leading_heading(content: &str) -> String {
+    let trimmed = content.trim();
+    if let Some(rest) = trimmed.strip_prefix("# ") {
+        format!("## {}", rest)
+    } else {
+        trimmed.to_string()
+    }
+}
+
+/// Compile the full manuscript (ordered chapters and scenes) into a single
+/// Markdown document. Chapter titles are H1s; scene headings are either
+/// dropped and replaced by the separator, or demoted to H2s.
+#[tauri::command]
+pub fn compile_manuscript(
+    project_path: String,
+    include_title_page: bool,
+    include_scene_headings: bool,
+    scene_separator: String,
+) -> Result<String, String> {
+    let config = open_project(project_path.clone())?;
+    let chapters = list_chapters(project_path.clone())?;
+    let chapters_dir = PathBuf::from(&project_path).join("chapters");
+
+    let mut parts: Vec<String> = Vec::new();
+
+    if include_title_page {
+        parts.push(format!("# {}\n\nby {}", config.name, config.author));
+    }
+
+    for chapter in &chapters {
+        if chapter.has_scenes {
+            let mut scene_parts: Vec<String> = Vec::new();
+            for scene in &chapter.scenes {
+                let raw =
+                    fs::read_to_string(chapters_dir.join(&chapter.filename).join(&scene.filename))
+                        .map_err(|e| e.to_string())?;
+                let body = if include_scene_headings {
+                    demote_leading_heading(&raw)
+                } else {
+                    strip_leading_heading(&raw)
+                };
+                if !body.is_empty() {
+                    scene_parts.push(body);
+                }
+            }
+            let separator = scene_separator.trim();
+            let joined = if separator.is_empty() || include_scene_headings {
+                scene_parts.join("\n\n")
+            } else {
+                scene_parts.join(&format!("\n\n{}\n\n", separator))
+            };
+            parts.push(format!("# {}\n\n{}", chapter.title, joined));
+        } else {
+            let raw = fs::read_to_string(chapters_dir.join(&chapter.filename))
+                .map_err(|e| e.to_string())?;
+            let trimmed = raw.trim();
+            // Guarantee a chapter heading so exports can break pages on H1s
+            if trimmed.trim_start().starts_with("# ") {
+                parts.push(trimmed.to_string());
+            } else {
+                parts.push(format!("# {}\n\n{}", chapter.title, trimmed));
+            }
+        }
+    }
+
+    Ok(parts.join("\n\n"))
 }
 
 /// Create a scene in a chapter (converts flat file to folder if needed)
@@ -2114,6 +2202,103 @@ mod tests {
             .join(".versions")
             .join(scene2.trim_end_matches(".md"));
         assert!(!scene_versions_dir.exists());
+    }
+
+    #[test]
+    fn test_compile_manuscript_orders_and_formats() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+        create_project(path_str.clone(), "My Novel".to_string(), "Ivan".to_string()).unwrap();
+        let chapters_dir = project_path.join("chapters");
+        fs::write(
+            chapters_dir.join("001-chapter-one.md"),
+            "# Chapter One\n\nFirst chapter text.",
+        )
+        .unwrap();
+        fs::write(
+            chapters_dir.join("002-second.md"),
+            "# The Second\n\nSecond chapter text.",
+        )
+        .unwrap();
+        // A version ensures the .versions dir exists and must be excluded
+        create_version(
+            path_str.clone(),
+            "001-chapter-one.md".to_string(),
+            None,
+            None,
+        )
+        .unwrap();
+
+        let compiled = compile_manuscript(path_str, true, false, "* * *".to_string()).unwrap();
+
+        // Title page first, then chapters in filename order
+        let title_pos = compiled.find("# My Novel").unwrap();
+        assert!(compiled.contains("by Ivan"));
+        let one_pos = compiled.find("# Chapter One").unwrap();
+        let two_pos = compiled.find("# The Second").unwrap();
+        assert!(title_pos < one_pos && one_pos < two_pos);
+        assert!(compiled.contains("First chapter text."));
+        assert!(!compiled.contains(".versions"));
+    }
+
+    #[test]
+    fn test_compile_manuscript_scene_headings_and_separator() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let (path_str, _folder, _scene1, _scene2) = setup_folder_chapter(&temp_dir);
+        let folder_dir = temp_dir
+            .path()
+            .join("test-novel")
+            .join("chapters")
+            .join("001-chapter-one");
+        fs::write(
+            folder_dir.join("001-chapter-one.md"),
+            "# Chapter One\n\nScene one text.",
+        )
+        .unwrap();
+        fs::write(
+            folder_dir.join("002-second-scene.md"),
+            "# Second Scene\n\nScene two text.",
+        )
+        .unwrap();
+
+        // Scene headings dropped, separator between scenes
+        let compiled =
+            compile_manuscript(path_str.clone(), false, false, "* * *".to_string()).unwrap();
+        assert!(compiled.starts_with("# Chapter One"));
+        assert!(!compiled.contains("# Second Scene"));
+        assert!(compiled.contains("Scene one text.\n\n* * *\n\nScene two text."));
+
+        // Scene headings kept: demoted to H2, no separator
+        let compiled = compile_manuscript(path_str, false, true, "* * *".to_string()).unwrap();
+        assert!(compiled.contains("## Chapter One"));
+        assert!(compiled.contains("## Second Scene"));
+        assert!(!compiled.contains("* * *"));
+    }
+
+    #[test]
+    fn test_list_chapters_excludes_versions_dir_and_temp_files() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+        // Flat-chapter version creates chapters/.versions/
+        create_version(
+            path_str.clone(),
+            "001-chapter-one.md".to_string(),
+            None,
+            None,
+        )
+        .unwrap();
+        fs::write(
+            project_path.join("chapters").join("__temp__stray.md"),
+            "leftover",
+        )
+        .unwrap();
+
+        let chapters = list_chapters(path_str).unwrap();
+        assert_eq!(chapters.len(), 1);
+        assert_eq!(chapters[0].filename, "001-chapter-one.md");
     }
 
     #[test]

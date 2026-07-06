@@ -1,7 +1,11 @@
 import { useState, useEffect, useCallback } from "react";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { invoke } from "@tauri-apps/api/core";
 import { useEditorStore } from "../stores/editorStore";
 import { useProjectStore } from "../stores/projectStore";
+import { toHTML } from "../lib/markdown";
+import { toastError } from "../stores/toastStore";
+import { errorMessage } from "../lib/errors";
 
 interface PrintModalProps {
   isOpen: boolean;
@@ -9,7 +13,11 @@ interface PrintModalProps {
 }
 
 // Inject print styles into the document head
-function injectPrintStyles(fontSize: number, fontFamily: "serif" | "sans") {
+function injectPrintStyles(
+  fontSize: number,
+  fontFamily: "serif" | "sans",
+  pageBreakOnChapters: boolean,
+) {
   // Remove any existing print styles
   const existingStyle = document.getElementById("print-styles");
   if (existingStyle) {
@@ -124,6 +132,18 @@ function injectPrintStyles(fontSize: number, fontFamily: "serif" | "sans") {
         height: auto;
         page-break-inside: avoid;
       }
+
+      ${
+        pageBreakOnChapters
+          ? `#print-container h1 {
+        page-break-before: always;
+      }
+
+      #print-container h1:first-of-type {
+        page-break-before: auto;
+      }`
+          : ""
+      }
     }
 
     @media screen {
@@ -135,10 +155,13 @@ function injectPrintStyles(fontSize: number, fontFamily: "serif" | "sans") {
   document.head.appendChild(style);
 }
 
+type PrintScope = "current" | "manuscript";
+
 export function PrintModal({ isOpen, onClose }: PrintModalProps) {
   const { content, currentChapterFilename, currentSceneFilename } =
     useEditorStore();
   const { chapters, project } = useProjectStore();
+  const [scope, setScope] = useState<PrintScope>("current");
   const [includeTitle, setIncludeTitle] = useState(true);
   const [fontSize, setFontSize] = useState(12);
   const [fontFamily, setFontFamily] = useState<"serif" | "sans">("serif");
@@ -164,8 +187,29 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
   const title = getCurrentTitle();
 
   const handlePrint = useCallback(async () => {
-    // Inject print styles
-    injectPrintStyles(fontSize, fontFamily);
+    // Resolve the HTML to print: the open editor content, or the whole
+    // manuscript compiled to Markdown and converted
+    let printHtml = content;
+    if (scope === "manuscript") {
+      if (!project) return;
+      try {
+        const compiled = await invoke<string>("compile_manuscript", {
+          projectPath: project.path,
+          includeTitlePage: includeTitle,
+          includeSceneHeadings: false,
+          sceneSeparator: "* * *",
+        });
+        printHtml = toHTML(compiled);
+      } catch (err) {
+        console.error("Failed to compile manuscript:", err);
+        toastError(`Failed to compile manuscript: ${errorMessage(err)}`);
+        return;
+      }
+    }
+
+    // Inject print styles; whole-manuscript printing starts each chapter
+    // (h1) on a new page
+    injectPrintStyles(fontSize, fontFamily, scope === "manuscript");
 
     // Create or update print container
     let printContainer = document.getElementById("print-container");
@@ -178,7 +222,8 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
     // Set print content using safe DOM methods
     printContainer.textContent = ""; // Clear existing content
 
-    if (includeTitle) {
+    // For the manuscript scope the compiled title page covers this
+    if (includeTitle && scope === "current") {
       const titleElement = document.createElement("h1");
       titleElement.textContent = title;
       printContainer.appendChild(titleElement);
@@ -190,7 +235,7 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
     // Note: Content comes from the editor and is user-controlled, but in a desktop app
     // the XSS risk is minimal. DOMParser is safer than innerHTML as it doesn't execute scripts.
     const parser = new DOMParser();
-    const doc = parser.parseFromString(content, "text/html");
+    const doc = parser.parseFromString(printHtml, "text/html");
     // Move all body children to contentDiv
     Array.from(doc.body.childNodes).forEach((node) => {
       contentDiv.appendChild(node.cloneNode(true));
@@ -215,7 +260,16 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
         console.error("window.print() also failed:", printErr);
       }
     }
-  }, [fontSize, fontFamily, includeTitle, title, content, onClose]);
+  }, [
+    fontSize,
+    fontFamily,
+    includeTitle,
+    title,
+    content,
+    onClose,
+    scope,
+    project,
+  ]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
@@ -236,7 +290,10 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
   if (!isOpen) return null;
 
   // Check if there's content to print
-  const hasContent = content && content.trim().length > 0;
+  const hasContent =
+    scope === "manuscript"
+      ? chapters.length > 0
+      : Boolean(content && content.trim().length > 0);
 
   return (
     <div
@@ -277,6 +334,39 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
 
         {/* Content */}
         <div className="p-4 space-y-4">
+          {/* Scope */}
+          <div>
+            <label className="block text-sm font-medium text-neutral-200 mb-2">
+              What to print
+            </label>
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  setScope("current");
+                }}
+                className={`flex-1 px-3 py-2 text-sm rounded-lg border transition-colors ${
+                  scope === "current"
+                    ? "border-blue-500 bg-blue-500/10 text-blue-400"
+                    : "border-neutral-600 hover:border-neutral-500 text-neutral-300"
+                }`}
+              >
+                Current {currentSceneFilename ? "scene" : "chapter"}
+              </button>
+              <button
+                onClick={() => {
+                  setScope("manuscript");
+                }}
+                className={`flex-1 px-3 py-2 text-sm rounded-lg border transition-colors ${
+                  scope === "manuscript"
+                    ? "border-blue-500 bg-blue-500/10 text-blue-400"
+                    : "border-neutral-600 hover:border-neutral-500 text-neutral-300"
+                }`}
+              >
+                Entire manuscript
+              </button>
+            </div>
+          </div>
+
           {!hasContent ? (
             <div className="text-center py-6">
               <svg
@@ -316,11 +406,20 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
                     />
                   </svg>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-neutral-200 truncate">{title}</p>
+                    <p className="text-sm text-neutral-200 truncate">
+                      {scope === "manuscript"
+                        ? (project?.config.name ?? "Manuscript")
+                        : title}
+                    </p>
                     <p className="text-xs text-neutral-500">
-                      {currentSceneFilename ? "Scene" : "Chapter"}
-                      {/* eslint-disable-next-line @typescript-eslint/no-unnecessary-condition */}
-                      {project?.config?.name && ` from ${project.config.name}`}
+                      {scope === "manuscript"
+                        ? `${String(chapters.length)} chapter${chapters.length === 1 ? "" : "s"}`
+                        : currentSceneFilename
+                          ? "Scene"
+                          : "Chapter"}
+                      {scope === "current" &&
+                        project &&
+                        ` from ${project.config.name}`}
                     </p>
                   </div>
                 </div>
@@ -338,7 +437,9 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
                     className="rounded bg-neutral-700 border-neutral-600 text-blue-500 focus:ring-blue-500"
                   />
                   <span className="text-sm text-neutral-300">
-                    Include title in print
+                    {scope === "manuscript"
+                      ? "Include title page"
+                      : "Include title in print"}
                   </span>
                 </label>
               </div>
