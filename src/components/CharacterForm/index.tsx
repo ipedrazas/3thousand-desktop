@@ -3,6 +3,7 @@ import { useCharacterStore } from "../../stores/characterStore";
 import { useProjectStore } from "../../stores/projectStore";
 import { useViewStore } from "../../stores/viewStore";
 import { OverviewTab } from "./OverviewTab";
+import { PsychologyTab } from "./PsychologyTab";
 import { VoiceLabTab } from "./VoiceLabTab";
 import { ScenariosTab } from "./ScenariosTab";
 
@@ -17,7 +18,7 @@ const COLORS = [
   { value: "#06b6d4", name: "Cyan" },
 ];
 
-type CharacterTab = "overview" | "voice" | "scenarios";
+type CharacterTab = "overview" | "psychology" | "voice" | "scenarios";
 
 interface CharacterFormProps {
   characterId?: string | null;
@@ -127,6 +128,23 @@ export function CharacterForm({
     updateCharacter,
     showCharacter,
   ]);
+
+  // Persist basics when a field loses focus, so clicking away never
+  // loses edits. Only for existing characters; new ones are created
+  // explicitly with the Save button.
+  const handleAutoSave = useCallback(
+    (overrides?: { color?: string }) => {
+      if (!project || isNew || !characterId || !name.trim()) return;
+      updateCharacter(project.path, characterId, {
+        name: name.trim(),
+        description: description.trim(),
+        color: overrides?.color ?? color,
+      }).catch((err: unknown) => {
+        console.error("Failed to auto-save character:", err);
+      });
+    },
+    [project, isNew, characterId, name, description, color, updateCharacter],
+  );
 
   // Keyboard shortcut for save (CMD+S / Ctrl+S)
   useEffect(() => {
@@ -244,6 +262,21 @@ export function CharacterForm({
           </button>
           <button
             onClick={() => {
+              setActiveTab("psychology");
+            }}
+            disabled={!showAllTabs}
+            className={`px-4 py-2 text-sm font-medium transition-colors ${
+              activeTab === "psychology"
+                ? "text-blue-400 border-b-2 border-blue-400"
+                : !showAllTabs
+                  ? "text-neutral-600 cursor-not-allowed"
+                  : "text-neutral-400 hover:text-neutral-200"
+            }`}
+          >
+            Psychology
+          </button>
+          <button
+            onClick={() => {
               setActiveTab("voice");
             }}
             disabled={!showAllTabs}
@@ -288,7 +321,11 @@ export function CharacterForm({
             colors={COLORS}
             characterId={currentCharacterId}
             isNew={isNew}
+            onAutoSave={handleAutoSave}
           />
+        )}
+        {activeTab === "psychology" && currentCharacterId && (
+          <PsychologyTab characterId={currentCharacterId} />
         )}
         {activeTab === "voice" && currentCharacterId && (
           <VoiceLabTab characterId={currentCharacterId} />
