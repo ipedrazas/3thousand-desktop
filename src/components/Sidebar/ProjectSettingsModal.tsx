@@ -1,4 +1,9 @@
 import { useState, useEffect, useRef } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { save } from "@tauri-apps/plugin-dialog";
+import { useProjectStore } from "../../stores/projectStore";
+import { toastError, toastSuccess } from "../../stores/toastStore";
+import { errorMessage } from "../../lib/errors";
 import type { ProjectConfig } from "../../types";
 
 interface ProjectSettingsModalProps {
@@ -18,6 +23,7 @@ export function ProjectSettingsModal({
   const [author, setAuthor] = useState("");
   const [dailyGoal, setDailyGoal] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [isBackingUp, setIsBackingUp] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -49,6 +55,34 @@ export function ProjectSettingsModal({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
       onClose();
+    }
+  };
+
+  const handleBackup = async () => {
+    const { project } = useProjectStore.getState();
+    if (!project || isBackingUp) return;
+    setIsBackingUp(true);
+    try {
+      const date = new Date().toISOString().slice(0, 10);
+      const slug = config.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+      const filePath = await save({
+        defaultPath: `${slug || "project"}-backup-${date}.zip`,
+        filters: [{ name: "Zip archive", extensions: ["zip"] }],
+      });
+      if (!filePath) return; // user cancelled
+      await invoke("backup_project", {
+        projectPath: project.path,
+        outputPath: filePath,
+      });
+      toastSuccess(`Project backed up to ${filePath}`);
+    } catch (err) {
+      console.error("Failed to back up project:", err);
+      toastError(`Failed to back up project: ${errorMessage(err)}`);
+    } finally {
+      setIsBackingUp(false);
     }
   };
 
@@ -124,6 +158,24 @@ export function ProjectSettingsModal({
               <p className="text-xs text-neutral-500 mt-1">
                 Set to 0 to disable goal tracking
               </p>
+            </div>
+
+            <div className="pt-3 border-t border-neutral-700">
+              <button
+                type="button"
+                onClick={() => {
+                  void handleBackup();
+                }}
+                disabled={isBackingUp}
+                className="w-full px-3 py-2 text-left bg-neutral-700 hover:bg-neutral-600 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <div className="text-sm text-neutral-200">
+                  {isBackingUp ? "Backing up…" : "Back up project…"}
+                </div>
+                <div className="text-xs text-neutral-500">
+                  Save a .zip copy of the whole project
+                </div>
+              </button>
             </div>
           </div>
 

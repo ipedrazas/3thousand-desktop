@@ -54,6 +54,8 @@ pub fn run() {
             project::rename_chapter,
             project::list_chapters,
             project::compile_manuscript,
+            project::auto_snapshot,
+            project::backup_project,
             // Scene commands
             project::create_scene,
             project::load_scene,

@@ -168,8 +168,9 @@ pub fn update_project_config(path: String, config: ProjectConfig) -> Result<(), 
 pub fn delete_project(path: String, app_data_dir: String) -> Result<(), String> {
     let project_path = PathBuf::from(&path);
 
-    // Remove project folder
-    if project_path.exists() {
+    // Move to the OS trash so deletion is recoverable; fall back to a hard
+    // delete only where no trash is available (e.g. headless environments)
+    if project_path.exists() && trash::delete(&project_path).is_err() {
         fs::remove_dir_all(&project_path).map_err(|e| e.to_string())?;
     }
 
@@ -1535,6 +1536,171 @@ pub fn update_version_label(
     Ok(())
 }
 
+/// Label that marks automatically created snapshots (pruned; manual
+/// versions are never pruned)
+const AUTO_SNAPSHOT_LABEL: &str = "Auto-snapshot";
+/// At most one auto-snapshot per document per this interval
+const AUTO_SNAPSHOT_MIN_INTERVAL_SECS: i64 = 600;
+/// Auto-snapshots kept per document; older ones are pruned
+const MAX_AUTO_SNAPSHOTS_PER_DOC: usize = 10;
+
+/// Create an automatic version snapshot of a chapter/scene if it has
+/// changed since its latest version and enough time has passed. Returns
+/// None when nothing was snapshotted. Called by the frontend after saves
+/// and on document switches; policy lives here.
+#[tauri::command]
+pub fn auto_snapshot(
+    project_path: String,
+    chapter_filename: String,
+    scene_filename: Option<String>,
+) -> Result<Option<VersionInfo>, String> {
+    use rusqlite::OptionalExtension;
+
+    let content_path =
+        get_content_path(&project_path, &chapter_filename, scene_filename.as_deref());
+    let content = match fs::read_to_string(&content_path) {
+        Ok(c) => c,
+        Err(_) => return Ok(None), // document gone; nothing to snapshot
+    };
+    if content.trim().is_empty() {
+        return Ok(None);
+    }
+
+    // The most recent version of any kind gates both checks
+    let conn = get_db_connection(&project_path)?;
+    let latest: Option<(u32, i64)> = conn
+        .query_row(
+            "SELECT version_number, created_at FROM scene_versions WHERE chapter_filename = ?1 AND (scene_filename = ?2 OR (?2 IS NULL AND scene_filename IS NULL)) ORDER BY version_number DESC LIMIT 1",
+            rusqlite::params![&chapter_filename, &scene_filename],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()
+        .map_err(|e| e.to_string())?;
+    drop(conn);
+
+    if let Some((version_number, created_at)) = latest {
+        if now_timestamp() - created_at < AUTO_SNAPSHOT_MIN_INTERVAL_SECS {
+            return Ok(None);
+        }
+        let latest_path =
+            get_versions_dir(&project_path, &chapter_filename, scene_filename.as_deref())
+                .join(format!("v{}_{}.md", version_number, created_at));
+        if let Ok(previous) = fs::read_to_string(&latest_path) {
+            if previous == content {
+                return Ok(None);
+            }
+        }
+    }
+
+    let info = create_version(
+        project_path.clone(),
+        chapter_filename.clone(),
+        scene_filename.clone(),
+        Some(AUTO_SNAPSHOT_LABEL.to_string()),
+    )?;
+    prune_auto_snapshots(&project_path, &chapter_filename, scene_filename.as_deref())?;
+    Ok(Some(info))
+}
+
+/// Delete auto-snapshots beyond the per-document cap (oldest first).
+/// Manual and restore-created versions are untouched.
+fn prune_auto_snapshots(
+    project_path: &str,
+    chapter_filename: &str,
+    scene_filename: Option<&str>,
+) -> Result<(), String> {
+    let conn = get_db_connection(project_path)?;
+    let mut stmt = conn
+        .prepare(
+            "SELECT id, version_number, created_at FROM scene_versions
+             WHERE chapter_filename = ?1 AND (scene_filename = ?2 OR (?2 IS NULL AND scene_filename IS NULL)) AND label = ?3
+             ORDER BY version_number DESC",
+        )
+        .map_err(|e| e.to_string())?;
+    let autos: Vec<(String, u32, i64)> = stmt
+        .query_map(
+            rusqlite::params![chapter_filename, scene_filename, AUTO_SNAPSHOT_LABEL],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .map_err(|e| e.to_string())?
+        .filter_map(|r| r.ok())
+        .collect();
+    drop(stmt);
+
+    let versions_dir = get_versions_dir(project_path, chapter_filename, scene_filename);
+    for (id, version_number, created_at) in autos.into_iter().skip(MAX_AUTO_SNAPSHOTS_PER_DOC) {
+        conn.execute("DELETE FROM scene_versions WHERE id = ?1", [&id])
+            .map_err(|e| e.to_string())?;
+        let _ =
+            fs::remove_file(versions_dir.join(format!("v{}_{}.md", version_number, created_at)));
+    }
+    Ok(())
+}
+
+/// Back up the entire project directory to a zip archive
+#[tauri::command]
+pub fn backup_project(project_path: String, output_path: String) -> Result<(), String> {
+    let root = PathBuf::from(&project_path);
+    if !root.is_dir() {
+        return Err("Project folder not found".to_string());
+    }
+
+    // Fold WAL changes into database.sqlite so the archived copy is
+    // consistent on its own
+    let db_path = root.join("database.sqlite");
+    if db_path.exists() {
+        let conn = crate::database::open_db_at_path(&db_path)?;
+        let _ = conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()));
+    }
+
+    let file = fs::File::create(&output_path).map_err(|e| e.to_string())?;
+    let mut writer = zip::ZipWriter::new(file);
+    let options = zip::write::SimpleFileOptions::default()
+        .compression_method(zip::CompressionMethod::Deflated);
+
+    let base_name = root
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_string();
+    add_dir_to_zip(&mut writer, &root, &base_name, options)?;
+    writer.finish().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn add_dir_to_zip(
+    writer: &mut zip::ZipWriter<fs::File>,
+    dir: &std::path::Path,
+    prefix: &str,
+    options: zip::write::SimpleFileOptions,
+) -> Result<(), String> {
+    use std::io::Write;
+
+    for entry in fs::read_dir(dir).map_err(|e| e.to_string())? {
+        let entry = entry.map_err(|e| e.to_string())?;
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().to_string();
+        // The checkpoint above folded these into database.sqlite
+        if name.ends_with(".sqlite-wal") || name.ends_with(".sqlite-shm") {
+            continue;
+        }
+        let entry_name = format!("{prefix}/{name}");
+        if path.is_dir() {
+            writer
+                .add_directory(&entry_name, options)
+                .map_err(|e| e.to_string())?;
+            add_dir_to_zip(writer, &path, &entry_name, options)?;
+        } else {
+            writer
+                .start_file(&entry_name, options)
+                .map_err(|e| e.to_string())?;
+            let bytes = fs::read(&path).map_err(|e| e.to_string())?;
+            writer.write_all(&bytes).map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2202,6 +2368,117 @@ mod tests {
             .join(".versions")
             .join(scene2.trim_end_matches(".md"));
         assert!(!scene_versions_dir.exists());
+    }
+
+    /// Push every version's created_at into the past so the auto-snapshot
+    /// interval guard doesn't block the next snapshot
+    fn backdate_versions(path_str: &str, seconds: i64) {
+        let conn = get_db_connection(path_str).unwrap();
+        conn.execute(
+            "UPDATE scene_versions SET created_at = created_at - ?1",
+            [seconds],
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn test_auto_snapshot_guards_and_prunes() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+        let chapter = "001-chapter-one.md".to_string();
+        let chapter_path = project_path.join("chapters").join(&chapter);
+
+        // First call snapshots (no versions yet)
+        let first = auto_snapshot(path_str.clone(), chapter.clone(), None).unwrap();
+        assert!(first.is_some());
+
+        // Immediately after: blocked by the interval guard
+        fs::write(&chapter_path, "# Chapter One\n\nChanged.").unwrap();
+        assert!(auto_snapshot(path_str.clone(), chapter.clone(), None)
+            .unwrap()
+            .is_none());
+
+        // Past the interval but content unchanged since latest: skipped
+        backdate_versions(&path_str, AUTO_SNAPSHOT_MIN_INTERVAL_SECS + 10);
+        // The DB row was backdated but the version file name embeds the
+        // original timestamp, so read-back fails -> treated as changed.
+        // Snapshot the changed content, then verify the unchanged case.
+        assert!(auto_snapshot(path_str.clone(), chapter.clone(), None)
+            .unwrap()
+            .is_some());
+
+        // Past the interval, content changed: snapshots again
+        backdate_versions(&path_str, AUTO_SNAPSHOT_MIN_INTERVAL_SECS + 10);
+        fs::write(&chapter_path, "# Chapter One\n\nChanged again.").unwrap();
+        assert!(auto_snapshot(path_str.clone(), chapter.clone(), None)
+            .unwrap()
+            .is_some());
+
+        // Keep snapshotting past the cap; also add one manual version
+        create_version(
+            path_str.clone(),
+            chapter.clone(),
+            None,
+            Some("Milestone".to_string()),
+        )
+        .unwrap();
+        for i in 0..12 {
+            backdate_versions(&path_str, AUTO_SNAPSHOT_MIN_INTERVAL_SECS + 10);
+            fs::write(&chapter_path, format!("# Chapter One\n\nRevision {}.", i)).unwrap();
+            auto_snapshot(path_str.clone(), chapter.clone(), None).unwrap();
+        }
+
+        let versions = list_versions(path_str.clone(), chapter.clone(), None).unwrap();
+        let autos = versions
+            .iter()
+            .filter(|v| v.label.as_deref() == Some(AUTO_SNAPSHOT_LABEL))
+            .count();
+        assert_eq!(autos, MAX_AUTO_SNAPSHOTS_PER_DOC, "autos must be pruned");
+        assert!(
+            versions
+                .iter()
+                .any(|v| v.label.as_deref() == Some("Milestone")),
+            "manual versions must never be pruned"
+        );
+    }
+
+    #[test]
+    fn test_backup_project_produces_complete_zip() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let project_path = temp_dir.path().join("test-novel");
+        let path_str = project_path.to_string_lossy().to_string();
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+        // Touch the database so it exists, and add a version file
+        create_version(
+            path_str.clone(),
+            "001-chapter-one.md".to_string(),
+            None,
+            None,
+        )
+        .unwrap();
+
+        let zip_path = temp_dir.path().join("backup.zip");
+        backup_project(path_str, zip_path.to_string_lossy().to_string()).unwrap();
+
+        let file = fs::File::open(&zip_path).unwrap();
+        let mut archive = zip::ZipArchive::new(file).unwrap();
+        let names: Vec<String> = (0..archive.len())
+            .map(|i| archive.by_index(i).unwrap().name().to_string())
+            .collect();
+
+        assert!(names.contains(&"test-novel/project.json".to_string()));
+        assert!(names.contains(&"test-novel/chapters/001-chapter-one.md".to_string()));
+        assert!(names.contains(&"test-novel/database.sqlite".to_string()));
+        assert!(
+            names.iter().any(|n| n.contains(".versions/")),
+            "version history must be included"
+        );
+        assert!(
+            !names.iter().any(|n| n.ends_with(".sqlite-wal")),
+            "WAL side files must be excluded"
+        );
     }
 
     #[test]

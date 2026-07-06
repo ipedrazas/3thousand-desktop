@@ -53,6 +53,25 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   focusMode: false,
 
   loadChapter: async (projectPath, chapterFilename, sceneFilename = null) => {
+    // Offer the document being left as an auto-snapshot; the backend
+    // decides whether one is due (interval + changed-content policy)
+    const prev = get();
+    if (
+      prev.projectPath &&
+      prev.currentChapterFilename &&
+      (prev.projectPath !== projectPath ||
+        prev.currentChapterFilename !== chapterFilename ||
+        prev.currentSceneFilename !== sceneFilename)
+    ) {
+      invoke("auto_snapshot", {
+        projectPath: prev.projectPath,
+        chapterFilename: prev.currentChapterFilename,
+        sceneFilename: prev.currentSceneFilename,
+      }).catch((err: unknown) => {
+        console.error("Auto-snapshot failed:", err);
+      });
+    }
+
     try {
       let rawContent: string;
 
@@ -129,6 +148,16 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       set({ isDirty: false });
       // Refresh chapters to update title/word count
       await useProjectStore.getState().refreshChapters();
+
+      // Opportunistic auto-snapshot; the backend enforces the interval
+      // and changed-content policy, so most calls are no-ops
+      invoke("auto_snapshot", {
+        projectPath,
+        chapterFilename: currentChapterFilename,
+        sceneFilename: currentSceneFilename,
+      }).catch((err: unknown) => {
+        console.error("Auto-snapshot failed:", err);
+      });
     } catch (err) {
       console.error("Failed to save chapter/scene:", err);
       toastError(`Failed to save your work: ${errorMessage(err)}`);
