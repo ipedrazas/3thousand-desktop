@@ -1,9 +1,7 @@
-import { useState, useEffect, useCallback } from "react";
-import { useCharacterStore } from "../../stores/characterStore";
+import { useState, useEffect, useRef } from "react";
 import { useProjectStore } from "../../stores/projectStore";
 import { useWikilinksStore, Backlink } from "../../stores/wikilinksStore";
 import { useViewStore } from "../../stores/viewStore";
-import { AccordionField } from "./AccordionField";
 
 interface OverviewTabProps {
   name: string;
@@ -15,52 +13,9 @@ interface OverviewTabProps {
   colors: { value: string; name: string }[];
   characterId: string | null;
   isNew: boolean;
+  /** Persist the character; overrides let click handlers pass fresh values */
+  onAutoSave: (overrides?: { color?: string }) => void;
 }
-
-const PROFILE_FIELDS = [
-  {
-    id: "externalGoal",
-    label: "What do they want most?",
-    subtitle: "The conscious desire driving their actions (external goal)",
-    placeholder:
-      "Describe their primary motivation, what they actively pursue, what success looks like to them...",
-  },
-  {
-    id: "internalNeed",
-    label: "What do they truly need?",
-    subtitle: "The deeper need they may not recognize (internal, often hidden)",
-    placeholder:
-      "What would actually make them whole or fulfilled, even if they don't realize it? This often conflicts with what they want...",
-  },
-  {
-    id: "fear",
-    label: "What are they most afraid of?",
-    subtitle: "Their deepest fear or vulnerability",
-    placeholder:
-      "What keeps them up at night? What do they avoid at all costs? This fear often drives their flaws and mistakes...",
-  },
-  {
-    id: "limitingBelief",
-    label: "What belief holds them back?",
-    subtitle: "A limiting belief about themselves or the world",
-    placeholder:
-      "A false belief or assumption that shapes their worldview and prevents growth. Often formed in childhood or from past trauma...",
-  },
-  {
-    id: "challengeResponse",
-    label: "How do they react when challenged?",
-    subtitle: "Their typical response to confrontation or criticism",
-    placeholder:
-      "Do they get defensive, withdraw, attack, deflect with humor? What's their go-to defense mechanism?",
-  },
-  {
-    id: "underPressure",
-    label: "How do their actions change under pressure?",
-    subtitle: "Behavior shifts when stressed or stakes are high",
-    placeholder:
-      "Do they become more focused or scatter? More aggressive or paralyzed? Does their true self emerge or a mask?",
-  },
-];
 
 export function OverviewTab({
   name,
@@ -72,53 +27,24 @@ export function OverviewTab({
   colors,
   characterId,
   isNew,
+  onAutoSave,
 }: OverviewTabProps) {
   const { project } = useProjectStore();
-  const { profiles, updateProfile } = useCharacterStore();
   const { getCharacterBacklinks } = useWikilinksStore();
   const { showNote } = useViewStore();
-
-  // Local state for profile fields
-  const [profileData, setProfileData] = useState<Record<string, string>>({
-    externalGoal: "",
-    internalNeed: "",
-    fear: "",
-    limitingBelief: "",
-    challengeResponse: "",
-    underPressure: "",
-  });
-
-  // Track which accordion is open
-  const [openAccordion, setOpenAccordion] = useState<string | null>(null);
 
   // Backlinks state
   const [backlinks, setBacklinks] = useState<Backlink[]>([]);
 
-  // Load profile data when characterId changes
+  // Auto-grow the description textarea with its content
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
-    if (characterId) {
-      const profile = profiles.get(characterId);
-      if (profile) {
-        setProfileData({
-          externalGoal: profile.externalGoal,
-          internalNeed: profile.internalNeed,
-          fear: profile.fear,
-          limitingBelief: profile.limitingBelief,
-          challengeResponse: profile.challengeResponse,
-          underPressure: profile.underPressure,
-        });
-      }
-    } else {
-      setProfileData({
-        externalGoal: "",
-        internalNeed: "",
-        fear: "",
-        limitingBelief: "",
-        challengeResponse: "",
-        underPressure: "",
-      });
+    const el = descriptionRef.current;
+    if (el) {
+      el.style.height = "auto";
+      el.style.height = `${String(el.scrollHeight)}px`;
     }
-  }, [characterId, profiles]);
+  }, [description]);
 
   // Load backlinks when characterId changes
   useEffect(() => {
@@ -130,25 +56,6 @@ export function OverviewTab({
       setBacklinks([]);
     }
   }, [project, characterId, isNew, getCharacterBacklinks]);
-
-  // Save profile on blur
-  const handleProfileSave = useCallback(async () => {
-    if (!project || !characterId) return;
-
-    try {
-      await updateProfile(project.path, characterId, profileData);
-    } catch (err) {
-      console.error("Failed to save profile:", err);
-    }
-  }, [project, characterId, profileData, updateProfile]);
-
-  const handleFieldChange = (fieldId: string, value: string) => {
-    setProfileData((prev) => ({ ...prev, [fieldId]: value }));
-  };
-
-  const handleToggle = (id: string) => {
-    setOpenAccordion((prev) => (prev === id ? null : id));
-  };
 
   return (
     <div className="py-4 px-6">
@@ -165,6 +72,7 @@ export function OverviewTab({
               key={c.value}
               onClick={() => {
                 setColor(c.value);
+                onAutoSave({ color: c.value });
               }}
               className={`w-6 h-6 rounded-full transition-all ${
                 color === c.value
@@ -186,6 +94,9 @@ export function OverviewTab({
             onChange={(e) => {
               setName(e.target.value);
             }}
+            onBlur={() => {
+              onAutoSave();
+            }}
             placeholder="Character name"
             className="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500"
             autoFocus
@@ -198,49 +109,24 @@ export function OverviewTab({
             Physical Description & Background
           </label>
           <textarea
+            ref={descriptionRef}
             value={description}
             onChange={(e) => {
               setDescription(e.target.value);
             }}
+            onBlur={() => {
+              onAutoSave();
+            }}
             placeholder="Physical appearance, age, background details..."
-            className="w-full min-h-[100px] px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500 resize-none leading-relaxed"
+            className="w-full min-h-[200px] px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500 resize-none leading-relaxed overflow-hidden"
           />
+          {!isNew && (
+            <p className="text-xs text-neutral-600 mt-1">
+              Saves when you click away
+            </p>
+          )}
         </div>
       </div>
-
-      {/* Psychology & Behavior Section - only show for existing characters */}
-      {!isNew && characterId && (
-        <div className="mb-6">
-          <h3 className="text-xs font-medium text-neutral-500 uppercase tracking-wide mb-3">
-            Psychology & Behavior
-          </h3>
-          <p className="text-xs text-neutral-500 mb-4">
-            Define who this character truly is. The more detail you provide, the
-            better you can check for consistency later.
-          </p>
-
-          <div className="border border-neutral-800 rounded-lg overflow-hidden">
-            {PROFILE_FIELDS.map((field) => (
-              <AccordionField
-                key={field.id}
-                id={field.id}
-                label={field.label}
-                subtitle={field.subtitle}
-                placeholder={field.placeholder}
-                value={profileData[field.id] || ""}
-                onChange={(value) => {
-                  handleFieldChange(field.id, value);
-                }}
-                onBlur={() => {
-                  void handleProfileSave();
-                }}
-                isOpen={openAccordion === field.id}
-                onToggle={handleToggle}
-              />
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Mentioned In Notes - only show for existing characters with backlinks */}
       {!isNew && characterId && backlinks.length > 0 && (
