@@ -279,3 +279,5 @@ Each row is intended to become one detailed implementation plan. Severity/impact
 3. What syncs beyond manuscript text — characters, notes, plot grid? (Proposal: v1 syncs manuscript only; metadata stays local until the server has a home for it.)
 4. Is multi-device editing by the same user in scope for v1, or is the remote strictly checkpoint/backup/publish? (Checkpoint-only keeps C3/C4 dramatically simpler.)
 5. Word-count semantics: switch to prose-only counting (strip Markdown) globally, and does that need to match the server's `word_count`?
+
+Remaining from the roadmap: A5 (security pass — CSP, capabilities, keychain), B5 (review mode — the big differentiator, worth a planning session first), B6 (onboarding/example project), and D-track test backfill. No urgency on my recommendation — A5 is the responsible next one, B5 the exciting one.
