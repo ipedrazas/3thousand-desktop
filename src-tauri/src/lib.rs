@@ -142,6 +142,12 @@ pub fn run() {
             notes::delete_note,
             notes::list_notes_by_category,
             notes::list_note_categories,
+            // Note folder commands
+            notes::create_note_folder,
+            notes::list_note_folders,
+            notes::rename_note_folder,
+            notes::delete_note_folder,
+            notes::move_note_to_folder,
             // Image commands
             images::save_image,
             images::delete_image,

@@ -3,15 +3,7 @@ import { useNotesStore } from "../stores/notesStore";
 import { useProjectStore } from "../stores/projectStore";
 import { useViewStore } from "../stores/viewStore";
 import { NoteEditor } from "./NoteEditor";
-
-const DEFAULT_CATEGORIES = [
-  "General",
-  "Locations",
-  "World Building",
-  "Research",
-  "Timeline",
-  "Ideas",
-];
+import { printHtml } from "../lib/print";
 
 interface NoteFormProps {
   noteId?: string | null;
@@ -20,20 +12,28 @@ interface NoteFormProps {
 
 export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
   const { project } = useProjectStore();
-  const { notes, categories, createNote, updateNote, deleteNote } =
-    useNotesStore();
+  const {
+    notes,
+    folders,
+    createNote,
+    updateNote,
+    deleteNote,
+    loadFolders,
+    moveNoteToFolder,
+  } = useNotesStore();
   const { showEditor, showNote } = useViewStore();
 
   const [content, setContent] = useState("");
-  const [category, setCategory] = useState(DEFAULT_CATEGORIES[0]);
-  const [customCategory, setCustomCategory] = useState("");
-  const [isCustomCategory, setIsCustomCategory] = useState(false);
+  const [folderId, setFolderId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const initialContentRef = useRef<string>("");
 
-  // Combine default and user-created categories
-  const allCategories = [...new Set([...DEFAULT_CATEGORIES, ...categories])];
+  useEffect(() => {
+    if (project) {
+      void loadFolders(project.path);
+    }
+  }, [project]);
 
   // Extract title from content (handles both plain text and HTML)
   const getTitleFromContent = (text: string) => {
@@ -83,22 +83,14 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
         setContent(noteContent);
         initialContentRef.current = noteContent;
         setIsDirty(false);
-        if (allCategories.includes(note.category)) {
-          setCategory(note.category);
-          setIsCustomCategory(false);
-        } else {
-          setCustomCategory(note.category);
-          setIsCustomCategory(true);
-        }
+        setFolderId(note.folder_id);
       }
     } else {
       // Reset form for new note
       setContent("");
       initialContentRef.current = "";
       setIsDirty(false);
-      setCategory(DEFAULT_CATEGORIES[0]);
-      setCustomCategory("");
-      setIsCustomCategory(false);
+      setFolderId(null);
     }
   }, [noteId, isNew, notes]);
 
@@ -117,17 +109,13 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
 
     setIsSaving(true);
     try {
-      const finalCategory = isCustomCategory
-        ? customCategory.trim() || "General"
-        : category;
-
       // For rich text, store the full HTML as content
       // Title is extracted from content for display purposes
       if (isNew) {
         const newNote = await createNote(project.path, {
           title: title,
           content: content, // Store full HTML
-          category: finalCategory,
+          folder_id: folderId,
         });
         // Navigate to the newly created note
         showNote(newNote.id);
@@ -135,7 +123,6 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
         await updateNote(project.path, noteId, {
           title: title,
           content: content, // Store full HTML
-          category: finalCategory,
         });
         // Update the initial content ref and clear dirty state
         initialContentRef.current = content;
@@ -149,9 +136,7 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
   }, [
     content,
     project,
-    isCustomCategory,
-    customCategory,
-    category,
+    folderId,
     isNew,
     noteId,
     createNote,
@@ -195,6 +180,24 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
       clearTimeout(timer);
     };
   }, [content, isDirty, isNew, noteId, handleSave]);
+
+  const handleFolderChange = async (value: string) => {
+    const newFolderId = value || null;
+    setFolderId(newFolderId);
+    // Existing notes move immediately; new notes pick it up on first save
+    if (!isNew && noteId && project) {
+      try {
+        await moveNoteToFolder(project.path, noteId, newFolderId);
+      } catch (err) {
+        console.error("Failed to move note:", err);
+      }
+    }
+  };
+
+  // Opens the OS print dialog, where the note can be saved as a PDF
+  const handleExportPdf = async () => {
+    await printHtml(content);
+  };
 
   const handleDelete = async () => {
     if (!project || !noteId) return;
@@ -240,6 +243,43 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <select
+              value={folderId ?? ""}
+              onChange={(e) => {
+                void handleFolderChange(e.target.value);
+              }}
+              className="px-2 py-1 text-xs bg-neutral-800 border border-neutral-600 rounded text-neutral-300 focus:outline-none focus:border-blue-500 max-w-40"
+              title="Folder"
+            >
+              <option value="">No folder</option>
+              {folders.map((folder) => (
+                <option key={folder.id} value={folder.id}>
+                  {folder.name}
+                </option>
+              ))}
+            </select>
+            <button
+              onClick={() => {
+                void handleExportPdf();
+              }}
+              disabled={!content.trim()}
+              className="p-1.5 text-neutral-500 hover:text-neutral-200 disabled:text-neutral-700 transition-colors"
+              title="Export to PDF (via the print dialog)"
+            >
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
+                />
+              </svg>
+            </button>
             {!isNew && (
               <button
                 onClick={() => {
@@ -275,52 +315,8 @@ export function NoteForm({ noteId, isNew = false }: NoteFormProps) {
           </div>
         </div>
 
-        {/* Category pills */}
-        <div className="flex flex-wrap gap-1.5 mb-4">
-          {allCategories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => {
-                setCategory(cat);
-                setIsCustomCategory(false);
-              }}
-              className={`px-2 py-0.5 rounded text-xs transition-all ${
-                !isCustomCategory && category === cat
-                  ? "bg-blue-600 text-white"
-                  : "bg-neutral-800 text-neutral-400 hover:bg-neutral-700"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-          <button
-            onClick={() => {
-              setIsCustomCategory(true);
-            }}
-            className={`px-2 py-0.5 rounded text-xs transition-all ${
-              isCustomCategory
-                ? "bg-blue-600 text-white"
-                : "bg-neutral-800 text-neutral-400 hover:bg-neutral-700"
-            }`}
-          >
-            +
-          </button>
-          {isCustomCategory && (
-            <input
-              type="text"
-              value={customCategory}
-              onChange={(e) => {
-                setCustomCategory(e.target.value);
-              }}
-              placeholder="Category name"
-              className="px-2 py-0.5 bg-neutral-800 border border-neutral-600 rounded text-xs text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500 w-24"
-              autoFocus
-            />
-          )}
-        </div>
-
         {/* Rich text editor with image support */}
-        <div className="h-[calc(100vh-180px)]">
+        <div className="h-[calc(100vh-140px)]">
           <NoteEditor
             content={content}
             onChange={handleContentChange}

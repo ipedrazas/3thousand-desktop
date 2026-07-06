@@ -1,5 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { useNotesStore, Note, NoteSyncMetadata } from "../notesStore";
+import {
+  useNotesStore,
+  Note,
+  NoteFolder,
+  NoteSyncMetadata,
+} from "../notesStore";
 import {
   setMockHandler,
   setMockHandlers,
@@ -23,6 +28,7 @@ describe("notesStore", () => {
     title: "Test Note",
     content: "Note content",
     category: "General",
+    folder_id: null,
     created_at: 1700000000,
     updated_at: 1700000000,
   };
@@ -32,13 +38,21 @@ describe("notesStore", () => {
     title: "Another Note",
     content: "More content",
     category: "Research",
+    folder_id: "folder-1",
     created_at: 1700001000,
     updated_at: 1700001000,
   };
 
+  const mockFolder: NoteFolder = {
+    id: "folder-1",
+    name: "Research",
+    created_at: 1700000000,
+    updated_at: 1700000000,
+  };
+
   const initialState = {
     notes: [],
-    categories: [],
+    folders: [],
     isLoading: false,
     notesSyncStatus: new Map(),
     isSyncing: false,
@@ -53,7 +67,7 @@ describe("notesStore", () => {
     it("has correct default values", () => {
       const state = useNotesStore.getState();
       expect(state.notes).toEqual([]);
-      expect(state.categories).toEqual([]);
+      expect(state.folders).toEqual([]);
       expect(state.isLoading).toBe(false);
       expect(state.notesSyncStatus.size).toBe(0);
       expect(state.isSyncing).toBe(false);
@@ -104,49 +118,15 @@ describe("notesStore", () => {
     });
   });
 
-  describe("loadCategories", () => {
-    it("loads categories from backend", async () => {
-      setMockHandler("list_note_categories", () => [
-        "General",
-        "Research",
-        "Characters",
-      ]);
-
-      await useNotesStore.getState().loadCategories("/project/path");
-
-      const state = useNotesStore.getState();
-      expect(state.categories).toEqual(["General", "Research", "Characters"]);
-    });
-
-    it("handles load error gracefully", async () => {
-      setMockHandler("list_note_categories", () => {
-        throw new Error("Error");
-      });
-
-      const consoleSpy = vi
-        .spyOn(console, "error")
-        .mockImplementation(() => undefined);
-
-      await useNotesStore.getState().loadCategories("/project/path");
-
-      expect(consoleSpy).toHaveBeenCalled();
-      consoleSpy.mockRestore();
-    });
-  });
-
   describe("createNote", () => {
     it("creates note and adds to state", async () => {
-      setMockHandlers({
-        create_note: () => mockNote,
-        list_note_categories: () => ["General"],
-      });
+      setMockHandler("create_note", () => mockNote);
 
       const result = await useNotesStore
         .getState()
         .createNote("/project/path", {
           title: "Test Note",
           content: "Note content",
-          category: "General",
         });
 
       expect(result.id).toBe("note-1");
@@ -156,10 +136,7 @@ describe("notesStore", () => {
 
     it("prepends new note to notes array", async () => {
       useNotesStore.setState({ notes: [mockNote2] });
-      setMockHandlers({
-        create_note: () => mockNote,
-        list_note_categories: () => ["General"],
-      });
+      setMockHandler("create_note", () => mockNote);
 
       await useNotesStore.getState().createNote("/project/path", {
         title: "Test Note",
@@ -170,18 +147,18 @@ describe("notesStore", () => {
       expect(notes[1].id).toBe("note-2");
     });
 
-    it("reloads categories after creation", async () => {
-      setMockHandlers({
-        create_note: () => mockNote,
-        list_note_categories: () => ["General", "NewCategory"],
-      });
+    it("passes folder_id to the backend", async () => {
+      setMockHandler("create_note", () => mockNote2);
 
       await useNotesStore.getState().createNote("/project/path", {
         title: "Test",
-        category: "NewCategory",
+        folder_id: "folder-1",
       });
 
-      expectInvoked("list_note_categories");
+      expectInvokedWith("create_note", {
+        projectPath: "/project/path",
+        input: { title: "Test", folder_id: "folder-1" },
+      });
     });
   });
 
@@ -190,7 +167,6 @@ describe("notesStore", () => {
       setMockHandlers({
         update_note: () => undefined,
         list_notes: () => [{ ...mockNote, title: "Updated Title" }],
-        list_note_categories: () => ["General"],
       });
 
       await useNotesStore.getState().updateNote("/project/path", "note-1", {
@@ -206,11 +182,10 @@ describe("notesStore", () => {
       });
     });
 
-    it("reloads notes and categories after update", async () => {
+    it("reloads notes after update", async () => {
       setMockHandlers({
         update_note: () => undefined,
         list_notes: () => [mockNote],
-        list_note_categories: () => ["General"],
       });
 
       await useNotesStore.getState().updateNote("/project/path", "note-1", {
@@ -218,17 +193,13 @@ describe("notesStore", () => {
       });
 
       expectInvoked("list_notes");
-      expectInvoked("list_note_categories");
     });
   });
 
   describe("deleteNote", () => {
     it("deletes note and removes from state", async () => {
       useNotesStore.setState({ notes: [mockNote, mockNote2] });
-      setMockHandlers({
-        delete_note: () => undefined,
-        list_note_categories: () => ["Research"],
-      });
+      setMockHandler("delete_note", () => undefined);
 
       await useNotesStore.getState().deleteNote("/project/path", "note-1");
 
@@ -240,17 +211,111 @@ describe("notesStore", () => {
         id: "note-1",
       });
     });
+  });
 
-    it("reloads categories after deletion", async () => {
-      useNotesStore.setState({ notes: [mockNote] });
-      setMockHandlers({
-        delete_note: () => undefined,
-        list_note_categories: () => [],
+  describe("folders", () => {
+    it("loads folders from backend", async () => {
+      setMockHandler("list_note_folders", () => [mockFolder]);
+
+      await useNotesStore.getState().loadFolders("/project/path");
+
+      expect(useNotesStore.getState().folders).toEqual([mockFolder]);
+      expectInvokedWith("list_note_folders", { projectPath: "/project/path" });
+    });
+
+    it("handles folder load error gracefully", async () => {
+      setMockHandler("list_note_folders", () => {
+        throw new Error("Error");
       });
 
-      await useNotesStore.getState().deleteNote("/project/path", "note-1");
+      const consoleSpy = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => undefined);
 
-      expectInvoked("list_note_categories");
+      await useNotesStore.getState().loadFolders("/project/path");
+
+      expect(consoleSpy).toHaveBeenCalled();
+      consoleSpy.mockRestore();
+    });
+
+    it("creates a folder and reloads the list", async () => {
+      setMockHandlers({
+        create_note_folder: () => mockFolder,
+        list_note_folders: () => [mockFolder],
+      });
+
+      const folder = await useNotesStore
+        .getState()
+        .createFolder("/project/path", "Research");
+
+      expect(folder.id).toBe("folder-1");
+      expect(useNotesStore.getState().folders).toEqual([mockFolder]);
+      expectInvokedWith("create_note_folder", {
+        projectPath: "/project/path",
+        name: "Research",
+      });
+    });
+
+    it("renames a folder and reloads the list", async () => {
+      useNotesStore.setState({ folders: [mockFolder] });
+      const renamed = { ...mockFolder, name: "Archive" };
+      setMockHandlers({
+        rename_note_folder: () => undefined,
+        list_note_folders: () => [renamed],
+      });
+
+      await useNotesStore
+        .getState()
+        .renameFolder("/project/path", "folder-1", "Archive");
+
+      expect(useNotesStore.getState().folders).toEqual([renamed]);
+      expectInvokedWith("rename_note_folder", {
+        projectPath: "/project/path",
+        id: "folder-1",
+        name: "Archive",
+      });
+    });
+
+    it("deletes a folder and unfiles its notes in state", async () => {
+      useNotesStore.setState({
+        folders: [mockFolder],
+        notes: [mockNote, mockNote2],
+      });
+      setMockHandler("delete_note_folder", () => undefined);
+
+      await useNotesStore.getState().deleteFolder("/project/path", "folder-1");
+
+      const state = useNotesStore.getState();
+      expect(state.folders).toEqual([]);
+      expect(state.notes.find((n) => n.id === "note-2")?.folder_id).toBeNull();
+      expect(state.notes).toHaveLength(2);
+    });
+
+    it("moves a note into a folder", async () => {
+      useNotesStore.setState({ notes: [mockNote] });
+      setMockHandler("move_note_to_folder", () => undefined);
+
+      await useNotesStore
+        .getState()
+        .moveNoteToFolder("/project/path", "note-1", "folder-1");
+
+      expect(useNotesStore.getState().notes[0].folder_id).toBe("folder-1");
+      expectInvokedWith("move_note_to_folder", {
+        projectPath: "/project/path",
+        id: "note-1",
+        folderId: "folder-1",
+      });
+    });
+
+    it("moves a note back to the root", async () => {
+      useNotesStore.setState({ notes: [mockNote2] });
+      setMockHandler("move_note_to_folder", () => undefined);
+
+      await useNotesStore
+        .getState()
+        .moveNoteToFolder("/project/path", "note-2", null);
+
+      expect(useNotesStore.getState().notes[0].folder_id).toBeNull();
     });
   });
 

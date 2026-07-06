@@ -9,6 +9,14 @@ export interface Note {
   title: string;
   content: string;
   category: string;
+  folder_id: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface NoteFolder {
+  id: string;
+  name: string;
   created_at: number;
   updated_at: number;
 }
@@ -30,18 +38,18 @@ interface CreateNoteInput {
   title: string;
   content?: string;
   category?: string;
+  folder_id?: string | null;
 }
 
 interface NotesState {
   notes: Note[];
-  categories: string[];
+  folders: NoteFolder[];
   isLoading: boolean;
   notesSyncStatus: Map<string, NoteSyncMetadata>;
   isSyncing: boolean;
 
   // Actions
   loadNotes: (projectPath: string) => Promise<void>;
-  loadCategories: (projectPath: string) => Promise<void>;
   createNote: (projectPath: string, input: CreateNoteInput) => Promise<Note>;
   updateNote: (
     projectPath: string,
@@ -50,6 +58,20 @@ interface NotesState {
   ) => Promise<void>;
   deleteNote: (projectPath: string, id: string) => Promise<void>;
   getNote: (projectPath: string, id: string) => Promise<Note>;
+  // Folder actions
+  loadFolders: (projectPath: string) => Promise<void>;
+  createFolder: (projectPath: string, name: string) => Promise<NoteFolder>;
+  renameFolder: (
+    projectPath: string,
+    id: string,
+    name: string,
+  ) => Promise<void>;
+  deleteFolder: (projectPath: string, id: string) => Promise<void>;
+  moveNoteToFolder: (
+    projectPath: string,
+    noteId: string,
+    folderId: string | null,
+  ) => Promise<void>;
   // Sync actions
   loadNotesSyncStatus: (projectPath: string) => Promise<void>;
   pullRemoteNotes: (projectPath: string) => Promise<NoteSyncResult[]>;
@@ -59,7 +81,7 @@ interface NotesState {
 
 export const useNotesStore = create<NotesState>((set, get) => ({
   notes: [],
-  categories: [],
+  folders: [],
   isLoading: false,
   notesSyncStatus: new Map(),
   isSyncing: false,
@@ -76,23 +98,9 @@ export const useNotesStore = create<NotesState>((set, get) => ({
     }
   },
 
-  loadCategories: async (projectPath) => {
-    try {
-      const categories = await invoke<string[]>("list_note_categories", {
-        projectPath,
-      });
-      set({ categories });
-    } catch (err) {
-      console.error("Failed to load categories:", err);
-      toastError(`Failed to load note categories: ${errorMessage(err)}`);
-    }
-  },
-
   createNote: async (projectPath, input) => {
     const note = await invoke<Note>("create_note", { projectPath, input });
     set((state) => ({ notes: [note, ...state.notes] }));
-    // Reload categories in case a new one was added
-    await get().loadCategories(projectPath);
     return note;
   },
 
@@ -114,7 +122,6 @@ export const useNotesStore = create<NotesState>((set, get) => ({
 
     // Reload to get fresh data
     await get().loadNotes(projectPath);
-    await get().loadCategories(projectPath);
   },
 
   deleteNote: async (projectPath, id) => {
@@ -122,12 +129,60 @@ export const useNotesStore = create<NotesState>((set, get) => ({
     set((state) => ({
       notes: state.notes.filter((n) => n.id !== id),
     }));
-    // Reload categories in case one became empty
-    await get().loadCategories(projectPath);
   },
 
   getNote: async (projectPath, id) => {
     return invoke<Note>("get_note", { projectPath, id });
+  },
+
+  loadFolders: async (projectPath) => {
+    try {
+      const folders = await invoke<NoteFolder[]>("list_note_folders", {
+        projectPath,
+      });
+      set({ folders });
+    } catch (err) {
+      console.error("Failed to load note folders:", err);
+      toastError(`Failed to load note folders: ${errorMessage(err)}`);
+    }
+  },
+
+  createFolder: async (projectPath, name) => {
+    const folder = await invoke<NoteFolder>("create_note_folder", {
+      projectPath,
+      name,
+    });
+    await get().loadFolders(projectPath);
+    return folder;
+  },
+
+  renameFolder: async (projectPath, id, name) => {
+    await invoke("rename_note_folder", { projectPath, id, name });
+    await get().loadFolders(projectPath);
+  },
+
+  deleteFolder: async (projectPath, id) => {
+    await invoke("delete_note_folder", { projectPath, id });
+    set((state) => ({
+      folders: state.folders.filter((f) => f.id !== id),
+      // The backend unfiles the folder's notes via ON DELETE SET NULL
+      notes: state.notes.map((n) =>
+        n.folder_id === id ? { ...n, folder_id: null } : n,
+      ),
+    }));
+  },
+
+  moveNoteToFolder: async (projectPath, noteId, folderId) => {
+    await invoke("move_note_to_folder", {
+      projectPath,
+      id: noteId,
+      folderId,
+    });
+    set((state) => ({
+      notes: state.notes.map((n) =>
+        n.id === noteId ? { ...n, folder_id: folderId } : n,
+      ),
+    }));
   },
 
   loadNotesSyncStatus: async (projectPath) => {
