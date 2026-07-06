@@ -53,6 +53,7 @@ pub fn run() {
             project::delete_chapter,
             project::rename_chapter,
             project::list_chapters,
+            project::compile_manuscript,
             // Scene commands
             project::create_scene,
             project::load_scene,
