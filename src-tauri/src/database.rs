@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 /// Current schema version: must equal the last MIGRATIONS entry's version
 /// (asserted in tests). Bump when appending a migration.
-const SCHEMA_VERSION: i64 = 3;
+const SCHEMA_VERSION: i64 = 4;
 
 /// Open a project's database with integrity pragmas applied (foreign keys,
 /// WAL, busy timeout) and schema/migrations up to date. This is the only
@@ -21,13 +21,32 @@ pub fn open_db_at_path(db_path: &Path) -> Result<Connection, String> {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
 
-    let conn = Connection::open(db_path).map_err(|e| e.to_string())?;
+    let conn = Connection::open(db_path).map_err(|e| format!("open: {e}"))?;
     conn.busy_timeout(std::time::Duration::from_millis(5000))
-        .map_err(|e| e.to_string())?;
-    // journal_mode returns a result row, so it must be queried, not executed
-    let _mode: String = conn
-        .query_row("PRAGMA journal_mode = WAL", [], |row| row.get(0))
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| format!("busy_timeout: {e}"))?;
+    // journal_mode returns a result row, so it must be queried, not
+    // executed. Switching into WAL needs an exclusive lock and reports
+    // busy WITHOUT consulting the busy handler when connections race the
+    // switch on a fresh database, so retry briefly instead.
+    let mut attempts = 0;
+    loop {
+        match conn.query_row("PRAGMA journal_mode = WAL", [], |row| {
+            row.get::<_, String>(0)
+        }) {
+            Ok(_) => break,
+            Err(rusqlite::Error::SqliteFailure(err, _))
+                if attempts < 100
+                    && matches!(
+                        err.code,
+                        rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked
+                    ) =>
+            {
+                attempts += 1;
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Err(e) => return Err(format!("journal_mode: {e}")),
+        }
+    }
 
     // Schema creation and migrations run with foreign keys explicitly OFF
     // (the bundled SQLite defaults them ON): the legacy plot_grid_rows
@@ -103,6 +122,14 @@ fn create_schema(conn: &Connection) -> Result<(), String> {
             goal INTEGER DEFAULT 500
         );
 
+        -- Folders for organizing notes
+        CREATE TABLE IF NOT EXISTS note_folders (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+        );
+
         -- Story notes (world-building, research, etc.)
         CREATE TABLE IF NOT EXISTS notes (
             id TEXT PRIMARY KEY,
@@ -110,7 +137,8 @@ fn create_schema(conn: &Connection) -> Result<(), String> {
             content TEXT DEFAULT '',
             category TEXT DEFAULT 'General',
             created_at INTEGER NOT NULL,
-            updated_at INTEGER NOT NULL
+            updated_at INTEGER NOT NULL,
+            folder_id TEXT REFERENCES note_folders(id) ON DELETE SET NULL
         );
 
         -- Scene/Chapter versions
@@ -265,6 +293,7 @@ const MIGRATIONS: &[(i64, &str, MigrationFn)] = &[
         migrate_v2_plot_grid_rows,
     ),
     (3, "remove orphaned child rows", migrate_v3_cleanup_orphans),
+    (4, "note folders", migrate_v4_note_folders),
 ];
 
 /// Run all pending database migrations
@@ -273,20 +302,28 @@ fn run_migrations(conn: &rusqlite::Connection) -> Result<(), String> {
 }
 
 /// Apply every migration whose version is above the database's
-/// user_version, each in its own transaction
+/// user_version, each in its own transaction.
+///
+/// Each step takes an IMMEDIATE transaction and re-checks user_version
+/// inside it: concurrent first opens of the same database queue on the
+/// write lock (honoring the busy timeout) instead of racing on stale read
+/// snapshots, which would fail instantly with SQLITE_BUSY_SNAPSHOT.
 fn apply_migrations(
     conn: &rusqlite::Connection,
     migrations: &[(i64, &str, MigrationFn)],
 ) -> Result<(), String> {
     for (version, name, migrate) in migrations {
-        let current: i64 = conn
+        let tx =
+            rusqlite::Transaction::new_unchecked(conn, rusqlite::TransactionBehavior::Immediate)
+                .map_err(|e| e.to_string())?;
+
+        let current: i64 = tx
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .map_err(|e| e.to_string())?;
         if current >= *version {
-            continue;
+            continue; // tx drops and rolls back; nothing was written
         }
 
-        let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
         migrate(&tx).map_err(|e| format!("migration v{version} ({name}) failed: {e}"))?;
         tx.execute_batch(&format!("PRAGMA user_version = {version}"))
             .map_err(|e| e.to_string())?;
@@ -396,6 +433,70 @@ fn migrate_v3_cleanup_orphans(conn: &rusqlite::Connection) -> Result<(), String>
         "#,
     )
     .map_err(|e| e.to_string())
+}
+
+/// v4: introduce note folders. Adds the note_folders table and a
+/// notes.folder_id column, then converts each pre-existing category (other
+/// than the 'General' default) into a folder holding its notes, so nothing
+/// visibly moves for users who organized notes with categories.
+fn migrate_v4_note_folders(conn: &rusqlite::Connection) -> Result<(), String> {
+    conn.execute_batch(
+        r#"
+        CREATE TABLE IF NOT EXISTS note_folders (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+        );
+        "#,
+    )
+    .map_err(|e| e.to_string())?;
+
+    let has_folder_id = conn
+        .prepare("PRAGMA table_info(notes)")
+        .map_err(|e| e.to_string())?
+        .query_map([], |row| row.get::<_, String>(1))
+        .map_err(|e| e.to_string())?
+        .filter_map(|r| r.ok())
+        .any(|name| name == "folder_id");
+    if !has_folder_id {
+        conn.execute(
+            "ALTER TABLE notes ADD COLUMN folder_id TEXT REFERENCES note_folders(id) ON DELETE SET NULL",
+            [],
+        )
+        .map_err(|e| e.to_string())?;
+    }
+
+    let categories: Vec<String> = conn
+        .prepare(
+            "SELECT DISTINCT category FROM notes
+             WHERE category IS NOT NULL AND category != '' AND category != 'General'
+               AND folder_id IS NULL
+               AND category NOT IN (SELECT name FROM note_folders)
+             ORDER BY category",
+        )
+        .map_err(|e| e.to_string())?
+        .query_map([], |row| row.get(0))
+        .map_err(|e| e.to_string())?
+        .filter_map(|r| r.ok())
+        .collect();
+
+    let now = now_timestamp();
+    for category in &categories {
+        let folder_id = generate_id();
+        conn.execute(
+            "INSERT INTO note_folders (id, name, created_at, updated_at) VALUES (?1, ?2, ?3, ?3)",
+            (&folder_id, category, now),
+        )
+        .map_err(|e| e.to_string())?;
+        conn.execute(
+            "UPDATE notes SET folder_id = ?1 WHERE category = ?2 AND folder_id IS NULL",
+            (&folder_id, category),
+        )
+        .map_err(|e| e.to_string())?;
+    }
+
+    Ok(())
 }
 
 /// Month lengths used by the pre-fix date algorithm (never leap-aware).
@@ -929,6 +1030,89 @@ mod tests {
             [],
         )
         .unwrap();
+    }
+
+    #[test]
+    fn test_v4_migration_converts_categories_to_folders() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let db_path = temp_dir.path().join("database.sqlite");
+
+        // Simulate a v3 database: notes with categories, no folder support
+        {
+            let raw = rusqlite::Connection::open(&db_path).unwrap();
+            raw.execute_batch(
+                r#"
+                CREATE TABLE notes (
+                    id TEXT PRIMARY KEY,
+                    title TEXT NOT NULL,
+                    content TEXT DEFAULT '',
+                    category TEXT DEFAULT 'General',
+                    created_at INTEGER NOT NULL,
+                    updated_at INTEGER NOT NULL
+                );
+                INSERT INTO notes VALUES ('n1', 'A', '', 'Research', 0, 0);
+                INSERT INTO notes VALUES ('n2', 'B', '', 'Research', 0, 0);
+                INSERT INTO notes VALUES ('n3', 'C', '', 'General', 0, 0);
+                INSERT INTO notes VALUES ('n4', 'D', '', 'Ideas', 0, 0);
+                PRAGMA user_version = 3;
+                "#,
+            )
+            .unwrap();
+        }
+
+        let conn = open_db_at_path(&db_path).unwrap();
+
+        // One folder per non-General category
+        let folders: Vec<(String, String)> = conn
+            .prepare("SELECT id, name FROM note_folders ORDER BY name")
+            .unwrap()
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+            .unwrap()
+            .filter_map(|r| r.ok())
+            .collect();
+        assert_eq!(folders.len(), 2);
+        assert_eq!(folders[0].1, "Ideas");
+        assert_eq!(folders[1].1, "Research");
+
+        // Notes assigned to their category's folder; General stays at root
+        let folder_of = |id: &str| -> Option<String> {
+            conn.query_row("SELECT folder_id FROM notes WHERE id = ?1", [id], |r| {
+                r.get(0)
+            })
+            .unwrap()
+        };
+        assert_eq!(folder_of("n1"), Some(folders[1].0.clone()));
+        assert_eq!(folder_of("n2"), Some(folders[1].0.clone()));
+        assert_eq!(folder_of("n3"), None);
+        assert_eq!(folder_of("n4"), Some(folders[0].0.clone()));
+    }
+
+    #[test]
+    fn test_concurrent_first_open_migrates_safely() {
+        // All connections race through schema creation + migrations on a
+        // fresh database; none may fail with "database is locked"
+        let temp_dir = tempfile::tempdir().unwrap();
+        let path_str = temp_dir.path().to_str().unwrap().to_string();
+
+        let handles: Vec<_> = (0..4)
+            .map(|_| {
+                let path = path_str.clone();
+                std::thread::spawn(move || open_project_db(&path).map(|_| ()))
+            })
+            .collect();
+
+        for handle in handles {
+            handle
+                .join()
+                .unwrap()
+                .expect("concurrent first open should succeed");
+        }
+
+        let conn = open_project_db(&path_str).unwrap();
+        let version: i64 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, SCHEMA_VERSION);
     }
 
     #[test]
