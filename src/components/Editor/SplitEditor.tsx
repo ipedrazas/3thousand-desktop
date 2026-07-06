@@ -58,9 +58,13 @@ export function SplitEditor() {
     setMatchInfo,
     registerNavigationCallbacks,
     unregisterNavigationCallbacks,
+    registerReplaceCallbacks,
+    unregisterReplaceCallbacks,
   } = useFindStore();
   const matchPositionsRef = useRef<{ start: number; end: number }[]>([]);
   const currentIndexRef = useRef(0);
+  const markdownRef = useRef(markdown);
+  markdownRef.current = markdown;
 
   // Compute match positions and select the current match
   useEffect(() => {
@@ -79,7 +83,8 @@ export function SplitEditor() {
       const found = text.indexOf(search, idx);
       if (found === -1) break;
       positions.push({ start: found, end: found + search.length });
-      idx = found + 1;
+      // Non-overlapping, matching the TipTap editors
+      idx = found + search.length;
     }
 
     matchPositionsRef.current = positions;
@@ -127,19 +132,75 @@ export function SplitEditor() {
     }
   }, [setMatchInfo]);
 
+  // Replace in the markdown source
+  const doReplace = useCallback((all: boolean) => {
+    const store = useFindStore.getState();
+    if (!store.query) return;
+
+    const source = markdownRef.current;
+    const search = store.caseSensitive
+      ? store.query
+      : store.query.toLowerCase();
+    const haystack = store.caseSensitive ? source : source.toLowerCase();
+    const positions: { start: number; end: number }[] = [];
+    let idx = 0;
+    while (idx < haystack.length) {
+      const found = haystack.indexOf(search, idx);
+      if (found === -1) break;
+      positions.push({ start: found, end: found + search.length });
+      idx = found + search.length;
+    }
+    if (positions.length === 0) return;
+
+    if (all) {
+      let result = "";
+      let last = 0;
+      for (const pos of positions) {
+        result += source.slice(last, pos.start) + store.replaceText;
+        last = pos.end;
+      }
+      result += source.slice(last);
+      currentIndexRef.current = 0;
+      setMarkdown(result);
+      return;
+    }
+
+    const index = Math.min(currentIndexRef.current, positions.length - 1);
+    const pos = positions[index];
+    setMarkdown(
+      source.slice(0, pos.start) + store.replaceText + source.slice(pos.end),
+    );
+    if (index >= positions.length - 1) {
+      currentIndexRef.current = 0;
+    }
+  }, []);
+
+  const replaceCurrentTextarea = useCallback(() => {
+    doReplace(false);
+  }, [doReplace]);
+  const replaceAllTextarea = useCallback(() => {
+    doReplace(true);
+  }, [doReplace]);
+
   useEffect(() => {
     if (isFindOpen) {
       registerNavigationCallbacks(goToNextTextarea, goToPrevTextarea);
+      registerReplaceCallbacks(replaceCurrentTextarea, replaceAllTextarea);
       return () => {
         unregisterNavigationCallbacks();
+        unregisterReplaceCallbacks();
       };
     }
   }, [
     isFindOpen,
     registerNavigationCallbacks,
     unregisterNavigationCallbacks,
+    registerReplaceCallbacks,
+    unregisterReplaceCallbacks,
     goToNextTextarea,
     goToPrevTextarea,
+    replaceCurrentTextarea,
+    replaceAllTextarea,
   ]);
 
   const handleMarkdownChange = useCallback(

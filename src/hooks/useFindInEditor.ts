@@ -3,6 +3,30 @@ import type { Editor } from "@tiptap/react";
 import { useFindStore } from "../stores/findStore";
 import type { SearchHighlightStorage } from "../components/Editor/extensions/SearchHighlight";
 
+/** Collect non-overlapping match ranges, mirroring SearchHighlight */
+function findMatchRanges(
+  editor: Editor,
+  query: string,
+  caseSensitive: boolean,
+): { from: number; to: number }[] {
+  const ranges: { from: number; to: number }[] = [];
+  const needle = caseSensitive ? query : query.toLowerCase();
+  if (!needle) return ranges;
+
+  editor.state.doc.descendants((node, pos) => {
+    if (!node.isText || !node.text) return;
+    const text = caseSensitive ? node.text : node.text.toLowerCase();
+    let index = 0;
+    for (;;) {
+      const found = text.indexOf(needle, index);
+      if (found === -1) break;
+      ranges.push({ from: pos + found, to: pos + found + needle.length });
+      index = found + needle.length;
+    }
+  });
+  return ranges;
+}
+
 export function useFindInEditor(editor: Editor | null) {
   const { isOpen, query, caseSensitive, currentMatchIndex, setMatchInfo } =
     useFindStore();
@@ -12,6 +36,12 @@ export function useFindInEditor(editor: Editor | null) {
   const unregisterNavigationCallbacks = useFindStore(
     (s) => s.unregisterNavigationCallbacks,
   );
+  const registerReplaceCallbacks = useFindStore(
+    (s) => s.registerReplaceCallbacks,
+  );
+  const unregisterReplaceCallbacks = useFindStore(
+    (s) => s.unregisterReplaceCallbacks,
+  );
 
   const editorRef = useRef(editor);
   editorRef.current = editor;
@@ -20,8 +50,8 @@ export function useFindInEditor(editor: Editor | null) {
   useEffect(() => {
     if (!editor) return;
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const storage = (editor.storage as any).searchHighlight as
+    const storage = (editor.storage as unknown as Record<string, unknown>)
+      .searchHighlight as
       | (SearchHighlightStorage & { _matchCount?: number })
       | undefined;
     if (!storage) return;
@@ -71,18 +101,78 @@ export function useFindInEditor(editor: Editor | null) {
     useFindStore.setState({ currentMatchIndex: prev });
   }, []);
 
-  // Register/unregister navigation callbacks when editor is active
+  // Replace callbacks
+  const replaceCurrent = useCallback(() => {
+    const store = useFindStore.getState();
+    const ed = editorRef.current;
+    if (!ed || !store.query) return;
+
+    const ranges = findMatchRanges(ed, store.query, store.caseSensitive);
+    if (store.currentMatchIndex >= ranges.length) return;
+    const target = ranges[store.currentMatchIndex];
+
+    ed.chain()
+      .focus()
+      .command(({ tr }) => {
+        if (store.replaceText) {
+          tr.insertText(store.replaceText, target.from, target.to);
+        } else {
+          tr.delete(target.from, target.to);
+        }
+        return true;
+      })
+      .run();
+    // The content update retriggers highlighting; the index now points at
+    // the following match. Wrap around if the last one was replaced.
+    const remaining = ranges.length - 1;
+    if (store.currentMatchIndex >= remaining && remaining > 0) {
+      useFindStore.setState({ currentMatchIndex: 0 });
+    }
+  }, []);
+
+  const replaceAll = useCallback(() => {
+    const store = useFindStore.getState();
+    const ed = editorRef.current;
+    if (!ed || !store.query) return;
+
+    const ranges = findMatchRanges(ed, store.query, store.caseSensitive);
+    if (ranges.length === 0) return;
+
+    ed.chain()
+      .focus()
+      .command(({ tr }) => {
+        // Back to front so earlier positions stay valid
+        for (const range of [...ranges].reverse()) {
+          if (store.replaceText) {
+            tr.insertText(store.replaceText, range.from, range.to);
+          } else {
+            tr.delete(range.from, range.to);
+          }
+        }
+        return true;
+      })
+      .run();
+    useFindStore.setState({ currentMatchIndex: 0 });
+  }, []);
+
+  // Register/unregister callbacks when editor is active
   useEffect(() => {
     if (!editor) return;
     registerNavigationCallbacks(goToNext, goToPrev);
+    registerReplaceCallbacks(replaceCurrent, replaceAll);
     return () => {
       unregisterNavigationCallbacks();
+      unregisterReplaceCallbacks();
     };
   }, [
     editor,
     registerNavigationCallbacks,
     unregisterNavigationCallbacks,
+    registerReplaceCallbacks,
+    unregisterReplaceCallbacks,
     goToNext,
     goToPrev,
+    replaceCurrent,
+    replaceAll,
   ]);
 }

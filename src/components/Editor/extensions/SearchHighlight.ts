@@ -66,7 +66,8 @@ export const SearchHighlight = Extension.create<
                 );
 
                 matchCount++;
-                index = found + 1;
+                // Non-overlapping, so replace targets the same ranges
+                index = found + searchQuery.length;
               }
             });
 
