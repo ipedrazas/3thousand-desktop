@@ -6,6 +6,7 @@ mod notes;
 mod plot_grid;
 mod plot_thread;
 mod project;
+mod search;
 mod stats;
 mod sync;
 mod wikilinks;
@@ -56,6 +57,7 @@ pub fn run() {
             project::compile_manuscript,
             project::auto_snapshot,
             project::backup_project,
+            search::search_project,
             // Scene commands
             project::create_scene,
             project::load_scene,
