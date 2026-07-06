@@ -1,7 +1,6 @@
 import { useSettingsStore } from "../../stores/settingsStore";
-import { Editor as WysiwygEditor } from "./Editor";
+import { ManuscriptEditor } from "./ManuscriptEditor";
 import { SplitEditor } from "./SplitEditor";
-import { ObsidianEditor } from "./ObsidianEditor";
 
 export function Editor() {
   const { editorMode } = useSettingsStore();
@@ -10,9 +9,9 @@ export function Editor() {
     case "split":
       return <SplitEditor />;
     case "obsidian":
-      return <ObsidianEditor />;
+      return <ManuscriptEditor variant="obsidian" />;
     case "wysiwyg":
     default:
-      return <WysiwygEditor />;
+      return <ManuscriptEditor variant="rich" />;
   }
 }
