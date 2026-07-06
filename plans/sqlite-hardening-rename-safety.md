@@ -2,6 +2,12 @@
 
 > Source PRD: `docs/gap-analysis.md` §3.1 (database integrity) and §7 Track A, items A1 and A2.
 
+> **Status: COMPLETE (2026-07-06).** All five phases implemented and merged.
+> Note discovered in Phase 1: the bundled SQLite ships with foreign keys ON
+> by default, so enforcement was already active incidentally; the connection
+> layer makes it explicit and — critically — disables it during migrations,
+> where the legacy plot-grid rebuild would otherwise cascade-delete cells.
+
 ## Architectural decisions
 
 Durable decisions that apply across all phases:
