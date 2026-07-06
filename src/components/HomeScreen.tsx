@@ -366,7 +366,7 @@ export function HomeScreen({ onOpenSettings }: HomeScreenProps) {
                 >
                   <div className="text-red-200">Delete project</div>
                   <div className="text-xs text-red-400">
-                    Permanently delete all files
+                    Move all project files to the Trash
                   </div>
                 </button>
               </div>
