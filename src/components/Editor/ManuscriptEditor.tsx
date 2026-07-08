@@ -286,7 +286,13 @@ export function ManuscriptEditor({ variant }: ManuscriptEditorProps) {
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (!editor) return;
     if (displayContent !== editor.getHTML()) {
-      editor.commands.setContent(displayContent);
+      // emitUpdate:false is essential: this effect only pushes *external*
+      // content (chapter/scene loads) into the editor. Emitting an update
+      // would write back to the store, whose content flows back into
+      // displayContent and re-runs this effect — an infinite setContent
+      // loop that freezes the app (triggered e.g. by the [[ wikilink
+      // suggestion, whose activation makes the round-trip non-idempotent).
+      editor.commands.setContent(displayContent, { emitUpdate: false });
       if (lastDoc.current !== currentDoc) {
         editor.commands.focus("end");
       }
