@@ -79,6 +79,7 @@ pub fn run() {
             character::list_characters,
             character::update_character,
             character::delete_character,
+            character::move_character,
             character::create_character_group,
             character::list_character_groups,
             character::delete_character_group,

@@ -10,6 +10,8 @@ pub struct Character {
     pub description: String,
     pub color: String,
     pub group_id: Option<String>,
+    /// Main character this one is nested under, if any (a "sub-character").
+    pub parent_id: Option<String>,
     pub created_at: i64,
 }
 
@@ -73,6 +75,8 @@ pub fn create_character(
         description: input.description.unwrap_or_default(),
         color: input.color.unwrap_or_else(|| "#6366f1".to_string()),
         group_id: input.group_id,
+        // New characters start at top level; nest them via move_character.
+        parent_id: None,
         created_at,
     })
 }
@@ -82,7 +86,7 @@ pub fn list_characters(project_path: String) -> Result<Vec<Character>, String> {
     let conn = ensure_db(&project_path)?;
 
     let mut stmt = conn
-        .prepare("SELECT id, name, description, color, group_id, created_at FROM characters ORDER BY name")
+        .prepare("SELECT id, name, description, color, group_id, parent_id, created_at FROM characters ORDER BY name")
         .map_err(|e| e.to_string())?;
 
     let characters = stmt
@@ -93,7 +97,8 @@ pub fn list_characters(project_path: String) -> Result<Vec<Character>, String> {
                 description: row.get(2)?,
                 color: row.get(3)?,
                 group_id: row.get(4)?,
-                created_at: row.get(5)?,
+                parent_id: row.get(5)?,
+                created_at: row.get(6)?,
             })
         })
         .map_err(|e| e.to_string())?
@@ -154,6 +159,71 @@ pub fn delete_character(project_path: String, id: String) -> Result<(), String> 
     let conn = ensure_db(&project_path)?;
     conn.execute("DELETE FROM characters WHERE id = ?1", [&id])
         .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// Nest a character under another as a sub-character, or detach it back to the
+/// top level (`parent_id = None`). The hierarchy is intentionally a single
+/// level deep: a sub-character cannot itself have sub-characters. This
+/// enforces that rule (and rejects self-parenting), which also makes cycles
+/// impossible.
+#[tauri::command]
+pub fn move_character(
+    project_path: String,
+    id: String,
+    parent_id: Option<String>,
+) -> Result<(), String> {
+    let conn = ensure_db(&project_path)?;
+
+    if let Some(ref parent) = parent_id {
+        if parent == &id {
+            return Err("A character cannot be its own parent".to_string());
+        }
+
+        // The target parent must exist and must itself be top level, so we
+        // never build a chain deeper than one level.
+        let parent_of_parent: Option<String> = conn
+            .query_row(
+                "SELECT parent_id FROM characters WHERE id = ?1",
+                [parent],
+                |row| row.get(0),
+            )
+            .map_err(|e| match e {
+                rusqlite::Error::QueryReturnedNoRows => {
+                    "Target character no longer exists".to_string()
+                }
+                other => other.to_string(),
+            })?;
+        if parent_of_parent.is_some() {
+            return Err("Can't nest under a sub-character (only one level of nesting is allowed)".to_string());
+        }
+
+        // The character being moved must not already have sub-characters, or
+        // nesting it would create a two-level chain.
+        let child_count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM characters WHERE parent_id = ?1",
+                [&id],
+                |row| row.get(0),
+            )
+            .map_err(|e| e.to_string())?;
+        if child_count > 0 {
+            return Err(
+                "This character has sub-characters; detach them before nesting it".to_string(),
+            );
+        }
+    }
+
+    let affected = conn
+        .execute(
+            "UPDATE characters SET parent_id = ?1 WHERE id = ?2",
+            (&parent_id, &id),
+        )
+        .map_err(|e| e.to_string())?;
+    if affected == 0 {
+        return Err("Character not found".to_string());
+    }
+
     Ok(())
 }
 
@@ -836,6 +906,89 @@ mod tests {
         delete_character(path.clone(), character.id).unwrap();
 
         assert_eq!(list_characters(path).unwrap().len(), 0);
+    }
+
+    // ============ Sub-character (parent_id) Tests ============
+
+    fn new_char(path: &str, name: &str) -> Character {
+        create_character(
+            path.to_string(),
+            CreateCharacterInput {
+                name: name.to_string(),
+                description: None,
+                color: None,
+                group_id: None,
+            },
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn test_new_character_has_no_parent() {
+        let (_temp, path) = setup_test_project();
+        let character = new_char(&path, "Elizabeth");
+        assert_eq!(character.parent_id, None);
+    }
+
+    #[test]
+    fn test_move_character_nests_and_detaches() {
+        let (_temp, path) = setup_test_project();
+        let main = new_char(&path, "Elizabeth");
+        let sub = new_char(&path, "Charlotte");
+
+        move_character(path.clone(), sub.id.clone(), Some(main.id.clone())).unwrap();
+        let nested = list_characters(path.clone())
+            .unwrap()
+            .into_iter()
+            .find(|c| c.id == sub.id)
+            .unwrap();
+        assert_eq!(nested.parent_id, Some(main.id.clone()));
+
+        // Passing None detaches back to the top level
+        move_character(path.clone(), sub.id.clone(), None).unwrap();
+        let detached = list_characters(path)
+            .unwrap()
+            .into_iter()
+            .find(|c| c.id == sub.id)
+            .unwrap();
+        assert_eq!(detached.parent_id, None);
+    }
+
+    #[test]
+    fn test_move_character_rejects_self_parenting() {
+        let (_temp, path) = setup_test_project();
+        let character = new_char(&path, "Elizabeth");
+        let err = move_character(path, character.id.clone(), Some(character.id)).unwrap_err();
+        assert!(err.contains("own parent"));
+    }
+
+    #[test]
+    fn test_move_character_enforces_single_level() {
+        let (_temp, path) = setup_test_project();
+        let main = new_char(&path, "Elizabeth");
+        let sub = new_char(&path, "Charlotte");
+        let grandchild = new_char(&path, "Maria");
+
+        move_character(path.clone(), sub.id.clone(), Some(main.id.clone())).unwrap();
+
+        // Nesting under an already-nested character is rejected
+        let err = move_character(path.clone(), grandchild.id, Some(sub.id)).unwrap_err();
+        assert!(err.contains("only one level"));
+
+        // A character that already has children can't itself be nested under
+        // another top-level character
+        let other = new_char(&path, "Darcy");
+        let err = move_character(path, main.id, Some(other.id)).unwrap_err();
+        assert!(err.contains("sub-characters"));
+    }
+
+    #[test]
+    fn test_move_character_rejects_missing_target() {
+        let (_temp, path) = setup_test_project();
+        let character = new_char(&path, "Elizabeth");
+        let err =
+            move_character(path, character.id, Some("does-not-exist".to_string())).unwrap_err();
+        assert!(err.contains("no longer exists"));
     }
 
     // ============ Character Group Tests ============

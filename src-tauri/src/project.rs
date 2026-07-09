@@ -2536,8 +2536,13 @@ mod tests {
         let folder2 = "002-chapter-two".to_string();
 
         // Give scene2 a version and DB associations, then move it to folder2.
-        let version =
-            create_version(path_str.clone(), folder1.clone(), Some(scene2.clone()), None).unwrap();
+        let version = create_version(
+            path_str.clone(),
+            folder1.clone(),
+            Some(scene2.clone()),
+            None,
+        )
+        .unwrap();
         seed_scene_associations(&path_str, &folder1, &scene2);
 
         let moved = move_scene(

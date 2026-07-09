@@ -16,6 +16,8 @@ export interface Character {
   description: string;
   color: string;
   group_id: string | null;
+  // Main character this one is nested under, if any (a "sub-character").
+  parent_id: string | null;
   created_at: number;
 }
 
@@ -141,6 +143,11 @@ interface CharacterState {
     updates: Partial<CreateCharacterInput>,
   ) => Promise<void>;
   deleteCharacter: (projectPath: string, id: string) => Promise<void>;
+  moveCharacter: (
+    projectPath: string,
+    id: string,
+    parentId: string | null,
+  ) => Promise<void>;
 
   // Groups
   loadGroups: (projectPath: string) => Promise<void>;
@@ -289,6 +296,17 @@ export const useCharacterStore = create<CharacterState>((set, get) => ({
         [...state.verbalPatterns].filter(([key]) => key !== id),
       ),
       scenarios: new Map([...state.scenarios].filter(([key]) => key !== id)),
+    }));
+  },
+
+  moveCharacter: async (projectPath, id, parentId) => {
+    // Await the command first: it rejects invalid moves (self-parenting,
+    // nesting past one level), so we only touch state once it succeeds.
+    await invoke("move_character", { projectPath, id, parentId });
+    set((state) => ({
+      characters: state.characters.map((c) =>
+        c.id === id ? { ...c, parent_id: parentId } : c,
+      ),
     }));
   },
 

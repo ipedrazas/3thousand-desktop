@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 /// Current schema version: must equal the last MIGRATIONS entry's version
 /// (asserted in tests). Bump when appending a migration.
-const SCHEMA_VERSION: i64 = 4;
+const SCHEMA_VERSION: i64 = 5;
 
 /// Open a project's database with integrity pragmas applied (foreign keys,
 /// WAL, busy timeout) and schema/migrations up to date. This is the only
@@ -79,13 +79,16 @@ fn create_schema(conn: &Connection) -> Result<(), String> {
             created_at INTEGER NOT NULL
         );
 
-        -- Characters
+        -- Characters. parent_id nests a "sub-character" under a main
+        -- character (e.g. people a character works with); ON DELETE SET NULL
+        -- promotes sub-characters to top level when their parent is deleted.
         CREATE TABLE IF NOT EXISTS characters (
             id TEXT PRIMARY KEY,
             name TEXT NOT NULL,
             description TEXT DEFAULT '',
             color TEXT DEFAULT '#6366f1',
             group_id TEXT,
+            parent_id TEXT REFERENCES characters(id) ON DELETE SET NULL,
             created_at INTEGER NOT NULL,
             FOREIGN KEY (group_id) REFERENCES character_groups(id) ON DELETE SET NULL
         );
@@ -294,6 +297,11 @@ const MIGRATIONS: &[(i64, &str, MigrationFn)] = &[
     ),
     (3, "remove orphaned child rows", migrate_v3_cleanup_orphans),
     (4, "note folders", migrate_v4_note_folders),
+    (
+        5,
+        "character parents",
+        migrate_v5_character_parents,
+    ),
 ];
 
 /// Run all pending database migrations
@@ -492,6 +500,28 @@ fn migrate_v4_note_folders(conn: &rusqlite::Connection) -> Result<(), String> {
         conn.execute(
             "UPDATE notes SET folder_id = ?1 WHERE category = ?2 AND folder_id IS NULL",
             (&folder_id, category),
+        )
+        .map_err(|e| e.to_string())?;
+    }
+
+    Ok(())
+}
+
+/// v5: introduce sub-characters. Adds a self-referential characters.parent_id
+/// column so a character can be nested under a "main" character. Idempotent:
+/// skips the ALTER if the column already exists.
+fn migrate_v5_character_parents(conn: &rusqlite::Connection) -> Result<(), String> {
+    let has_parent_id = conn
+        .prepare("PRAGMA table_info(characters)")
+        .map_err(|e| e.to_string())?
+        .query_map([], |row| row.get::<_, String>(1))
+        .map_err(|e| e.to_string())?
+        .filter_map(|r| r.ok())
+        .any(|name| name == "parent_id");
+    if !has_parent_id {
+        conn.execute(
+            "ALTER TABLE characters ADD COLUMN parent_id TEXT REFERENCES characters(id) ON DELETE SET NULL",
+            [],
         )
         .map_err(|e| e.to_string())?;
     }
@@ -1085,6 +1115,63 @@ mod tests {
         assert_eq!(folder_of("n2"), Some(folders[1].0.clone()));
         assert_eq!(folder_of("n3"), None);
         assert_eq!(folder_of("n4"), Some(folders[0].0.clone()));
+    }
+
+    #[test]
+    fn test_v5_migration_adds_parent_id_and_nulls_on_parent_delete() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let db_path = temp_dir.path().join("database.sqlite");
+
+        // Simulate a v4 database: characters without parent_id
+        {
+            let raw = rusqlite::Connection::open(&db_path).unwrap();
+            raw.execute_batch(
+                r#"
+                CREATE TABLE characters (
+                    id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    description TEXT DEFAULT '',
+                    color TEXT DEFAULT '#6366f1',
+                    group_id TEXT,
+                    created_at INTEGER NOT NULL
+                );
+                INSERT INTO characters (id, name, created_at) VALUES ('main', 'Elizabeth', 0);
+                INSERT INTO characters (id, name, created_at) VALUES ('sub', 'Charlotte', 0);
+                PRAGMA user_version = 4;
+                "#,
+            )
+            .unwrap();
+        }
+
+        let conn = open_db_at_path(&db_path).unwrap();
+
+        // parent_id column now exists
+        let has_parent_id = conn
+            .prepare("PRAGMA table_info(characters)")
+            .unwrap()
+            .query_map([], |row| row.get::<_, String>(1))
+            .unwrap()
+            .filter_map(|r| r.ok())
+            .any(|name| name == "parent_id");
+        assert!(has_parent_id);
+
+        // Nest sub under main, then delete main: sub is promoted to top level
+        conn.execute(
+            "UPDATE characters SET parent_id = 'main' WHERE id = 'sub'",
+            [],
+        )
+        .unwrap();
+        conn.execute("DELETE FROM characters WHERE id = 'main'", [])
+            .unwrap();
+        let parent_id: Option<String> = conn
+            .query_row("SELECT parent_id FROM characters WHERE id = 'sub'", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert!(
+            parent_id.is_none(),
+            "deleting a parent should null its children's parent_id"
+        );
     }
 
     #[test]
