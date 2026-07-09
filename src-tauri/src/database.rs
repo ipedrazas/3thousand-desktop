@@ -297,11 +297,7 @@ const MIGRATIONS: &[(i64, &str, MigrationFn)] = &[
     ),
     (3, "remove orphaned child rows", migrate_v3_cleanup_orphans),
     (4, "note folders", migrate_v4_note_folders),
-    (
-        5,
-        "character parents",
-        migrate_v5_character_parents,
-    ),
+    (5, "character parents", migrate_v5_character_parents),
 ];
 
 /// Run all pending database migrations
@@ -1164,9 +1160,11 @@ mod tests {
         conn.execute("DELETE FROM characters WHERE id = 'main'", [])
             .unwrap();
         let parent_id: Option<String> = conn
-            .query_row("SELECT parent_id FROM characters WHERE id = 'sub'", [], |r| {
-                r.get(0)
-            })
+            .query_row(
+                "SELECT parent_id FROM characters WHERE id = 'sub'",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert!(
             parent_id.is_none(),

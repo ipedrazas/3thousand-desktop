@@ -195,7 +195,10 @@ pub fn move_character(
                 other => other.to_string(),
             })?;
         if parent_of_parent.is_some() {
-            return Err("Can't nest under a sub-character (only one level of nesting is allowed)".to_string());
+            return Err(
+                "Can't nest under a sub-character (only one level of nesting is allowed)"
+                    .to_string(),
+            );
         }
 
         // The character being moved must not already have sub-characters, or
