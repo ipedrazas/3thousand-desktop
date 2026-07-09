@@ -984,6 +984,138 @@ pub fn reorder_scenes(
     Ok(new_filenames)
 }
 
+/// Result of moving a scene to another chapter: its new home.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct MovedScene {
+    pub chapter_filename: String,
+    pub scene_filename: String,
+}
+
+/// Move a scene from one chapter folder into another at a given index.
+/// Only folder chapters (directories) are valid sources and destinations;
+/// the moved file, its versions dir and its DB references all follow it, and
+/// both chapters are renumbered so their prefixes stay contiguous.
+#[tauri::command]
+pub fn move_scene(
+    project_path: String,
+    from_chapter: String,
+    scene_filename: String,
+    to_chapter: String,
+    new_index: usize,
+) -> Result<MovedScene, String> {
+    // Same-chapter moves are plain reorders; callers should use reorder_scenes.
+    if from_chapter == to_chapter {
+        return Err("Source and destination chapters are the same".to_string());
+    }
+
+    let chapters_dir = PathBuf::from(&project_path).join("chapters");
+    let from_dir = chapters_dir.join(&from_chapter);
+    let to_dir = chapters_dir.join(&to_chapter);
+
+    if !from_dir.is_dir() {
+        return Err("Source chapter is not a folder".to_string());
+    }
+    if !to_dir.is_dir() {
+        return Err("Destination chapter is not a folder".to_string());
+    }
+
+    let src_scene_path = from_dir.join(&scene_filename);
+    if !src_scene_path.is_file() {
+        return Err("Scene file not found".to_string());
+    }
+
+    // Capture the destination's current scene order before landing the file,
+    // so the incoming scene can be inserted at the requested index.
+    let dest_before: Vec<String> = list_scenes_in_folder(&to_dir)
+        .into_iter()
+        .map(|s| s.filename)
+        .collect();
+
+    // Preserve the slug (name after the numeric prefix) and pick a landing
+    // filename that doesn't collide with an existing file in the destination.
+    let slug = scene_filename
+        .trim_end_matches(".md")
+        .split('-')
+        .skip(1)
+        .collect::<Vec<_>>()
+        .join("-");
+    let slug = if slug.is_empty() {
+        "scene".to_string()
+    } else {
+        slug
+    };
+
+    let mut landed_name = String::new();
+    for n in 1..=(dest_before.len() + 1000) {
+        let candidate = format!("{:03}-{}.md", n, slug);
+        if !to_dir.join(&candidate).exists() {
+            landed_name = candidate;
+            break;
+        }
+    }
+    if landed_name.is_empty() {
+        return Err("Could not find a free filename in destination".to_string());
+    }
+
+    let landed_path = to_dir.join(&landed_name);
+    let src_versions = from_dir
+        .join(".versions")
+        .join(scene_filename.trim_end_matches(".md"));
+    let dest_versions = to_dir
+        .join(".versions")
+        .join(landed_name.trim_end_matches(".md"));
+
+    // Move the scene file into the destination folder.
+    fs::rename(&src_scene_path, &landed_path).map_err(|e| e.to_string())?;
+
+    // Move its versions dir alongside it, if any.
+    if src_versions.exists() {
+        if let Err(e) = fs::create_dir_all(to_dir.join(".versions")) {
+            let _ = fs::rename(&landed_path, &src_scene_path);
+            return Err(e.to_string());
+        }
+        if let Err(e) = fs::rename(&src_versions, &dest_versions) {
+            let _ = fs::rename(&landed_path, &src_scene_path);
+            return Err(e.to_string());
+        }
+    }
+
+    // Re-key the moved scene's dependent DB rows to the new chapter + filename.
+    if let Err(e) = move_scene_db_tx(
+        &project_path,
+        &from_chapter,
+        &scene_filename,
+        &to_chapter,
+        &landed_name,
+    ) {
+        if dest_versions.exists() {
+            let _ = fs::rename(&dest_versions, &src_versions);
+        }
+        let _ = fs::rename(&landed_path, &src_scene_path);
+        return Err(e);
+    }
+
+    // Renumber the destination (with the moved scene inserted at new_index),
+    // then the source's remaining scenes, reusing the reorder machinery.
+    let mut dest_order = dest_before;
+    let idx = new_index.min(dest_order.len());
+    dest_order.insert(idx, landed_name.clone());
+    let dest_new = reorder_scenes(project_path.clone(), to_chapter.clone(), dest_order)?;
+
+    let src_remaining: Vec<String> = list_scenes_in_folder(&from_dir)
+        .into_iter()
+        .map(|s| s.filename)
+        .collect();
+    reorder_scenes(project_path.clone(), from_chapter.clone(), src_remaining)?;
+
+    let final_name = dest_new.get(idx).cloned().unwrap_or(landed_name);
+
+    Ok(MovedScene {
+        chapter_filename: to_chapter,
+        scene_filename: final_name,
+    })
+}
+
 /// List scenes within a chapter folder
 fn list_scenes_in_folder(folder_path: &PathBuf) -> Vec<SceneInfo> {
     let mut scenes: Vec<SceneInfo> = vec![];
@@ -1259,6 +1391,40 @@ fn cascade_scene_renames_tx(
                 .map_err(|e| e.to_string())?;
         }
     }
+    tx.commit().map_err(|e| e.to_string())
+}
+
+/// Re-key a single scene's dependent DB rows when it moves to another chapter,
+/// changing both the chapter filename and the scene filename in one transaction.
+fn move_scene_db_tx(
+    project_path: &str,
+    from_chapter: &str,
+    from_scene: &str,
+    to_chapter: &str,
+    to_scene: &str,
+) -> Result<(), String> {
+    let mut conn = get_db_connection(project_path)?;
+    let tx = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(|e| e.to_string())?;
+    tx.execute(
+        "UPDATE scene_versions SET chapter_filename = ?3, scene_filename = ?4 \
+         WHERE chapter_filename = ?1 AND scene_filename = ?2",
+        (from_chapter, from_scene, to_chapter, to_scene),
+    )
+    .map_err(|e| e.to_string())?;
+    tx.execute(
+        "UPDATE plot_grid_rows SET chapter_filename = ?3, scene_filename = ?4 \
+         WHERE chapter_filename = ?1 AND scene_filename = ?2",
+        (from_chapter, from_scene, to_chapter, to_scene),
+    )
+    .map_err(|e| e.to_string())?;
+    tx.execute(
+        "UPDATE note_links SET target_id = ?3, target_scene_id = ?4 \
+         WHERE target_id = ?1 AND target_scene_id = ?2 AND target_type = 'scene'",
+        (from_chapter, from_scene, to_chapter, to_scene),
+    )
+    .map_err(|e| e.to_string())?;
     tx.commit().map_err(|e| e.to_string())
 }
 
@@ -2343,6 +2509,65 @@ mod tests {
         get_version_content(
             path_str,
             folder,
+            Some("001-second-scene.md".to_string()),
+            version.id,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn test_move_scene_across_chapters_cascades_all_references() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let (path_str, folder1, _scene1, scene2) = setup_folder_chapter(&temp_dir);
+
+        // Build a second folder chapter with two scenes.
+        save_chapter(
+            path_str.clone(),
+            "002-chapter-two.md".to_string(),
+            "# Chapter Two\n\n".to_string(),
+        )
+        .unwrap();
+        create_scene(
+            path_str.clone(),
+            "002-chapter-two.md".to_string(),
+            "Alpha".to_string(),
+        )
+        .unwrap();
+        let folder2 = "002-chapter-two".to_string();
+
+        // Give scene2 a version and DB associations, then move it to folder2.
+        let version =
+            create_version(path_str.clone(), folder1.clone(), Some(scene2.clone()), None).unwrap();
+        seed_scene_associations(&path_str, &folder1, &scene2);
+
+        let moved = move_scene(
+            path_str.clone(),
+            folder1.clone(),
+            scene2.clone(),
+            folder2.clone(),
+            0,
+        )
+        .unwrap();
+        assert_eq!(moved.chapter_filename, folder2);
+        assert_eq!(moved.scene_filename, "001-second-scene.md");
+
+        // References re-keyed to the new chapter + filename; none left behind.
+        assert_eq!(
+            count_scene_refs(&path_str, &folder2, "001-second-scene.md"),
+            vec![1; 3]
+        );
+        assert_eq!(count_scene_refs(&path_str, &folder1, &scene2), vec![0; 3]);
+
+        // The file and its versions dir followed to the destination folder.
+        let chapters_dir = temp_dir.path().join("test-novel").join("chapters");
+        assert!(!chapters_dir.join(&folder1).join(&scene2).exists());
+        assert!(chapters_dir
+            .join(&folder2)
+            .join("001-second-scene.md")
+            .exists());
+        get_version_content(
+            path_str,
+            folder2,
             Some("001-second-scene.md".to_string()),
             version.id,
         )

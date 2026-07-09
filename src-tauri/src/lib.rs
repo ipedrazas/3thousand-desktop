@@ -66,6 +66,7 @@ pub fn run() {
             project::delete_scene,
             project::reorder_chapters,
             project::reorder_scenes,
+            project::move_scene,
             // Version commands
             project::create_version,
             project::list_versions,

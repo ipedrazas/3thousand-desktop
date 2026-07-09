@@ -52,6 +52,12 @@ interface ProjectState {
     chapterFilename: string,
     sceneFilenames: string[],
   ) => Promise<void>;
+  moveScene: (
+    fromChapter: string,
+    sceneFilename: string,
+    toChapter: string,
+    newIndex: number,
+  ) => Promise<void>;
 }
 
 export const useProjectStore = create<ProjectState>((set, get) => ({
@@ -388,6 +394,39 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     } catch (err) {
       console.error("Failed to reorder scenes:", err);
       toastError(`Failed to reorder scenes: ${errorMessage(err)}`);
+    }
+  },
+
+  moveScene: async (fromChapter, sceneFilename, toChapter, newIndex) => {
+    const { project, selectedChapterId, selectedSceneId } = get();
+    if (!project) return;
+
+    try {
+      const moved = await invoke<{
+        chapter_filename: string;
+        scene_filename: string;
+      }>("move_scene", {
+        projectPath: project.path,
+        fromChapter,
+        sceneFilename,
+        toChapter,
+        newIndex,
+      });
+      await get().refreshChapters();
+
+      // Follow the scene to its new chapter if it was the selected one
+      if (
+        selectedChapterId === fromChapter &&
+        selectedSceneId === sceneFilename
+      ) {
+        set({
+          selectedChapterId: moved.chapter_filename,
+          selectedSceneId: moved.scene_filename,
+        });
+      }
+    } catch (err) {
+      console.error("Failed to move scene:", err);
+      toastError(`Failed to move scene: ${errorMessage(err)}`);
     }
   },
 }));

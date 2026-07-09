@@ -51,6 +51,7 @@ interface SortableSceneProps {
 
 function SortableScene({
   scene,
+  chapter,
   isSelected,
   isEditing,
   editValue,
@@ -69,7 +70,16 @@ function SortableScene({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: scene.filename });
+  } = useSortable({
+    // Scene filenames are only unique within a chapter, so namespace the
+    // sortable id by chapter to keep it unique across the whole tree.
+    id: `${chapter.filename}//${scene.filename}`,
+    data: {
+      type: "scene",
+      chapterFilename: chapter.filename,
+      sceneFilename: scene.filename,
+    },
+  });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -212,7 +222,7 @@ function SortableChapter({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: chapter.filename });
+  } = useSortable({ id: chapter.filename, data: { type: "chapter" } });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -445,6 +455,7 @@ export function ChapterList() {
     deleteScene,
     reorderChapters,
     reorderScenes,
+    moveScene,
   } = useProjectStore();
   const { loadChapter, isDirty, saveChapter } = useEditorStore();
   const { showEditor, currentView } = useViewStore();
@@ -680,41 +691,77 @@ export function ChapterList() {
     setDeleteConfirm(null);
   };
 
-  // Handle chapter drag end
-  const handleChapterDragEnd = async (event: DragEndEvent) => {
+  // A single DndContext handles both chapters and scenes so that scenes can be
+  // dragged across chapters. The active/over item's `data` tells us which kind
+  // of drag it is and, for scenes, which chapter it belongs to.
+  type DragData =
+    | { type: "chapter" }
+    | { type: "scene"; chapterFilename: string; sceneFilename: string };
+
+  const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
+    if (!over) return;
 
-    if (over && active.id !== over.id) {
+    const activeData = active.data.current as DragData | undefined;
+    const overData = over.data.current as DragData | undefined;
+
+    // --- Chapter reordering ---
+    if (activeData?.type === "chapter") {
+      // Over may be a scene inside a chapter; resolve it to that chapter.
+      const overChapterId =
+        overData?.type === "scene" ? overData.chapterFilename : String(over.id);
+      if (overChapterId === active.id) return;
+
       const oldIndex = chapters.findIndex((c) => c.filename === active.id);
-      const newIndex = chapters.findIndex((c) => c.filename === over.id);
-
+      const newIndex = chapters.findIndex((c) => c.filename === overChapterId);
       if (oldIndex !== -1 && newIndex !== -1) {
         const newOrder = arrayMove(chapters, oldIndex, newIndex);
         await reorderChapters(newOrder.map((c) => c.filename));
       }
+      return;
     }
-  };
 
-  // Handle scene drag end for a specific chapter
-  const handleSceneDragEnd = async (
-    chapterFilename: string,
-    event: DragEndEvent,
-  ) => {
-    const { active, over } = event;
-    const chapter = chapters.find((c) => c.filename === chapterFilename);
+    // --- Scene reordering / cross-chapter move ---
+    if (activeData?.type === "scene") {
+      const fromChapter = activeData.chapterFilename;
+      const sceneFilename = activeData.sceneFilename;
 
-    if (over && active.id !== over.id && chapter) {
-      const oldIndex = chapter.scenes.findIndex(
-        (s) => s.filename === active.id,
-      );
-      const newIndex = chapter.scenes.findIndex((s) => s.filename === over.id);
+      // Resolve the destination chapter and target index.
+      let toChapter: string;
+      let newIndex: number;
+      if (overData?.type === "scene") {
+        toChapter = overData.chapterFilename;
+        const destChapter = chapters.find((c) => c.filename === toChapter);
+        if (!destChapter) return;
+        newIndex = destChapter.scenes.findIndex(
+          (s) => s.filename === overData.sceneFilename,
+        );
+      } else {
+        // Dropped on a chapter row -> append to the end of that chapter.
+        toChapter = String(over.id);
+        const destChapter = chapters.find((c) => c.filename === toChapter);
+        if (!destChapter) return;
+        newIndex = destChapter.scenes.length;
+      }
 
-      if (oldIndex !== -1 && newIndex !== -1) {
-        const newOrder = arrayMove(chapter.scenes, oldIndex, newIndex);
+      const destChapter = chapters.find((c) => c.filename === toChapter);
+      // Only folder chapters can hold scenes.
+      if (!destChapter?.has_scenes || newIndex < 0) return;
+
+      if (toChapter === fromChapter) {
+        // Reorder within the same chapter.
+        const oldIndex = destChapter.scenes.findIndex(
+          (s) => s.filename === sceneFilename,
+        );
+        if (oldIndex === -1 || oldIndex === newIndex) return;
+        const newOrder = arrayMove(destChapter.scenes, oldIndex, newIndex);
         await reorderScenes(
-          chapterFilename,
+          toChapter,
           newOrder.map((s) => s.filename),
         );
+      } else {
+        // Move across chapters.
+        await moveScene(fromChapter, sceneFilename, toChapter, newIndex);
       }
     }
   };
@@ -750,7 +797,7 @@ export function ChapterList() {
         sensors={sensors}
         collisionDetection={closestCenter}
         onDragEnd={(e) => {
-          void handleChapterDragEnd(e);
+          void handleDragEnd(e);
         }}
       >
         <SortableContext
@@ -814,49 +861,43 @@ export function ChapterList() {
                 {chapter.has_scenes &&
                   expandedChapters.has(chapter.filename) && (
                     <div className="ml-4">
-                      <DndContext
-                        sensors={sensors}
-                        collisionDetection={closestCenter}
-                        onDragEnd={(e) => {
-                          void handleSceneDragEnd(chapter.filename, e);
-                        }}
+                      <SortableContext
+                        items={chapter.scenes.map(
+                          (s) => `${chapter.filename}//${s.filename}`,
+                        )}
+                        strategy={verticalListSortingStrategy}
                       >
-                        <SortableContext
-                          items={chapter.scenes.map((s) => s.filename)}
-                          strategy={verticalListSortingStrategy}
-                        >
-                          {chapter.scenes.map((scene) => (
-                            <SortableScene
-                              key={scene.filename}
-                              scene={scene}
-                              chapter={chapter}
-                              isSelected={isSceneSelected(chapter, scene)}
-                              isEditing={
-                                editingItem?.type === "scene" &&
-                                editingItem.chapterFilename ===
-                                  chapter.filename &&
-                                editingItem.sceneFilename === scene.filename
-                              }
-                              editValue={editValue}
-                              inputRef={inputRef}
-                              onSelect={() => {
-                                void handleSelectScene(chapter, scene);
-                              }}
-                              onDoubleClick={() => {
-                                handleDoubleClickScene(chapter, scene);
-                              }}
-                              onDelete={() => {
-                                handleDeleteScene(chapter, scene);
-                              }}
-                              onEditChange={setEditValue}
-                              onEditSave={() => {
-                                void handleSaveRename();
-                              }}
-                              onEditKeyDown={handleKeyDown}
-                            />
-                          ))}
-                        </SortableContext>
-                      </DndContext>
+                        {chapter.scenes.map((scene) => (
+                          <SortableScene
+                            key={scene.filename}
+                            scene={scene}
+                            chapter={chapter}
+                            isSelected={isSceneSelected(chapter, scene)}
+                            isEditing={
+                              editingItem?.type === "scene" &&
+                              editingItem.chapterFilename ===
+                                chapter.filename &&
+                              editingItem.sceneFilename === scene.filename
+                            }
+                            editValue={editValue}
+                            inputRef={inputRef}
+                            onSelect={() => {
+                              void handleSelectScene(chapter, scene);
+                            }}
+                            onDoubleClick={() => {
+                              handleDoubleClickScene(chapter, scene);
+                            }}
+                            onDelete={() => {
+                              handleDeleteScene(chapter, scene);
+                            }}
+                            onEditChange={setEditValue}
+                            onEditSave={() => {
+                              void handleSaveRename();
+                            }}
+                            onEditKeyDown={handleKeyDown}
+                          />
+                        ))}
+                      </SortableContext>
 
                       {/* Add new scene input (inline) */}
                       {addingSceneToChapter === chapter.filename && (
