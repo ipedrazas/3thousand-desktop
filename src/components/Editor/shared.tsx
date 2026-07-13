@@ -48,7 +48,20 @@ export function useTypewriterScroll(
   useEffect(() => {
     if (!typewriterMode || !editor || !containerRef.current) return;
 
+    // Recentering on mouse-driven selection changes shifts the text mid
+    // double/triple-click, making the second click land on the wrong word.
+    // Only recenter for keyboard-driven changes (typing, arrow keys).
+    let pointerSelection = false;
+    const editorDom = editor.view.dom;
+    const handleMouseDown = () => {
+      pointerSelection = true;
+    };
+    const handleKeyDown = () => {
+      pointerSelection = false;
+    };
+
     const handleSelectionUpdate = () => {
+      if (pointerSelection) return;
       const { from } = editor.state.selection;
       const coords = editor.view.coordsAtPos(from);
       const container = containerRef.current;
@@ -63,8 +76,12 @@ export function useTypewriterScroll(
       });
     };
 
+    editorDom.addEventListener("mousedown", handleMouseDown);
+    editorDom.addEventListener("keydown", handleKeyDown);
     editor.on("selectionUpdate", handleSelectionUpdate);
     return () => {
+      editorDom.removeEventListener("mousedown", handleMouseDown);
+      editorDom.removeEventListener("keydown", handleKeyDown);
       editor.off("selectionUpdate", handleSelectionUpdate);
     };
   }, [typewriterMode, editor, containerRef]);
