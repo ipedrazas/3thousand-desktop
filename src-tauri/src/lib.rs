@@ -1,5 +1,6 @@
 mod auth;
 mod character;
+mod comments;
 mod database;
 mod images;
 mod notes;
@@ -150,6 +151,13 @@ pub fn run() {
             notes::rename_note_folder,
             notes::delete_note_folder,
             notes::move_note_to_folder,
+            // Scene comment commands
+            comments::list_scene_comments,
+            comments::count_open_scene_comments,
+            comments::create_scene_comment,
+            comments::update_scene_comment,
+            comments::update_comment_anchors,
+            comments::delete_scene_comment,
             // Image commands
             images::save_image,
             images::delete_image,

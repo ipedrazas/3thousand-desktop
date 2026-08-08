@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 /// Current schema version: must equal the last MIGRATIONS entry's version
 /// (asserted in tests). Bump when appending a migration.
-const SCHEMA_VERSION: i64 = 5;
+const SCHEMA_VERSION: i64 = 6;
 
 /// Open a project's database with integrity pragmas applied (foreign keys,
 /// WAL, busy timeout) and schema/migrations up to date. This is the only
@@ -272,6 +272,29 @@ fn create_schema(conn: &Connection) -> Result<(), String> {
 
         CREATE INDEX IF NOT EXISTS idx_note_links_source
             ON note_links(source_note_id);
+
+        -- Margin notes anchored to a range of text inside a chapter or
+        -- scene. The manuscript file itself stays pure markdown: the
+        -- anchor is stored here as the quoted text plus its surrounding
+        -- context and plain-text offset, and re-resolved on load.
+        -- scene_filename is NULL for flat (folderless) chapters.
+        CREATE TABLE IF NOT EXISTS scene_comments (
+            id TEXT PRIMARY KEY,
+            chapter_filename TEXT NOT NULL,
+            scene_filename TEXT,
+            note_id TEXT REFERENCES notes(id) ON DELETE SET NULL,
+            body TEXT DEFAULT '',
+            quote TEXT NOT NULL,
+            prefix TEXT DEFAULT '',
+            suffix TEXT DEFAULT '',
+            text_offset INTEGER NOT NULL,
+            resolved INTEGER NOT NULL DEFAULT 0,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_scene_comments_location
+            ON scene_comments(chapter_filename, scene_filename);
         "#,
     )
     .map_err(|e| e.to_string())
@@ -298,6 +321,7 @@ const MIGRATIONS: &[(i64, &str, MigrationFn)] = &[
     (3, "remove orphaned child rows", migrate_v3_cleanup_orphans),
     (4, "note folders", migrate_v4_note_folders),
     (5, "character parents", migrate_v5_character_parents),
+    (6, "scene comments", migrate_v6_scene_comments),
 ];
 
 /// Run all pending database migrations
@@ -523,6 +547,34 @@ fn migrate_v5_character_parents(conn: &rusqlite::Connection) -> Result<(), Strin
     }
 
     Ok(())
+}
+
+/// v6: introduce margin notes anchored inside chapters and scenes.
+/// create_schema already creates scene_comments for fresh databases; this
+/// step adds it to existing ones. Idempotent (CREATE TABLE IF NOT EXISTS).
+fn migrate_v6_scene_comments(conn: &rusqlite::Connection) -> Result<(), String> {
+    conn.execute_batch(
+        r#"
+        CREATE TABLE IF NOT EXISTS scene_comments (
+            id TEXT PRIMARY KEY,
+            chapter_filename TEXT NOT NULL,
+            scene_filename TEXT,
+            note_id TEXT REFERENCES notes(id) ON DELETE SET NULL,
+            body TEXT DEFAULT '',
+            quote TEXT NOT NULL,
+            prefix TEXT DEFAULT '',
+            suffix TEXT DEFAULT '',
+            text_offset INTEGER NOT NULL,
+            resolved INTEGER NOT NULL DEFAULT 0,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_scene_comments_location
+            ON scene_comments(chapter_filename, scene_filename);
+        "#,
+    )
+    .map_err(|e| e.to_string())
 }
 
 /// Month lengths used by the pre-fix date algorithm (never leap-aware).

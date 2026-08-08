@@ -604,6 +604,38 @@
     outline-color: rgba(202, 138, 4, 0.8);
   }
 
+  /* Margin note highlights. Amber underline rather than a fill, so a
+     highlighted passage still reads as manuscript, not as a search hit. */
+  .scene-note {
+    background-color: rgba(245, 158, 11, 0.12);
+    border-bottom: 2px solid rgba(245, 158, 11, 0.5);
+    cursor: pointer;
+  }
+
+  .scene-note:hover {
+    background-color: rgba(245, 158, 11, 0.22);
+  }
+
+  .scene-note-active {
+    background-color: rgba(245, 158, 11, 0.28);
+    border-bottom-color: rgba(245, 158, 11, 0.9);
+  }
+
+  .scene-note-resolved {
+    background-color: transparent;
+    border-bottom: 1px dotted rgba(163, 163, 163, 0.6);
+  }
+
+  [data-theme="light"] .scene-note {
+    background-color: rgba(245, 158, 11, 0.18);
+    border-bottom-color: rgba(180, 83, 9, 0.6);
+  }
+
+  [data-theme="light"] .scene-note-active {
+    background-color: rgba(245, 158, 11, 0.35);
+    border-bottom-color: rgba(180, 83, 9, 0.9);
+  }
+
   /* Contributions grid light theme */
   [data-theme="light"] .bg-neutral-700\/50 {
     background-color: rgb(229 231 235 / 0.5);

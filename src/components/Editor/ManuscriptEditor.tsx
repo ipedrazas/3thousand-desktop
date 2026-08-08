@@ -15,6 +15,10 @@ import { Emoji, createEmojiSuggestion } from "./extensions/Emoji";
 import { SyntaxReveal } from "./extensions/SyntaxReveal";
 import { SearchHighlight } from "./extensions/SearchHighlight";
 import { Wikilink, createWikilinkSuggestion } from "./extensions/Wikilink";
+import { SceneNotes } from "./extensions/SceneNotes";
+import { SceneNotesPanel } from "./SceneNotesPanel";
+import { useSceneNotes } from "./useSceneNotes";
+import { useSceneNotesStore } from "../../stores/sceneNotesStore";
 import { useFindInEditor } from "../../hooks/useFindInEditor";
 import {
   getMimeType,
@@ -182,6 +186,13 @@ export function ManuscriptEditor({ variant }: ManuscriptEditorProps) {
         suggestion: emojiSuggestionConfig,
       }),
       SearchHighlight,
+      SceneNotes.configure({
+        onActivate: (id) => {
+          const store = useSceneNotesStore.getState();
+          store.setActive(id);
+          if (id) store.setPanelOpen(true);
+        },
+      }),
     ];
     return variant === "obsidian" ? [...base, SyntaxReveal] : base;
   }, [
@@ -340,21 +351,117 @@ export function ManuscriptEditor({ variant }: ManuscriptEditorProps) {
     };
   }, [editor, saveImage, insertImage]);
 
+  // Margin notes: anchor resolution, highlight upkeep and the actions the
+  // panel drives. Declared after the content-sync effect above so anchors
+  // are always resolved against a document that has caught up.
+  const sceneNotes = useSceneNotes(editor);
+  const isPanelOpen = useSceneNotesStore((state) => state.isPanelOpen);
+  const setPanelOpen = useSceneNotesStore((state) => state.setPanelOpen);
+  const noteCount = useSceneNotesStore(
+    (state) => state.notes.filter((note) => !note.resolved).length,
+  );
+  const [addNoteAt, setAddNoteAt] = useState<{
+    top: number;
+    left: number;
+  } | null>(null);
+
+  // Offer "add note" beside a live selection, the way Docs does
+  useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    if (!editor) return;
+
+    const update = () => {
+      const { from, to, empty } = editor.state.selection;
+      if (empty) {
+        setAddNoteAt(null);
+        return;
+      }
+      const start = editor.view.coordsAtPos(from);
+      const end = editor.view.coordsAtPos(to);
+      setAddNoteAt({ top: Math.min(start.top, end.top) - 34, left: end.left });
+    };
+    const hide = () => {
+      setAddNoteAt(null);
+    };
+
+    editor.on("selectionUpdate", update);
+    editor.on("blur", hide);
+    return () => {
+      editor.off("selectionUpdate", update);
+      editor.off("blur", hide);
+    };
+  }, [editor]);
+
+  const handleAddNote = useCallback(() => {
+    setAddNoteAt(null);
+    void sceneNotes.addNoteFromSelection();
+  }, [sceneNotes]);
+
+  // Cmd/Ctrl+Alt+M, matching Docs' add-comment shortcut. Reads e.code
+  // because Alt rewrites e.key on macOS.
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.altKey && e.code === "KeyM") {
+        e.preventDefault();
+        handleAddNote();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [handleAddNote]);
+
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (!editor) {
     return null;
   }
 
   return (
-    <div
-      ref={editorRef}
-      className={`flex-1 overflow-y-auto bg-neutral-900 ${focusMode ? "focus-mode" : ""}`}
-    >
-      <div className={`py-16 px-8${variant === "obsidian" ? " mx-auto" : ""}`}>
-        <EditorContent editor={editor} className="min-h-[calc(100vh-8rem)]" />
+    <div className="flex-1 flex overflow-hidden">
+      <div
+        ref={editorRef}
+        className={`flex-1 overflow-y-auto bg-neutral-900 ${focusMode ? "focus-mode" : ""}`}
+      >
+        <div
+          className={`py-16 px-8${variant === "obsidian" ? " mx-auto" : ""}`}
+        >
+          <EditorContent editor={editor} className="min-h-[calc(100vh-8rem)]" />
+        </div>
+
+        <SaveIndicator />
       </div>
 
-      <SaveIndicator />
+      {!focusMode && isPanelOpen && <SceneNotesPanel controller={sceneNotes} />}
+
+      {!focusMode && !isPanelOpen && (
+        <button
+          onClick={() => {
+            setPanelOpen(true);
+          }}
+          className="shrink-0 w-8 border-l border-neutral-700 bg-neutral-900 text-neutral-400 hover:text-neutral-200 text-xs"
+          title="Show notes"
+        >
+          <span className="[writing-mode:vertical-rl] py-2">
+            Notes{noteCount > 0 ? ` (${String(noteCount)})` : ""}
+          </span>
+        </button>
+      )}
+
+      {addNoteAt && !focusMode && (
+        <button
+          // Keep the selection alive: blurring the editor would clear it
+          onMouseDown={(e) => {
+            e.preventDefault();
+          }}
+          onClick={handleAddNote}
+          style={{ top: addNoteAt.top, left: addNoteAt.left }}
+          className="fixed z-50 px-2 py-1 rounded bg-neutral-800 border border-neutral-600 text-xs text-neutral-200 shadow-lg hover:bg-neutral-700"
+          title="Add a note to the selection (⌘⌥M)"
+        >
+          ✎ Note
+        </button>
+      )}
     </div>
   );
 }

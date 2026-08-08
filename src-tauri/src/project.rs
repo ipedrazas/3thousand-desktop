@@ -793,6 +793,7 @@ pub fn delete_scene(
         "DELETE FROM scene_versions WHERE chapter_filename = ?1 AND scene_filename = ?2",
         "DELETE FROM plot_grid_rows WHERE chapter_filename = ?1 AND scene_filename = ?2",
         "DELETE FROM note_links WHERE target_id = ?1 AND target_scene_id = ?2 AND target_type = 'scene'",
+        "DELETE FROM scene_comments WHERE chapter_filename = ?1 AND scene_filename = ?2",
     ] {
         tx.execute(sql, (&chapter_filename, &scene_filename))
             .map_err(|e| e.to_string())?;
@@ -1266,6 +1267,7 @@ const CHAPTER_RENAME_SQL: &[&str] = &[
     "UPDATE sync_metadata SET chapter_filename = ?2 WHERE chapter_filename = ?1",
     "UPDATE plot_grid_rows SET chapter_filename = ?2 WHERE chapter_filename = ?1",
     "UPDATE note_links SET target_id = ?2 WHERE target_id = ?1 AND target_type IN ('chapter', 'scene')",
+    "UPDATE scene_comments SET chapter_filename = ?2 WHERE chapter_filename = ?1",
 ];
 
 /// Re-key all dependent rows for a set of chapter renames. Uses two passes
@@ -1354,6 +1356,7 @@ const SCENE_RENAME_SQL: &[&str] = &[
     "UPDATE scene_versions SET scene_filename = ?3 WHERE chapter_filename = ?1 AND scene_filename = ?2",
     "UPDATE plot_grid_rows SET scene_filename = ?3 WHERE chapter_filename = ?1 AND scene_filename = ?2",
     "UPDATE note_links SET target_scene_id = ?3 WHERE target_id = ?1 AND target_scene_id = ?2 AND target_type = 'scene'",
+    "UPDATE scene_comments SET scene_filename = ?3 WHERE chapter_filename = ?1 AND scene_filename = ?2",
 ];
 
 /// Re-key all dependent rows for a set of scene renames within one chapter,
@@ -1422,6 +1425,12 @@ fn move_scene_db_tx(
     tx.execute(
         "UPDATE note_links SET target_id = ?3, target_scene_id = ?4 \
          WHERE target_id = ?1 AND target_scene_id = ?2 AND target_type = 'scene'",
+        (from_chapter, from_scene, to_chapter, to_scene),
+    )
+    .map_err(|e| e.to_string())?;
+    tx.execute(
+        "UPDATE scene_comments SET chapter_filename = ?3, scene_filename = ?4 \
+         WHERE chapter_filename = ?1 AND scene_filename = ?2",
         (from_chapter, from_scene, to_chapter, to_scene),
     )
     .map_err(|e| e.to_string())?;
@@ -2246,6 +2255,8 @@ mod tests {
             INSERT INTO notes (id, title, created_at, updated_at) VALUES ('n1', 'Note', 0, 0);
             INSERT INTO note_links (id, source_note_id, target_type, target_id, display_text, created_at)
                 VALUES ('l1', 'n1', 'chapter', '{chapter}', 'x', 0);
+            INSERT INTO scene_comments (id, chapter_filename, body, quote, text_offset, created_at, updated_at)
+                VALUES ('m1', '{chapter}', 'why?', 'the tall man', 10, 0, 0);
             "#
         ))
         .unwrap();
@@ -2261,6 +2272,7 @@ mod tests {
             "SELECT COUNT(*) FROM sync_metadata WHERE chapter_filename = ?1",
             "SELECT COUNT(*) FROM plot_grid_rows WHERE chapter_filename = ?1",
             "SELECT COUNT(*) FROM note_links WHERE target_id = ?1",
+            "SELECT COUNT(*) FROM scene_comments WHERE chapter_filename = ?1",
         ]
         .iter()
         .map(|sql| conn.query_row(sql, [chapter], |r| r.get(0)).unwrap())
@@ -2283,8 +2295,8 @@ mod tests {
         assert_eq!(new_filename, "001-renamed.md");
 
         // Every dependent table follows the rename
-        assert_eq!(count_chapter_refs(&path_str, &new_filename), vec![1; 6]);
-        assert_eq!(count_chapter_refs(&path_str, &chapter), vec![0; 6]);
+        assert_eq!(count_chapter_refs(&path_str, &new_filename), vec![1; 7]);
+        assert_eq!(count_chapter_refs(&path_str, &chapter), vec![0; 7]);
 
         // Old versions remain listed and restorable under the new name
         let versions = list_versions(path_str.clone(), new_filename.clone(), None).unwrap();
@@ -2321,9 +2333,9 @@ mod tests {
 
         assert_eq!(
             count_chapter_refs(&path_str, "002-chapter-one.md"),
-            vec![1; 6]
+            vec![1; 7]
         );
-        assert_eq!(count_chapter_refs(&path_str, &chapter), vec![0; 6]);
+        assert_eq!(count_chapter_refs(&path_str, &chapter), vec![0; 7]);
 
         // Version history survives the prefix rename
         let versions =
@@ -2375,6 +2387,8 @@ mod tests {
             INSERT INTO notes (id, title, created_at, updated_at) VALUES ('sn1', 'Note', 0, 0);
             INSERT INTO note_links (id, source_note_id, target_type, target_id, target_scene_id, display_text, created_at)
                 VALUES ('sl1', 'sn1', 'scene', '{chapter}', '{scene}', 'x', 0);
+            INSERT INTO scene_comments (id, chapter_filename, scene_filename, body, quote, text_offset, created_at, updated_at)
+                VALUES ('sc1', '{chapter}', '{scene}', 'why?', 'the tall man', 10, 0, 0);
             "#
         ))
         .unwrap();
@@ -2387,6 +2401,7 @@ mod tests {
             "SELECT COUNT(*) FROM scene_versions WHERE chapter_filename = ?1 AND scene_filename = ?2",
             "SELECT COUNT(*) FROM plot_grid_rows WHERE chapter_filename = ?1 AND scene_filename = ?2",
             "SELECT COUNT(*) FROM note_links WHERE target_id = ?1 AND target_scene_id = ?2",
+            "SELECT COUNT(*) FROM scene_comments WHERE chapter_filename = ?1 AND scene_filename = ?2",
         ]
         .iter()
         .map(|sql| {
@@ -2436,8 +2451,8 @@ mod tests {
         .unwrap();
 
         // All references re-keyed from 001-chapter-one.md to the folder
-        assert_eq!(count_chapter_refs(&path_str, "001-chapter-one"), vec![1; 6]);
-        assert_eq!(count_chapter_refs(&path_str, &chapter), vec![0; 6]);
+        assert_eq!(count_chapter_refs(&path_str, "001-chapter-one"), vec![1; 7]);
+        assert_eq!(count_chapter_refs(&path_str, &chapter), vec![0; 7]);
 
         // The chapter's pre-conversion versions are now the first scene's
         // history, and still restorable
@@ -2476,8 +2491,8 @@ mod tests {
         .unwrap();
         assert_eq!(new_scene, "002-renamed-scene.md");
 
-        assert_eq!(count_scene_refs(&path_str, &folder, &new_scene), vec![1; 3]);
-        assert_eq!(count_scene_refs(&path_str, &folder, &scene2), vec![0; 3]);
+        assert_eq!(count_scene_refs(&path_str, &folder, &new_scene), vec![1; 4]);
+        assert_eq!(count_scene_refs(&path_str, &folder, &scene2), vec![0; 4]);
 
         // Scene versions dir followed: content still readable
         get_version_content(path_str, folder, Some(new_scene), version.id).unwrap();
@@ -2503,9 +2518,9 @@ mod tests {
 
         assert_eq!(
             count_scene_refs(&path_str, &folder, "001-second-scene.md"),
-            vec![1; 3]
+            vec![1; 4]
         );
-        assert_eq!(count_scene_refs(&path_str, &folder, &scene2), vec![0; 3]);
+        assert_eq!(count_scene_refs(&path_str, &folder, &scene2), vec![0; 4]);
         get_version_content(
             path_str,
             folder,
@@ -2559,9 +2574,9 @@ mod tests {
         // References re-keyed to the new chapter + filename; none left behind.
         assert_eq!(
             count_scene_refs(&path_str, &folder2, "001-second-scene.md"),
-            vec![1; 3]
+            vec![1; 4]
         );
-        assert_eq!(count_scene_refs(&path_str, &folder1, &scene2), vec![0; 3]);
+        assert_eq!(count_scene_refs(&path_str, &folder1, &scene2), vec![0; 4]);
 
         // The file and its versions dir followed to the destination folder.
         let chapters_dir = temp_dir.path().join("test-novel").join("chapters");
@@ -2589,7 +2604,7 @@ mod tests {
 
         delete_scene(path_str.clone(), folder.clone(), scene2.clone()).unwrap();
 
-        assert_eq!(count_scene_refs(&path_str, &folder, &scene2), vec![0; 3]);
+        assert_eq!(count_scene_refs(&path_str, &folder, &scene2), vec![0; 4]);
         let scene_versions_dir = temp_dir
             .path()
             .join("test-novel")

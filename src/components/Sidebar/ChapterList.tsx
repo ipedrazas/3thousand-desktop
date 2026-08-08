@@ -20,8 +20,10 @@ import { useProjectStore } from "../../stores/projectStore";
 import { useEditorStore } from "../../stores/editorStore";
 import { useViewStore } from "../../stores/viewStore";
 import { useSyncStore } from "../../stores/syncStore";
+import { useSceneNotesStore, locationKey } from "../../stores/sceneNotesStore";
 import { CLOUD_SYNC_ENABLED } from "../../lib/featureFlags";
 import { SyncStatusBadge } from "../SyncStatusBadge";
+import { NoteCountBadge } from "./NoteCountBadge";
 import type { Chapter, Scene } from "../../types";
 
 // Drag handle icon component
@@ -40,6 +42,7 @@ interface SortableSceneProps {
   isSelected: boolean;
   isEditing: boolean;
   editValue: string;
+  openNoteCount: number;
   inputRef: React.RefObject<HTMLInputElement | null>;
   onSelect: () => void;
   onDoubleClick: () => void;
@@ -55,6 +58,7 @@ function SortableScene({
   isSelected,
   isEditing,
   editValue,
+  openNoteCount,
   inputRef,
   onSelect,
   onDoubleClick,
@@ -144,6 +148,8 @@ function SortableScene({
         <span className="truncate flex-1">{scene.title}</span>
       )}
 
+      <NoteCountBadge count={openNoteCount} />
+
       <span className="text-xs opacity-50">{scene.word_count}</span>
 
       <button
@@ -179,6 +185,9 @@ interface SortableChapterProps {
   isExpanded: boolean;
   isEditing: boolean;
   editValue: string;
+  /** Own count for a flat chapter, or its scenes' total for a folder one */
+  openNoteCount: number;
+  isNoteCountAggregate: boolean;
   inputRef: React.RefObject<HTMLInputElement | null>;
   onSelect: () => void;
   onDoubleClick: () => void;
@@ -201,6 +210,8 @@ function SortableChapter({
   isExpanded,
   isEditing,
   editValue,
+  openNoteCount,
+  isNoteCountAggregate,
   inputRef,
   onSelect,
   onDoubleClick,
@@ -325,6 +336,13 @@ function SortableChapter({
             {chapter.title}
           </span>
         )}
+
+        {/* Open margin notes. A collapsed folder chapter shows its
+            scenes' total, so notes can't hide inside it. */}
+        <NoteCountBadge
+          count={openNoteCount}
+          isAggregate={isNoteCountAggregate}
+        />
 
         {/* Word count */}
         <span className="text-xs opacity-50">{chapter.word_count}</span>
@@ -461,6 +479,8 @@ export function ChapterList() {
   const { showEditor, currentView } = useViewStore();
   const { loadSyncStatus, getSyncStatus, pushChapter, isSyncing } =
     useSyncStore();
+  const openCounts = useSceneNotesStore((state) => state.openCounts);
+  const loadOpenCounts = useSceneNotesStore((state) => state.loadOpenCounts);
 
   const [expandedChapters, setExpandedChapters] = useState<Set<string>>(
     new Set(),
@@ -515,6 +535,28 @@ export function ChapterList() {
       void loadSyncStatus(project.path);
     }
   }, [project?.path, project?.config.is_cloud_project, loadSyncStatus]);
+
+  // Margin-note badges. Loaded once per project; individual edits update
+  // the affected count in the store without another read.
+  useEffect(() => {
+    if (project?.path) {
+      void loadOpenCounts(project.path);
+    }
+  }, [project?.path, loadOpenCounts]);
+
+  /** Open notes on a chapter row: its own for a flat chapter, its scenes' total for a folder */
+  const chapterNoteCount = (chapter: Chapter) => {
+    if (!chapter.has_scenes) {
+      return openCounts[locationKey(chapter.filename, null)] ?? 0;
+    }
+    return chapter.scenes.reduce(
+      (total, scene) =>
+        total +
+        (openCounts[locationKey(chapter.filename, scene.filename)] ?? 0),
+      // A chapter converted from a flat file can still hold notes of its own
+      openCounts[locationKey(chapter.filename, null)] ?? 0,
+    );
+  };
 
   // Check if this is a cloud project
   const isCloudProject =
@@ -819,6 +861,8 @@ export function ChapterList() {
                   editingItem.chapterFilename === chapter.filename
                 }
                 editValue={editValue}
+                openNoteCount={chapterNoteCount(chapter)}
+                isNoteCountAggregate={chapter.has_scenes}
                 inputRef={inputRef}
                 onSelect={() => {
                   void handleSelectChapter(chapter);
@@ -880,6 +924,11 @@ export function ChapterList() {
                               editingItem.sceneFilename === scene.filename
                             }
                             editValue={editValue}
+                            openNoteCount={
+                              openCounts[
+                                locationKey(chapter.filename, scene.filename)
+                              ] ?? 0
+                            }
                             inputRef={inputRef}
                             onSelect={() => {
                               void handleSelectScene(chapter, scene);
