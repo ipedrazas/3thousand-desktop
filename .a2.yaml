@@ -31,6 +31,30 @@ checks:
     - "*:logging"
     - "*:coverage"
     - rust:deps
+    # Rust (snake_case), React components (PascalCase) and TS modules (camelCase) differ by design
+    - common:naming
+
+# Reviewed false positives
+security:
+  obfuscation:
+    allow:
+      - "src/lib/editorImages.ts:btoa(binary)" # Encodes images as data URLs
+  network:
+    allow:
+      - "*:https://3thousand.org" # The app's own backend
+      # Plain serialisation and encoding; api.ts only talks to 3thousand.org
+      - "src/lib/api.ts:JSON.stringify("
+      - "src/lib/errors.ts:JSON.stringify("
+      - "src/test/mocks/tauri.ts:JSON.stringify("
+      - "src/lib/editorImages.ts:btoa(binary)"
+  filesystem:
+    allow:
+      - "src-tauri/src/auth.rs:&path" # Fixed path in the app data dir
+      - "src-tauri/src/cloud_files.rs:fs::write(root" # Tests only
+      - "src-tauri/src/images.rs:&file_path" # Path validated before use
+      - "src-tauri/src/images.rs:fs::write(&config" # Tests only
+      - "src-tauri/src/sync.rs:chapter" # Slugified or existing chapter filenames
+      - "src-tauri/src/project.rs" # Saving, renaming and versioning the manuscript is its job
 
 # Execution options
 execution:
