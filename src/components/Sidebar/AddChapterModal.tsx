@@ -21,7 +21,7 @@ export function AddChapterModal({
     }
   }, [isOpen]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent) => {
     e.preventDefault();
     if (title.trim()) {
       onSubmit(title.trim());

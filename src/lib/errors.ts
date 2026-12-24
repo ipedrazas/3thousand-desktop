@@ -6,7 +6,7 @@ export function errorMessage(err: unknown): string {
   if (typeof err === "string") return err;
   if (err instanceof Error) return err.message;
   if (err && typeof err === "object" && "message" in err) {
-    const message = (err as { message: unknown }).message;
+    const message = err.message;
     if (typeof message === "string") return message;
   }
   try {

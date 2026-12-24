@@ -7,15 +7,40 @@ import {
   expectInvokedWith,
   getInvokeCalls,
 } from "../../test/mocks/tauri";
+import type { Chapter } from "../../types";
 
-// Mock projectStore's refreshChapters
+// Mock projectStore: the chapter list loadChapter consults, plus the
+// selection it writes back
+const projectMock = vi.hoisted(() => ({
+  chapters: [] as Chapter[],
+  selection: {},
+}));
+
 vi.mock("../projectStore", () => ({
   useProjectStore: {
     getState: () => ({
       refreshChapters: vi.fn(),
+      chapters: projectMock.chapters,
     }),
+    setState: (partial: Record<string, unknown>) => {
+      Object.assign(projectMock.selection, partial);
+    },
   },
 }));
+
+const folderChapter = (sceneFilenames: string[]): Chapter => ({
+  filename: "001-chapter-one",
+  title: "Chapter One",
+  order: 0,
+  word_count: 0,
+  has_scenes: true,
+  scenes: sceneFilenames.map((filename, order) => ({
+    filename,
+    title: filename,
+    order,
+    word_count: 0,
+  })),
+});
 
 describe("editorStore", () => {
   const initialState = {
@@ -34,6 +59,8 @@ describe("editorStore", () => {
   beforeEach(() => {
     useEditorStore.setState(initialState);
     clearMockHandlers();
+    projectMock.chapters = [];
+    projectMock.selection = {};
   });
 
   describe("initial state", () => {
@@ -94,6 +121,57 @@ describe("editorStore", () => {
         chapterFilename: "001-chapter-one",
         sceneFilename: "001-opening.md",
       });
+    });
+
+    it("opens the first scene when asked for a chapter folder", async () => {
+      projectMock.chapters = [
+        folderChapter(["001-opening.md", "002-second.md"]),
+      ];
+      setMockHandler("load_scene", () => "Opening scene.");
+
+      await useEditorStore
+        .getState()
+        .loadChapter("/path/to/project", "001-chapter-one");
+
+      const state = useEditorStore.getState();
+      expect(state.currentChapterFilename).toBe("001-chapter-one");
+      expect(state.currentSceneFilename).toBe("001-opening.md");
+      expectInvokedWith("load_scene", {
+        projectPath: "/path/to/project",
+        chapterFilename: "001-chapter-one",
+        sceneFilename: "001-opening.md",
+      });
+      // Never tries to read the directory as a file
+      expect(getInvokeCalls().some((call) => call.cmd === "read_chapter")).toBe(
+        false,
+      );
+      expect(projectMock.selection).toEqual({
+        selectedChapterId: "001-chapter-one",
+        selectedSceneId: "001-opening.md",
+      });
+    });
+
+    it("shows no document for a chapter folder without scenes", async () => {
+      projectMock.chapters = [folderChapter([])];
+      useEditorStore.setState({
+        content: "<p>previous</p>",
+        currentChapterFilename: "002-other.md",
+        projectPath: "/path/to/project",
+      });
+
+      await useEditorStore
+        .getState()
+        .loadChapter("/path/to/project", "001-chapter-one");
+
+      const state = useEditorStore.getState();
+      expect(state.content).toBe("");
+      expect(state.currentChapterFilename).toBeNull();
+      expect(state.currentSceneFilename).toBeNull();
+      expect(
+        getInvokeCalls().some(
+          (call) => call.cmd === "read_chapter" || call.cmd === "load_scene",
+        ),
+      ).toBe(false);
     });
 
     it("handles already-HTML content", async () => {

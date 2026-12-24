@@ -24,12 +24,7 @@ interface AppSettingsModalProps {
 }
 
 type SettingsTab =
-  | "general"
-  | "defaults"
-  | "appearance"
-  | "shortcuts"
-  | "account"
-  | "about";
+  "general" | "defaults" | "appearance" | "shortcuts" | "account" | "about";
 
 export function AppSettingsModal({ isOpen, onClose }: AppSettingsModalProps) {
   const [activeTab, setActiveTab] = useState<SettingsTab>("general");
@@ -887,7 +882,7 @@ function AccountSettings({ isLoggedIn, user, onLogout }: AccountSettingsProps) {
   const [password, setPassword] = useState("");
   const { login, isLoading, error, clearError } = useAuthStore();
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = async (e: React.SubmitEvent) => {
     e.preventDefault();
     clearError();
 

@@ -286,7 +286,7 @@ pub fn save_chapter(
         .join("chapters")
         .join(&filename);
 
-    fs::write(&chapter_path, &content).map_err(|e| e.to_string())?;
+    write_file_atomic(&chapter_path, &content)?;
 
     // Return word count
     let word_count = content.split_whitespace().count() as u32;
@@ -556,7 +556,7 @@ pub fn create_scene(
     if chapter_path.is_dir() {
         // Already a folder - add new scene
         let existing_scenes = list_scenes_in_folder(&chapter_path);
-        let next_num = existing_scenes.len() + 1;
+        let next_num = next_numeric_prefix(existing_scenes.iter().map(|s| s.filename.as_str()));
         let scene_filename = format!("{:03}-{}.md", next_num, slug);
         let scene_path = chapter_path.join(&scene_filename);
         let content = format!("# {}\n\n", scene_title);
@@ -678,7 +678,7 @@ pub fn save_scene(
         .join(&chapter_filename)
         .join(&scene_filename);
 
-    fs::write(&scene_path, &content).map_err(|e| e.to_string())?;
+    write_file_atomic(&scene_path, &content)?;
 
     let word_count = content.split_whitespace().count() as u32;
     Ok(word_count)
@@ -1651,7 +1651,21 @@ fn write_file_atomic(path: &std::path::Path, content: &str) -> Result<(), String
     tmp_name.push(".tmp");
     let tmp = PathBuf::from(tmp_name);
     fs::write(&tmp, content).map_err(|e| e.to_string())?;
-    fs::rename(&tmp, path).map_err(|e| e.to_string())
+    fs::rename(&tmp, path).map_err(|e| {
+        let _ = fs::remove_file(&tmp);
+        e.to_string()
+    })
+}
+
+/// Next free numeric prefix for a new chapter or scene. Counting entries
+/// would reuse a prefix after a deletion leaves a gap (001, 003 -> another
+/// 003), so take the highest existing prefix instead.
+fn next_numeric_prefix<'a>(filenames: impl Iterator<Item = &'a str>) -> u32 {
+    filenames
+        .filter_map(|name| name.split('-').next()?.parse::<u32>().ok())
+        .max()
+        .unwrap_or(0)
+        + 1
 }
 
 /// Delete a version
@@ -2136,6 +2150,44 @@ mod tests {
         let chapters = list_chapters(path_str).unwrap();
         assert!(chapters[0].has_scenes);
         assert!(!chapters[0].scenes.is_empty());
+    }
+
+    #[test]
+    fn test_create_scene_after_deletion_gets_unused_prefix() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let (path_str, chapter, _first, second) = setup_folder_chapter(&temp_dir);
+        create_scene(path_str.clone(), chapter.clone(), "Third".to_string()).unwrap();
+        // Leaves 001 and 003: counting scenes would hand out 003 again
+        delete_scene(path_str.clone(), chapter.clone(), second).unwrap();
+
+        let created = create_scene(path_str, chapter, "Fourth".to_string()).unwrap();
+        assert_eq!(created, "004-fourth.md");
+    }
+
+    #[test]
+    fn test_save_replaces_content_without_leaving_temp_files() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let path_str = temp_dir.path().to_string_lossy().to_string();
+        create_project(path_str.clone(), "Test".to_string(), "Author".to_string()).unwrap();
+
+        save_chapter(
+            path_str.clone(),
+            "001-chapter-one.md".to_string(),
+            "# Chapter One\n\nRewritten".to_string(),
+        )
+        .unwrap();
+
+        let chapters_dir = temp_dir.path().join("chapters");
+        assert_eq!(
+            fs::read_to_string(chapters_dir.join("001-chapter-one.md")).unwrap(),
+            "# Chapter One\n\nRewritten"
+        );
+        let leftovers: Vec<_> = fs::read_dir(&chapters_dir)
+            .unwrap()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().ends_with(".tmp"))
+            .collect();
+        assert!(leftovers.is_empty());
     }
 
     #[test]
@@ -2710,7 +2762,7 @@ mod tests {
         let file = fs::File::open(&zip_path).unwrap();
         let mut archive = zip::ZipArchive::new(file).unwrap();
         let names: Vec<String> = (0..archive.len())
-            .map(|i| archive.by_index(i).unwrap().name().to_string())
+            .map(|i| archive.by_index(i).unwrap().name().unwrap().to_string())
             .collect();
 
         assert!(names.contains(&"test-novel/project.json".to_string()));

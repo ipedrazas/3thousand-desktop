@@ -129,8 +129,7 @@ export const SceneNotes = Extension.create<SceneNotesOptions>({
 
           apply(tr, value, _oldState, newState) {
             const meta = tr.getMeta(sceneNotesKey) as
-              | Record<string, unknown>
-              | undefined;
+              Record<string, unknown> | undefined;
 
             if (meta && SET_RANGES in meta) {
               const ranges = meta[SET_RANGES] as SceneNoteRange[];

@@ -1,4 +1,4 @@
-import "@testing-library/jest-dom";
+import "@testing-library/jest-dom/vitest";
 import { vi, beforeEach, afterEach } from "vitest";
 import { mockInvoke, resetTauriMocks } from "./mocks/tauri";
 
@@ -95,9 +95,9 @@ const localStorageMock = (() => {
       store[key] = value;
     },
     removeItem: (key: string) => {
-      const { [key]: _, ...rest } = store;
-      void _;
-      store = rest;
+      store = Object.fromEntries(
+        Object.entries(store).filter(([name]) => name !== key),
+      );
     },
     clear: () => {
       store = {};

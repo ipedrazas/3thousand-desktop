@@ -109,7 +109,7 @@ export function StatsPanel() {
   const syncStatusCounts = useMemo(() => {
     const counts = { synced: 0, modified: 0, new: 0, conflict: 0 };
     chapterSyncStatus.forEach((meta) => {
-      const status = meta.sync_status as keyof typeof counts;
+      const status = meta.sync_status;
       if (status in counts) {
         counts[status]++;
       }

@@ -52,7 +52,39 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   typewriterMode: true,
   focusMode: false,
 
-  loadChapter: async (projectPath, chapterFilename, sceneFilename = null) => {
+  loadChapter: async (projectPath, chapterFilename, requestedScene = null) => {
+    // A chapter that has been split into scenes is a folder with no content
+    // of its own, so opening "the chapter" means opening its first scene.
+    // Resolving it here covers every caller (project open, wikilinks,
+    // search results) instead of trusting each one to pick a scene.
+    let sceneFilename = requestedScene;
+    if (!sceneFilename) {
+      const chapter = useProjectStore
+        .getState()
+        .chapters.find((c) => c.filename === chapterFilename);
+      if (chapter?.has_scenes) {
+        sceneFilename = chapter.scenes[0]?.filename ?? null;
+        if (!sceneFilename) {
+          // Empty chapter folder: there is no document to show or save to
+          set({
+            content: "",
+            currentChapterFilename: null,
+            currentSceneFilename: null,
+            projectPath,
+            isDirty: false,
+            wordCount: 0,
+            charCount: 0,
+            charCountNoSpaces: 0,
+          });
+          useProjectStore.setState({
+            selectedChapterId: chapterFilename,
+            selectedSceneId: null,
+          });
+          return;
+        }
+      }
+    }
+
     // Offer the document being left as an auto-snapshot; the backend
     // decides whether one is due (interval + changed-content policy)
     const prev = get();
@@ -104,6 +136,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         projectPath,
         isDirty: false,
         ...stats,
+      });
+      // Keep the sidebar highlight on whatever the editor now shows
+      useProjectStore.setState({
+        selectedChapterId: chapterFilename,
+        selectedSceneId: sceneFilename,
       });
     } catch (err) {
       console.error("Failed to load chapter/scene:", err);
