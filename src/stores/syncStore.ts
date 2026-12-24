@@ -70,7 +70,7 @@ export const useSyncStore = create<SyncState>()((set, get) => ({
         isSyncing: false,
         syncError: errorMessage,
       });
-      throw new Error(errorMessage);
+      throw new Error(errorMessage, { cause: error });
     }
   },
 
@@ -106,7 +106,7 @@ export const useSyncStore = create<SyncState>()((set, get) => ({
         isSyncing: false,
         syncError: errorMessage,
       });
-      throw new Error(errorMessage);
+      throw new Error(errorMessage, { cause: error });
     }
   },
 

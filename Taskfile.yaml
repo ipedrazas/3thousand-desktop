@@ -6,6 +6,52 @@ tasks:
     cmds:
       - bun tauri build --bundles app
 
+  release:
+    desc: Build, sign, notarise and staple a distributable macOS DMG
+    cmds:
+      - task: release:build
+      - task: release:notarise
+
+  release:build:
+    desc: Build the app and DMG signed with the Developer ID certificate
+    vars:
+      SIGNING_IDENTITY: '{{.SIGNING_IDENTITY | default "Developer ID Application: Ivan Pedrazas (TQ86N6HVWY)"}}'
+      APP_VERSION:
+        sh: grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2
+      BUNDLE_DIR: src-tauri/target/release/bundle
+      DMG: "{{.BUNDLE_DIR}}/dmg/3Thousand_{{.APP_VERSION}}_{{ARCH}}.dmg"
+    env:
+      # Tauri signs with the hardened runtime when this is set. Notarisation
+      # is done separately below so no Apple credentials live in the env.
+      APPLE_SIGNING_IDENTITY: "{{.SIGNING_IDENTITY}}"
+    cmds:
+      - bun tauri build --bundles app
+      - codesign --verify --deep --strict --verbose=2 {{.BUNDLE_DIR}}/macos/3Thousand.app
+      # The DMG is built here, not by Tauri: its bundler mounts the image
+      # and scripts Finder to lay it out, which fails with "Resource busy"
+      # on unmount. Building straight from a folder needs no mount.
+      - rm -rf {{.BUNDLE_DIR}}/dmg
+      - mkdir -p {{.BUNDLE_DIR}}/dmg/staging
+      - ditto {{.BUNDLE_DIR}}/macos/3Thousand.app {{.BUNDLE_DIR}}/dmg/staging/3Thousand.app
+      - ln -s /Applications {{.BUNDLE_DIR}}/dmg/staging/Applications
+      - hdiutil create -volname 3Thousand -srcfolder {{.BUNDLE_DIR}}/dmg/staging -format UDZO -ov "{{.DMG}}"
+      - rm -rf {{.BUNDLE_DIR}}/dmg/staging
+      - codesign --sign "{{.SIGNING_IDENTITY}}" --timestamp "{{.DMG}}"
+      - codesign --verify --verbose=2 "{{.DMG}}"
+
+  release:notarise:
+    desc: Notarise and staple the DMG built by release:build
+    vars:
+      # Keychain profile created once with:
+      #   xcrun notarytool store-credentials 3thousand-notary \
+      #     --apple-id <apple id> --team-id TQ86N6HVWY
+      # (prompts for an app-specific password from account.apple.com)
+      NOTARY_PROFILE: '{{.NOTARY_PROFILE | default "3thousand-notary"}}'
+    cmds:
+      - xcrun notarytool submit src-tauri/target/release/bundle/dmg/*.dmg --keychain-profile "{{.NOTARY_PROFILE}}" --wait
+      - xcrun stapler staple src-tauri/target/release/bundle/dmg/*.dmg
+      - spctl --assess --type open --context context:primary-signature --verbose=2 src-tauri/target/release/bundle/dmg/*.dmg
+
   dev:
     desc: Start the development server
     cmds:

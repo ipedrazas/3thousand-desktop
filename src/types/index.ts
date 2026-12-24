@@ -68,12 +68,7 @@ export interface CharacterProfile {
 
 // Character voice sample types
 export type EmotionType =
-  | "angry"
-  | "happy"
-  | "sad"
-  | "afraid"
-  | "confident"
-  | "nervous";
+  "angry" | "happy" | "sad" | "afraid" | "confident" | "nervous";
 
 export interface CharacterVoiceSample {
   id: string;

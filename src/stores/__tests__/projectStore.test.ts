@@ -152,6 +152,45 @@ describe("projectStore", () => {
       expect(state.selectedChapterId).toBe("001-chapter-one.md");
     });
 
+    it("refuses to open when cloud-evicted files can't be downloaded", async () => {
+      setMockHandlers({
+        ensure_project_local: () => ({
+          evicted: 3,
+          downloaded: 0,
+          unavailable: ["project.json", "database.sqlite", "chapters/a.md"],
+          blocking: true,
+        }),
+        open_project: () => mockConfig,
+      });
+
+      await useProjectStore.getState().openProject("/path/to/project");
+
+      const state = useProjectStore.getState();
+      expect(state.project).toBeNull();
+      expect(state.isLoading).toBe(false);
+      expect(state.error).toContain("not downloaded on this Mac");
+      expect(state.error).toContain("Keep Downloaded");
+    });
+
+    it("opens when only version history is unavailable", async () => {
+      setMockHandlers({
+        ensure_project_local: () => ({
+          evicted: 2,
+          downloaded: 1,
+          unavailable: ["chapters/.versions/a/v1_1.md"],
+          blocking: false,
+        }),
+        open_project: () => mockConfig,
+        list_chapters: () => [mockChapter],
+        add_recent_project: () => undefined,
+      });
+
+      await useProjectStore.getState().openProject("/path/to/project");
+
+      expect(useProjectStore.getState().project?.path).toBe("/path/to/project");
+      expect(useProjectStore.getState().error).toBeNull();
+    });
+
     it("handles project with no chapters", async () => {
       setMockHandlers({
         open_project: () => mockConfig,

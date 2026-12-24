@@ -884,14 +884,7 @@ export function ChapterList() {
                   void handleSaveRename();
                 }}
                 onEditKeyDown={handleKeyDown}
-                syncStatus={
-                  chapterSyncStatus as
-                    | "new"
-                    | "synced"
-                    | "modified"
-                    | "conflict"
-                    | undefined
-                }
+                syncStatus={chapterSyncStatus}
                 isPublishing={publishingChapter === chapter.filename}
                 onPublish={
                   isCloudProject

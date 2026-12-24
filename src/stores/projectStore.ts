@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import type { Project, ProjectConfig, Chapter, RecentProject } from "../types";
 import { useEditorStore } from "./editorStore";
-import { toastError } from "./toastStore";
+import { toastError, toastInfo } from "./toastStore";
 import { errorMessage } from "../lib/errors";
 
 interface ProjectState {
@@ -60,6 +60,47 @@ interface ProjectState {
   ) => Promise<void>;
 }
 
+// Result of the backend pulling cloud-evicted files back onto this Mac
+interface LocalAvailability {
+  evicted: number;
+  downloaded: number;
+  unavailable: string[];
+  blocking: boolean;
+}
+
+const KEEP_LOCAL_HINT =
+  'To keep it available offline, right-click the project folder in Finder and choose "Keep Downloaded", or move it out of iCloud Drive.';
+
+/**
+ * Projects inside a synced folder (iCloud Drive covers ~/Documents when
+ * Desktop & Documents sync is on) can have their file contents evicted by
+ * macOS. Download whatever is missing before opening, and explain the
+ * situation when that is impossible instead of surfacing a raw OS error.
+ */
+async function ensureProjectLocal(path: string): Promise<void> {
+  const report = await invoke<LocalAvailability | undefined>(
+    "ensure_project_local",
+    { path },
+  );
+  if (!report || report.evicted === 0) return;
+
+  const missing = String(report.unavailable.length);
+  if (report.blocking) {
+    throw new Error(
+      `${missing} of this project's files are stored in the cloud and are not downloaded on this Mac, so it can't be opened offline. Connect to the internet and open it again. ${KEEP_LOCAL_HINT}`,
+    );
+  }
+  if (report.unavailable.length > 0) {
+    toastInfo(
+      `${missing} version-history snapshots are stored in the cloud and couldn't be downloaded. Your manuscript is unaffected. ${KEEP_LOCAL_HINT}`,
+    );
+  } else {
+    toastInfo(
+      `macOS had moved ${String(report.downloaded)} of this project's files to the cloud; they have been downloaded again. ${KEEP_LOCAL_HINT}`,
+    );
+  }
+}
+
 export const useProjectStore = create<ProjectState>((set, get) => ({
   project: null,
   chapters: [],
@@ -99,7 +140,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         await useEditorStore.getState().loadChapter(path, firstChapter);
       }
     } catch (err) {
-      set({ error: String(err), isLoading: false });
+      set({ error: errorMessage(err), isLoading: false });
     }
   },
 
@@ -108,6 +149,8 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     try {
       // Reset editor state first
       useEditorStore.getState().reset();
+
+      await ensureProjectLocal(path);
 
       const config = await invoke<ProjectConfig>("open_project", { path });
       const chapters = await invoke<Chapter[]>("list_chapters", {
@@ -136,7 +179,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         await useEditorStore.getState().loadChapter(path, firstChapter);
       }
     } catch (err) {
-      set({ error: String(err), isLoading: false });
+      set({ error: errorMessage(err), isLoading: false });
     }
   },
 
@@ -186,8 +229,14 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     const { project, chapters } = get();
     if (!project) return;
 
-    // Generate filename with numeric prefix
-    const nextNum = String(chapters.length + 1).padStart(3, "0");
+    // Generate filename with numeric prefix. Use the highest existing
+    // prefix, not the count: after a deletion leaves a gap, counting would
+    // reuse a prefix that is still taken
+    const highestPrefix = chapters.reduce((max, chapter) => {
+      const prefix = Number.parseInt(chapter.filename, 10);
+      return Number.isNaN(prefix) ? max : Math.max(max, prefix);
+    }, 0);
+    const nextNum = String(highestPrefix + 1).padStart(3, "0");
     const slug = title
       .toLowerCase()
       .replace(/\s+/g, "-")

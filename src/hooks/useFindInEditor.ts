@@ -52,8 +52,7 @@ export function useFindInEditor(editor: Editor | null) {
 
     const storage = (editor.storage as unknown as Record<string, unknown>)
       .searchHighlight as
-      | (SearchHighlightStorage & { _matchCount?: number })
-      | undefined;
+      (SearchHighlightStorage & { _matchCount?: number }) | undefined;
     if (!storage) return;
 
     storage.query = isOpen ? query : "";

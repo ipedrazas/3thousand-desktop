@@ -72,7 +72,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         isLoading: false,
         error: errorMessage,
       });
-      throw new Error(errorMessage);
+      throw new Error(errorMessage, { cause: error });
     }
   },
 

@@ -1,5 +1,6 @@
 mod auth;
 mod character;
+mod cloud_files;
 mod comments;
 mod database;
 mod images;
@@ -34,7 +35,6 @@ fn get_app_info() -> AppInfo {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_sql::Builder::new().build())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
@@ -45,6 +45,7 @@ pub fn run() {
             project::create_cloud_project,
             project::cloud_project_exists,
             project::open_project,
+            cloud_files::ensure_project_local,
             project::update_project_config,
             project::delete_project,
             project::remove_from_recent_projects,

@@ -35,7 +35,7 @@ export function ProjectSettingsModal({
     }
   }, [isOpen, config]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
 
